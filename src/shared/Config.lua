@@ -20,7 +20,8 @@ Config.Colors = {
 	Field = { 120, 132, 150 },
 	Island = { 136, 170, 140 },
 	Bridge = { 245, 245, 250 },
-	Nest = { 156, 107, 63 },
+	Nest = { 200, 135, 77 }, -- rim
+	NestInside = { 139, 90, 43 },
 	CloudSlot = { 235, 240, 250 },
 	StormCloud = { 90, 95, 110 },
 }
@@ -28,15 +29,15 @@ Config.Colors = {
 -- Egg types. Weight = how often it drops (higher = more common).
 -- Value = coins you get when you drop it in your nest.
 Config.Eggs = {
-	{ name = "Rain", weight = 40, value = 10, color = { 110, 170, 230 }, rarity = "Common" },
-	{ name = "Snow", weight = 30, value = 10, color = { 240, 245, 255 }, rarity = "Common" },
-	{ name = "Sun", weight = 20, value = 25, color = { 255, 210, 90 }, rarity = "Uncommon" },
-	{ name = "Thunder", weight = 10, value = 60, color = { 150, 110, 220 }, rarity = "Rare" },
+	{ name = "Rain", weight = 40, value = 10, color = { 135, 216, 255 }, accent = { 43, 130, 246 }, rarity = "Common" },
+	{ name = "Snow", weight = 30, value = 10, color = { 255, 255, 255 }, accent = { 191, 230, 255 }, rarity = "Common" },
+	{ name = "Sun", weight = 20, value = 25, color = { 255, 215, 90 }, accent = { 255, 138, 0 }, rarity = "Uncommon" },
+	{ name = "Thunder", weight = 10, value = 60, color = { 142, 92, 255 }, accent = { 255, 225, 77 }, rarity = "Rare" },
 }
 
 -- Rainbow eggs only drop during the Rainbow event.
 Config.EventEggs = {
-	{ name = "Rainbow", weight = 1, value = 250, color = { 255, 120, 200 }, rarity = "Event" },
+	{ name = "Rainbow", weight = 1, value = 250, color = { 255, 120, 200 }, accent = { 255, 255, 255 }, rarity = "Event" },
 }
 
 -- How eggs fall in the Storm Field.
@@ -72,11 +73,12 @@ Config.Shop = {
 	CloudOrder = { "Rain", "Snow", "Sun", "Thunder" },
 }
 
+-- Colours from the reference sheet (main = top puffs, shade = lower puffs).
 Config.CloudColors = {
-	Rain = { 90, 120, 170 },
-	Snow = { 250, 250, 255 },
-	Sun = { 255, 228, 140 },
-	Thunder = { 95, 65, 140 },
+	Rain = { main = { 140, 167, 201 }, shade = { 94, 120, 158 } },
+	Snow = { main = { 255, 255, 255 }, shade = { 230, 243, 255 } },
+	Sun = { main = { 255, 247, 194 }, shade = { 255, 229, 122 } },
+	Thunder = { main = { 106, 75, 168 }, shade = { 68, 47, 117 } },
 }
 Config.CloudSlotsPerIsland = 3
 

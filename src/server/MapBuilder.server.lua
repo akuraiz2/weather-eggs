@@ -88,8 +88,12 @@ for i = 1, M.IslandCount do
 	local base = disc("Ground", v3(Layout.islandCenter(i)), M.IslandRadius, M.IslandHeight, rgb(Config.Colors.Island), island)
 	island.PrimaryPart = base
 
+	-- Nest: a wooden ring (rim) with a darker inside, like the reference sheet.
 	local nest = disc("Nest", v3(Layout.nestPoint(i)), 6, 2, rgb(Config.Colors.Nest), island)
 	nest.Material = Enum.Material.Wood
+	local inside = disc("NestInside", v3(Layout.nestPoint(i)) + Vector3.new(0, 0.95, 0), 4.9, 0.2, rgb(Config.Colors.NestInside), island)
+	inside.Material = Enum.Material.Wood
+	inside.CanCollide = false
 
 	local slots = Instance.new("Folder")
 	slots.Name = "CloudSlots"
