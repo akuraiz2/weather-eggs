@@ -78,6 +78,7 @@ function PlayerData.push(player)
 		spin = { freeIn = math.ceil(Rewards.freeIn(d, t)), extra = d.spins or 0 },
 		coins = d.coins,
 		tokens = d.tokens or 0,
+		indexMilestones = d.indexMilestones or 0,
 		settings = d.settings, -- the client reads this once, when you join
 		bag = copy(d.bag),
 		bagSize = d.bagSize,

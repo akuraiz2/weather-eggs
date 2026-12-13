@@ -56,6 +56,15 @@ local function releaseIsland(island)
 end
 
 -- Redraw everything the player owns on their island.
+-- Index milestones: pay any reached ones (+ Weather Tokens) with a toast.
+local function payMilestones(player, d)
+	local tokens = Collection.payMilestones(d)
+	if tokens > 0 then
+		PlayerData.toast(player, "Index milestone! +" .. tokens .. " Weather Tokens")
+		PlayerData.fx(player, "milestone", { tokens = tokens })
+	end
+end
+
 local function redraw(d)
 	if d.island then
 		IslandVisuals.nest(d.island, d.nest, now())
@@ -191,6 +200,12 @@ local function onPlayerAdded(player)
 	d.profile = profile
 	d.island = claimIsland(player)
 	PlayerData.create(player, d)
+	task.delay(4, function() -- after the intro; old saves catch up here
+		if PlayerData.get(player) == d then
+			payMilestones(player, d)
+			PlayerData.push(player)
+		end
+	end)
 	local rewarded = grantComeback(player, d)
 	redraw(d)
 
@@ -317,6 +332,7 @@ local function tick()
 				local id = Collection.id(slot.egg, shiny)
 				local found = Collection.discover(d.index, id)
 				if found > 0 then
+					payMilestones(player, d)
 					d.coins += found
 					PlayerData.toast(player, "New in your index: " .. PetCatalog.name(id) .. "! +" .. found .. " coins, +"
 						.. math.floor(Config.Collection.EntryBonus * 100) .. "% coins forever")
@@ -402,6 +418,7 @@ PlayerData.PetsEvent.OnServerEvent:Connect(function(player, action, id)
 		else
 			local found = Collection.discover(d.index, result)
 			d.coins += found
+			payMilestones(player, d)
 			local msg = "Merged 3 " .. PetCatalog.name(id) .. " into a " .. PetCatalog.name(result) .. "!"
 			if found > 0 then
 				msg ..= " New in your index: +" .. found .. " coins"

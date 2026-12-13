@@ -300,6 +300,8 @@ Config.Collection = {
 	-- shiny stage-1 pet, AllNormal = every pet at every stage.
 	SetBonus = { Normal = 0.25, Shiny = 0.5, AllNormal = 0.5 },
 	FirstFind = { Normal = 5, Shiny = 20 }, -- one-time coins = egg value x this x stage rate
+	-- Index milestones: every `Every` entries pays `Tokens` Weather Tokens once.
+	Milestone = { Every = 6, Tokens = 50 },
 }
 
 -- Rebirth: give up coins, upgrades, clouds and pets for a permanent coin

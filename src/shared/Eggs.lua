@@ -74,6 +74,26 @@ function Eggs.zoneList(list, mults, isField)
 	return out
 end
 
+-- Where an egg drops and how often: { { area = "Storm Field", pct = 12.5 }, ... }
+-- (share of eggs in that area that are this egg). Event eggs only come
+-- during their event, so they list none.
+Eggs.AreaNames = { Field = "Storm Field", Isles = "Gale Isles", Edge = "Storm's Edge" }
+function Eggs.chances(eggName)
+	local Z = Config.Zones
+	local out = {}
+	for _, key in ipairs({ "Field", "Isles", "Edge" }) do
+		local mults = key == "Field" and Z.Field or Z[key].Rarity
+		local list = Eggs.zoneList(Config.Eggs, mults, false)
+		local total = Eggs.totalWeight(list)
+		for _, egg in ipairs(list) do
+			if egg.name == eggName and total > 0 then
+				table.insert(out, { area = Eggs.AreaNames[key], pct = egg.weight / total * 100 })
+			end
+		end
+	end
+	return out
+end
+
 -- A random point on a square area (half width `size`, centre c, turned by
 -- `facing` radians), keeping `margin` from the edge.
 function Eggs.squarePoint(u, v, c, size, facing, margin)

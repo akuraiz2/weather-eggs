@@ -88,6 +88,15 @@ function handlers.merge(info)
 	end
 end
 
+-- Index milestone: the same soft chime, a touch brighter, music dips.
+function handlers.milestone()
+	Sfx.dip(0.8)
+	Sfx.play("merge", { pitch = 1.1 })
+	task.delay(0.16, function()
+		Sfx.play("merge", { pitch = 1.25, volume = 0.6 })
+	end)
+end
+
 function handlers.purchase()
 	Sfx.play("purchase")
 end

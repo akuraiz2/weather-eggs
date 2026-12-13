@@ -25,7 +25,7 @@ Read `START-HERE.md`, `NOTES.md`, `BLUEPRINT.md`, then this file. Step names mat
 |---|---|---|
 | C1 Body plans + 36 pet models | Done, tested. Studio: line-up looked at (see below) | `src/shared/PetShapes.lua`: 8 plans (CUBE, BLOB, FLOAT, QUAD, BIRD, SERPENT, BIG, LONG) + one feature function per pet, as plain box lists. `Models.pet` builds from them (pivot 1.8 above the ground, root `Body`, `Eye`/`EyeShine`, `CosmicGlow` kept). 6–14 boxes per pet + 4 face boxes. Tests: `tests/petshapes.test.lua` (every pet builds, matches its catalogue plan, has a face, stays in the box budget, stands on/above the ground, has its own silhouette). Island sell prompt shows the pet name. |
 | C2 Merge (server + Pets panel + preview) | Done, tested. Studio: merge checked | `Pets.mergeInfo` / `Pets.merge` (3 of the exact same pet → next stage; shiny stays shiny; unequipped copies go first, an equipped one hands its slot to the new pet; fee egg value ×10 / ×60; always works). Switch `Config.Features.Merge`. Server action `merge` (Index first-find reward, toast, `merge` Fx). Pets panel: ★ stars on tiles, **MERGE ★★** button on the first tile of 3+ copies, preview dialog (`Ui.confirm`). Calm chime `merge` (vol 0.35; Grand adds a soft higher note) + music dips 30% for 0.8 s (`Sfx.dip`). Studio-only `ServerStorage.DevTools` test hook (givePets, coins, dump). Tests: `tests/merge.test.lua` |
-| C3 New Index panel + milestones | | |
+| C3 New Index panel + milestones | Done, tested. Studio: checked 14 Dec | New `src/client/Index.client.lua` (old panel removed from HUD; INDEX button / I key open it): milestone bar, family list with counts, All/Normal/Shiny + rarity + search filters, grid with silhouettes, detail with spinning 3D pet (silhouette until found), ★, stage chain, About, real drop % per area (`Eggs.chances`), owned/equipped, bonus. Milestones: +50 Weather Tokens every 6 entries (`Config.Collection.Milestone`), saved `indexMilestones`, paid on join (old saves catch up), hatch and merge, with a toast + soft chime. Tests: `tests/index.test.lua`. Studio: 22/72 shown, catch-up paid 150 tokens, no errors. |
 | C4 Hatch/follow/idle/rarity effects use the catalogue | | |
 | C5 Missing props, softer event glow | | |
 
@@ -37,7 +37,7 @@ C2 Studio (14 Dec): gave 3 Raindrop Sprites with DevTools, merged through the re
 - **Your island glow** (`src/client/MyIsland.client.lua`, numbers in `Config.MyIsland`): only you see a soft mint wall around your island's edge that fades out going up and breathes slowly (still with Reduced motion). Studio: checked 14 Dec, visible up close and from the intro camera.
 
 ## Next
-C3: new Index panel + milestones. Owed looks: Mini Cyclone, the merge preview dialog (tap MERGE on a tile).
+C4: hatch/follow/idle/rarity effects use the catalogue. Owed looks: Mini Cyclone, the merge preview dialog (tap MERGE on a tile).
 
 ## Monetization
 - `docs/next-update/MONETIZATION.md`: Reaksa's hand steps (make products/passes, send ids, Studio test, Managed Pricing check, dashboards).

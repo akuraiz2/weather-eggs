@@ -19,6 +19,7 @@ SaveShape.TUTORIAL_DONE = 100
 SaveShape.TEMPLATE = {
 	version = SaveShape.VERSION, -- new profiles start on the current version
 	tokens = 0, -- Weather Tokens (earned only, never sold)
+	indexMilestones = 0, -- Index milestones already paid
 	unlocked = { isles = false, edge = false }, -- egg areas opened (kept through rebirth)
 	tutorial = 0, -- last new-player guide step done (TUTORIAL_DONE = finished)
 	settings = {}, -- the player's Settings panel choices
@@ -189,6 +190,7 @@ function SaveShape.toPlayer(saved)
 		-- A save from a newer game version is used but never written back.
 		readOnly = type(saved.version) == "number" and saved.version > SaveShape.VERSION,
 		tokens = clampInt(saved.tokens, 0, 1e9),
+		indexMilestones = clampInt(saved.indexMilestones, 0, 1000),
 		unlocked = { isles = unlocked.isles == true, edge = unlocked.edge == true },
 		tutorial = clampInt(saved.tutorial, 0, SaveShape.TUTORIAL_DONE),
 		settings = Settings.clean(saved.settings),
@@ -229,6 +231,7 @@ function SaveShape.write(d, target)
 	end
 	target.version = SaveShape.VERSION
 	target.tokens = d.tokens or 0
+	target.indexMilestones = d.indexMilestones or 0
 	target.unlocked = { isles = (d.unlocked and d.unlocked.isles) == true, edge = (d.unlocked and d.unlocked.edge) == true }
 	target.tutorial = d.tutorial or 0
 	target.settings = Settings.clean(d.settings)

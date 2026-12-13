@@ -73,6 +73,30 @@ Collection.has = has
 --   babyDone   every normal stage-1 pet (the "full set" from before the update)
 --   shinyDone  every shiny stage-1 pet
 --   allDone    every normal pet at every stage
+-- Index milestones: how many are reached, and the next one.
+-- Returns reached, nextAt (entries needed for the next one, nil at the end).
+function Collection.milestones(index)
+	local found, total = Collection.progress(index)
+	local every = C.Milestone.Every
+	local reached = math.floor(found / every)
+	local nextAt = (reached + 1) * every
+	return reached, nextAt <= total and nextAt or nil
+end
+
+-- Pay any milestones reached but not yet paid (d.indexMilestones counts the
+-- paid ones; it is raised before the tokens are added). Returns tokens paid.
+function Collection.payMilestones(d)
+	local reached = Collection.milestones(d.index or {})
+	local paid = d.indexMilestones or 0
+	if reached <= paid then
+		return 0
+	end
+	d.indexMilestones = reached
+	local tokens = (reached - paid) * C.Milestone.Tokens
+	d.tokens = (d.tokens or 0) + tokens
+	return tokens
+end
+
 function Collection.progress(index)
 	local found, total = 0, 0
 	local babyDone, shinyDone, allDone = true, true, true
