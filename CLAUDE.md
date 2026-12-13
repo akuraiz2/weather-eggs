@@ -1,0 +1,35 @@
+# Weather Eggs: instructions for Claude Code
+
+Owner: Reaksa (rksaa), first Roblox game, learning as we go. Answer in plain, short, verb-first words. Say "untested" when something wasn't checked in Studio.
+
+## What this is
+A blocky low-fi Roblox simulator: catch weather eggs in the Storm Field, hatch them into pets on your island, earn coins, upgrade, steal, rebirth. Gameplay (Phases 0–8) is done. The current focus is **VFX, animation and feel**: follow `docs/VFX-PLAN.md` (steps 1–8 are done, next is step 9).
+
+## Style rules
+- Everything is made of **boxes** (blocky low-fi), not spheres or cylinders.
+- Colours come from `src/shared/Config.lua` (egg `color`/`accent`), matching the reference sheet.
+- UI icons come from the atlas (`Config.Icons.Atlas`, map in `src/shared/Icons.lua`).
+- The HUD scales with the screen; keep new UI inside the layout groups at the end of `HUD.client.lua`.
+
+## Code map
+- `src/shared/`: pure rules (no Roblox services), tested by `npm test`. Config, Eggs, Hatch, Steal, Events, Comeback, Collection, Rebirth, Income, SaveShape, Models, Icons.
+- `src/server/`: GameServer (loop, joins, nest, shop), PlayerData (state, remotes, `fx`/`fxAll`), Field, EggSpawner, WeatherEvents, Stealing, IslandVisuals, BackStack, SaveData (ProfileStore), MapBuilder.
+- `src/client/`: HUD, Fx (effects library), FxPlayer (server-triggered effects), PetLife, EventFx, Movement.
+- The server decides everything; clients only display. Effects go through the `Fx` remote.
+
+## How to work
+1. Make small edits in `src/`. Put tuning numbers in `Config.lua`.
+2. Run `npm test` (syntax plus rule tests) before saying anything works.
+3. Rojo is already running (`rojo serve`); Studio syncs on save.
+4. Use the Roblox Studio MCP to check your work:
+   - Start a playtest.
+   - Take **one or two** screenshots at the moments that matter.
+   - Read the Output log for errors.
+   - Stop the playtest.
+5. Commit with a clear message and push to `main`.
+
+## Save tokens
+- Read only the files you need. Don't re-read whole big files (HUD.client.lua is long).
+- Take screenshots only when checking visuals. Don't record video unless asked.
+- Use `/clear` between unrelated tasks.
+- Keep reports short: what changed, how it was tested, what's left.
