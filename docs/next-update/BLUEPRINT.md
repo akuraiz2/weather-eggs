@@ -351,7 +351,7 @@ Navy `#2B3560` (outlines, dark tabs), cream `#FFF4E0` (panels), gold `#FFD34E`, 
 | Confirm dialog | rebirth, merge, sell, Robux |
 | Toast, banner (themed per event) | messages, events |
 
-**Modal manager:** one big panel open at a time; opening one closes the other; Esc / gamepad B closes; layer order HUD < panel < confirm < toast. Open/close animations are short (0.15–0.25 s) and turn off with "Reduced motion".
+**Modal manager:** one big panel open at a time; opening one closes the other; gamepad B, the X button or the same hotkey closes (Roblox keeps Esc for its own menu); layer order HUD < panel < confirm < toast. Open/close animations are short (0.15–0.25 s) and turn off with "Reduced motion".
 
 ### 6.3 Layout modes (one HUD, four arrangements, picked from the screen size)
 

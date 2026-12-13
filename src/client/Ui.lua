@@ -32,8 +32,9 @@ Ui.Theme = {
 -- Layer order (ZIndex): HUD < panels < dialogs < notifications.
 Ui.Z = { Hud = 1, Panel = 30, Dialog = 50, Notice = 60 }
 
--- One open panel at a time; the newest open panel or dialog closes with Esc
--- or the gamepad B button.
+-- One open panel at a time; the newest open panel or dialog closes with the
+-- gamepad B button. (Not Esc: Roblox keeps Esc for its own menu, and the
+-- game gets it already "processed".)
 local openStack = {}
 local function pushOpen(entry)
 	table.insert(openStack, entry)
@@ -45,10 +46,10 @@ local function dropOpen(entry)
 		end
 	end
 end
-UserInputService.InputBegan:Connect(function(input, processed)
-	if input.KeyCode == Enum.KeyCode.Escape or input.KeyCode == Enum.KeyCode.ButtonB then
+UserInputService.InputBegan:Connect(function(input)
+	if input.KeyCode == Enum.KeyCode.ButtonB then
 		local top = openStack[#openStack]
-		if top and (not processed or input.KeyCode == Enum.KeyCode.ButtonB) then
+		if top then
 			top.close()
 		end
 	end
