@@ -449,6 +449,38 @@ local function setCoins(target)
 	end)
 end
 
+-- Red pulsing screen edge while someone has your egg (gold while you carry one).
+local vignette = Instance.new("Frame")
+vignette.Name = "Vignette"
+vignette.Size = UDim2.new(1, -72, 1, -72) -- the stroke is drawn outside the frame,
+vignette.Position = UDim2.new(0, 36, 0, 36) -- so inset it by its thickness
+vignette.BackgroundTransparency = 1
+vignette.Visible = false
+vignette.ZIndex = 0
+local vStroke = Instance.new("UIStroke")
+vStroke.Thickness = 36
+vStroke.Transparency = 0.5
+vStroke.Parent = vignette
+vignette.Parent = gui
+local vTween
+local function setVignette(alert)
+	local on = alert ~= ""
+	if on == vignette.Visible then
+		return
+	end
+	vignette.Visible = on
+	if vTween then
+		vTween:Cancel()
+		vTween = nil
+	end
+	if on then
+		vStroke.Color = string.find(alert, "has your egg") and Color3.fromRGB(255, 80, 80) or Color3.fromRGB(255, 201, 60)
+		vStroke.Transparency = 0.8
+		vTween = TweenService:Create(vStroke, TweenInfo.new(0.6, Enum.EasingStyle.Sine, Enum.EasingDirection.InOut, -1, true), { Transparency = 0.35 })
+		vTween:Play()
+	end
+end
+
 local onIndex -- set by the index panel below
 local onGuide -- set by the new-player guide below
 stateEvent.OnClientEvent:Connect(function(state)
@@ -470,6 +502,7 @@ stateEvent.OnClientEvent:Connect(function(state)
 		onGuide(state)
 	end
 	alertPill.Visible = (state.alert or "") ~= ""
+	setVignette(state.alert or "")
 	alertText.Text = state.alert or ""
 	shieldPill.Visible = (state.shield or 0) > 0
 	shieldText.Text = "Nest shield " .. tostring(state.shield or 0) .. "s"
@@ -588,6 +621,11 @@ okButton.Activated:Connect(function()
 end)
 
 rewardEvent.OnClientEvent:Connect(function(r)
+	task.delay(0.4, function()
+		local Fx = require(script.Parent:WaitForChild("Fx"))
+		local cam = workspace.CurrentCamera
+		Fx.coinsToHud(cam.CFrame.Position + cam.CFrame.LookVector * 12, 14)
+	end)
 	cardTitle.Text = (r.offlineCoins or 0) > 0 and "Welcome back!" or "Daily gift!"
 	if (r.offlineCoins or 0) > 0 then
 		cardAway.Text = "Your pets earned " .. r.offlineCoins .. " coins while you were away (" .. r.offlineTime .. ")"

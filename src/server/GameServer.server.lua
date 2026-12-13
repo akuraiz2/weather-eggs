@@ -382,6 +382,15 @@ PlayerData.BuyEvent.OnServerEvent:Connect(function(player, id)
 	Hatch.apply(d, id, result)
 	redraw(d)
 	PlayerData.push(player)
+	if id == "rebirth" and d.island then
+		local ground = d.island:FindFirstChild("Ground")
+		PlayerData.fxAll("rebirth", {
+			pos = ground and ground.Position or d.island:GetPivot().Position,
+			owner = player.UserId,
+			rebirths = d.rebirths,
+			mult = string.format("%.2f", Income.multiplier(d)):gsub("%.?0+$", ""),
+		})
+	end
 	if id == "rebirth" then
 		PlayerData.toast(player, "Reborn! You now earn x" .. string.format("%.2f", Income.multiplier(d)):gsub("%.?0+$", "") .. " coins")
 	else

@@ -173,6 +173,44 @@ RunService.RenderStepped:Connect(function()
 	end
 end)
 
+
+-- Tagged (or zapped) thief: star burst and TAGGED! over their head.
+function handlers.tag(info)
+	if not Fx.near(info.pos, 160) then
+		return
+	end
+	local color = info.reason == "zapped" and Color3.fromRGB(255, 225, 77) or Color3.fromRGB(255, 107, 107)
+	Fx.burst(info.pos + Vector3.new(0, 2, 0), color, 30, 22, 1.1)
+	Fx.ring(info.pos - Vector3.new(0, 2.5, 0), color, 2, 16, 0.5, 0.2)
+	Fx.float(info.pos + Vector3.new(0, 5, 0), info.reason == "zapped" and "ZAPPED!" or "TAGGED!", color, true)
+end
+
+-- Rebirth: light column, white rings, big banner for the owner.
+function handlers.rebirth(info)
+	local mine = info.owner == player.UserId
+	if not mine and not Fx.near(info.pos, 260) then
+		return
+	end
+	local white = Color3.fromRGB(255, 250, 235)
+	if mine then
+		Fx.screenFlash(Color3.fromRGB(20, 15, 43), 0.7)
+	end
+	task.delay(0.25, function()
+		Fx.pillar(info.pos, white, 160, 2.2)
+		Fx.burst(info.pos + Vector3.new(0, 4, 0), Color3.fromRGB(255, 214, 80), 60, 34, 1.4)
+		for i = 1, 3 do
+			task.delay(i * 0.15, function()
+				Fx.ring(info.pos + Vector3.new(0, 2.2, 0), white, 4, 50 + i * 12, 0.9, 0.15)
+			end)
+		end
+		if mine then
+			Fx.screenFlash(Color3.new(1, 1, 1), 0.8)
+			Fx.shake(0.8, 0.6)
+			Fx.banner("REBIRTH " .. tostring(info.rebirths), Color3.fromRGB(255, 214, 80), "x" .. tostring(info.mult) .. " coins forever")
+		end
+	end)
+end
+
 fxEvent.OnClientEvent:Connect(function(kind, info)
 	local handler = handlers[kind]
 	if handler and type(info) == "table" then

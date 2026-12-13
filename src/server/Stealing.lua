@@ -9,6 +9,7 @@ local Shared = ReplicatedStorage:WaitForChild("Shared")
 local Config = require(Shared.Config)
 local Eggs = require(Shared.Eggs)
 local Steal = require(Shared.Steal)
+local Models = require(Shared.Models)
 local PlayerData = require(script.Parent.PlayerData)
 
 local Stealing = {}
@@ -33,9 +34,33 @@ local function setCarrying(player, eggName)
 	if not character then
 		return
 	end
-	local old = character:FindFirstChild("StolenGlow")
-	if old then
-		old:Destroy()
+	for _, name in ipairs({ "StolenGlow", "StolenEgg" }) do
+		local old = character:FindFirstChild(name)
+		if old then
+			old:Destroy()
+		end
+	end
+	-- The stolen egg rides above the thief's head so everyone can spot them.
+	local head = character:FindFirstChild("Head")
+	if eggName and head then
+		local egg = Models.egg(eggName, head.CFrame * CFrame.new(0, 2.6, 0), 0.8, false)
+		egg.Name = "StolenEgg"
+		egg.Anchored = false
+		egg.Massless = true
+		egg.CanCollide = false
+		egg.CanQuery = false
+		egg.CanTouch = false
+		for _, part in ipairs(egg:GetDescendants()) do
+			if part:IsA("BasePart") then
+				part.CanQuery = false
+				part.CanTouch = false
+			end
+		end
+		local weld = Instance.new("WeldConstraint")
+		weld.Part0 = head
+		weld.Part1 = egg
+		weld.Parent = egg
+		egg.Parent = character
 	end
 	if eggName then
 		local egg = Eggs.byName(eggName)
@@ -74,6 +99,10 @@ function Stealing.returnEgg(thief, reason)
 		redraw(od)
 		PlayerData.toast(owner, reason == "tag" and "You tagged " .. thief.DisplayName .. ". Egg returned!" or "Your " .. carried.egg .. " egg came back!")
 		PlayerData.push(owner)
+	end
+	local root = thief.Character and thief.Character:FindFirstChild("HumanoidRootPart")
+	if root and (reason == "tag" or reason == "zapped") then
+		PlayerData.fxAll("tag", { pos = root.Position, reason = reason })
 	end
 	if reason == "tag" then
 		PlayerData.toast(thief, "Tagged! The egg went back home.")
@@ -132,6 +161,28 @@ function Stealing.tryTake(player, island, index, eggName)
 	d.stolen = carried
 	d.stealCooldownUntil = t + S.ThiefCooldown
 	od.shieldUntil = t + S.ShieldSeconds
+	-- A see-through bubble over the victim's nest while the shield lasts.
+	local nest = od.island and od.island:FindFirstChild("Nest")
+	if nest then
+		local old = od.island:FindFirstChild("ShieldDome")
+		if old then
+			old:Destroy()
+		end
+		local dome = Instance.new("Part")
+		dome.Name = "ShieldDome"
+		dome.Shape = Enum.PartType.Ball
+		dome.Size = Vector3.new(16, 16, 16)
+		dome.CFrame = nest.CFrame
+		dome.Material = Enum.Material.ForceField
+		dome.Color = Color3.fromRGB(91, 227, 176)
+		dome.Anchored = true
+		dome.CanCollide = false
+		dome.CanQuery = false
+		dome.CanTouch = false
+		dome.CastShadow = false
+		dome.Parent = od.island
+		game:GetService("Debris"):AddItem(dome, S.ShieldSeconds)
+	end
 	od.thiefName = player.DisplayName
 	setCarrying(player, carried.egg)
 	redraw(od)
