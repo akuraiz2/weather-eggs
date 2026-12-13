@@ -18,6 +18,8 @@ function Rebirth.apply(d)
 	d.coins = 0
 	d.coinCarry = 0
 	d.bagLevel = 0
+	d.speedLevel = 0
+	d.staminaLevel = 0
 	d.bagSize = Config.StartBagSize
 	d.nestLevel = 0
 	d.nestSize = Config.StartNestSize

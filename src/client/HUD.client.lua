@@ -320,6 +320,7 @@ local function drawShop()
 		row.Parent = list
 
 		local iconName = item.id == "bag" and "icon_bag" or item.id == "nest" and "icon_eggs"
+			or (item.id == "speed" or item.id == "stamina") and "icon_upgrade"
 			or item.id == "rebirth" and "icon_upgrade"
 			or (string.sub(item.id, 1, 6) == "cloud_" and ("cloud_" .. string.lower(string.sub(item.id, 7))))
 		local rowIcon = iconName and Icons.make(iconName, UDim2.new(0, 48, 0, 48), UDim2.new(0, 8, 0.5, -24))
@@ -950,7 +951,7 @@ alertPill.Position = UDim2.new(0.5, 0, 0, 10)
 toast.AnchorPoint = Vector2.new(0.5, 0)
 toast.Position = UDim2.new(0.5, 0, 0, 90)
 guidePill.AnchorPoint = Vector2.new(0.5, 1)
-guidePill.Position = UDim2.new(0.5, 0, 1, -104)
+guidePill.Position = UDim2.new(0.5, 0, 1, -124)
 
 -- Square side buttons: big icon, short label, key hint on PC.
 local hasKeys = UserInputService.KeyboardEnabled

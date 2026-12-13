@@ -10,6 +10,8 @@ local SaveShape = {}
 SaveShape.TEMPLATE = {
 	coins = 0,
 	bagLevel = 0,
+	speedLevel = 0,
+	staminaLevel = 0,
 	nestLevel = 0,
 	pets = {}, -- egg names
 	clouds = {}, -- weather names
@@ -86,6 +88,8 @@ function SaveShape.toPlayer(saved)
 		rebirths = clampInt(saved.rebirths, 0, 1000),
 		coins = math.max(0, math.floor(type(saved.coins) == "number" and saved.coins == saved.coins and saved.coins or 0)),
 		bagLevel = bagLevel,
+		speedLevel = clampInt(saved.speedLevel, 0, Config.Shop.Speed.MaxLevel),
+		staminaLevel = clampInt(saved.staminaLevel, 0, Config.Shop.Stamina.MaxLevel),
 		bagSize = Config.StartBagSize + bagLevel,
 		nestLevel = nestLevel,
 		nestSize = nestSize,
@@ -102,6 +106,8 @@ end
 function SaveShape.write(d, target)
 	target.coins = d.coins
 	target.bagLevel = d.bagLevel
+	target.speedLevel = d.speedLevel or 0
+	target.staminaLevel = d.staminaLevel or 0
 	target.nestLevel = d.nestLevel
 	local pets, clouds, nest = {}, {}, {}
 	for i, v in ipairs(d.pets) do

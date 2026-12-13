@@ -77,6 +77,17 @@ check("worse pet is not kept", not kept and old == nil)
 kept = Hatch.placePet({}, "Rain", Config.MaxPets)
 check("room: pet added", kept)
 
+-- Speed and stamina upgrades.
+local mover = SaveShape.toPlayer({ coins = 100000, speedLevel = 2, staminaLevel = 99 })
+check("speed level kept", mover.speedLevel == 2)
+check("stamina level clamped", mover.staminaLevel == Config.Shop.Stamina.MaxLevel)
+check("stamina maxed in shop", not Hatch.canBuy(mover, "stamina"))
+check("speed buyable", Hatch.canBuy(mover, "speed"))
+Hatch.apply(mover, "speed", Hatch.upgradeCost("Speed", 2))
+check("speed level up", mover.speedLevel == 3)
+Rebirth.apply(mover)
+check("rebirth resets speed and stamina", mover.speedLevel == 0 and mover.staminaLevel == 0)
+
 -- Selling pets.
 check("sell value normal", Hatch.petSellValue("Thunder") == 60 * Config.Hatch.FullSellMultiplier)
 check("sell value shiny", Hatch.petSellValue("Shiny Thunder") == 60 * Config.Hatch.FullSellMultiplier * Config.Collection.ShinyRate)

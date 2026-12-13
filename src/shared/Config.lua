@@ -69,6 +69,8 @@ Config.Hatch = {
 Config.Shop = {
 	Bag = { Base = 100, Growth = 1.6, MaxLevel = 10 },
 	Nest = { Base = 250, Growth = 1.8, MaxLevel = 6 },
+	Speed = { Base = 200, Growth = 1.7, MaxLevel = 8 }, -- faster walking
+	Stamina = { Base = 150, Growth = 1.6, MaxLevel = 8 }, -- longer sprints
 	Clouds = { Rain = 150, Snow = 150, Sun = 400, Thunder = 1200 },
 	CloudOrder = { "Rain", "Snow", "Sun", "Thunder" },
 }
@@ -168,6 +170,19 @@ Config.Rebirth = {
 	Base = 25000, -- coins needed for the first rebirth
 	Growth = 3, -- each rebirth costs this many times more
 	Boost = 0.5, -- each rebirth adds +0.5x coins (x1.5, x2, x2.5 ...)
+}
+
+-- Moving: walk speed grows with the Speed upgrade. Hold Shift (or the
+-- phone Sprint button) to run faster while stamina lasts.
+Config.Move = {
+	WalkSpeed = 16,
+	SpeedStep = 1.5, -- walk speed added per Speed level
+	SprintMultiplier = 1.6, -- running = walk speed x this
+	Stamina = 100, -- stamina at level 0
+	StaminaStep = 25, -- stamina added per Stamina level
+	Drain = 30, -- stamina used per second while running
+	Regen = 22, -- stamina back per second while not running
+	RegenDelay = 0.8, -- seconds after running before stamina comes back
 }
 
 -- UI icons: one image (assets/icons/atlas.png) holds every icon. Upload it

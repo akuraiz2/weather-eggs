@@ -120,6 +120,24 @@ function Hatch.shopList(d)
 		price = Hatch.upgradeCost("Nest", d.nestLevel),
 		blocked = nestMax and "Maxed" or nil,
 	})
+	local M = Config.Move
+	local speedLevel, staminaLevel = d.speedLevel or 0, d.staminaLevel or 0
+	local speedMax = speedLevel >= S.Speed.MaxLevel
+	table.insert(list, {
+		id = "speed",
+		name = "Faster shoes",
+		desc = speedMax and "As fast as it gets" or ("Walk speed " .. (M.WalkSpeed + (speedLevel + 1) * M.SpeedStep)),
+		price = Hatch.upgradeCost("Speed", speedLevel),
+		blocked = speedMax and "Maxed" or nil,
+	})
+	local staminaMax = staminaLevel >= S.Stamina.MaxLevel
+	table.insert(list, {
+		id = "stamina",
+		name = "Bigger lungs",
+		desc = staminaMax and "Run as long as it gets" or ("Stamina " .. (M.Stamina + (staminaLevel + 1) * M.StaminaStep) .. " (Shift to run)"),
+		price = Hatch.upgradeCost("Stamina", staminaLevel),
+		blocked = staminaMax and "Maxed" or nil,
+	})
 	local full = #d.clouds >= Config.CloudSlotsPerIsland
 	for _, weather in ipairs(S.CloudOrder) do
 		local owned = Hatch.hasCloud(d.clouds, weather)
@@ -172,6 +190,10 @@ function Hatch.apply(d, id, price)
 	elseif id == "nest" then
 		d.nestLevel += 1
 		d.nestSize += 1
+	elseif id == "speed" then
+		d.speedLevel = (d.speedLevel or 0) + 1
+	elseif id == "stamina" then
+		d.staminaLevel = (d.staminaLevel or 0) + 1
 	else
 		local weather = string.sub(id, 7) -- after "cloud_"
 		table.insert(d.clouds, weather)

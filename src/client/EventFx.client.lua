@@ -96,30 +96,33 @@ local RAINBOW = {
 	Color3.fromRGB(255, 99, 99), Color3.fromRGB(255, 170, 60), Color3.fromRGB(255, 230, 80),
 	Color3.fromRGB(110, 230, 140), Color3.fromRGB(90, 170, 255), Color3.fromRGB(180, 120, 255),
 }
-local arc
+local arc -- a Model built around (0,0,0); turned to face your camera each frame
+local FIELD_CENTRE = Vector3.new(0, Config.Map.BaseY - 10, 0)
 local function showArc(on)
 	if arc then
 		local old = arc
 		arc = nil
 		for _, p in ipairs(old:GetChildren()) do
-			TweenService:Create(p, TweenInfo.new(1.5), { Transparency = 1 }):Play()
+			if p:IsA("BasePart") then
+				TweenService:Create(p, TweenInfo.new(1.5), { Transparency = 1 }):Play()
+			end
 		end
 		Debris:AddItem(old, 1.6)
 	end
 	if not on then
 		return
 	end
-	arc = Instance.new("Folder")
+	arc = Instance.new("Model")
 	arc.Name = "RainbowArc"
-	local centre = Vector3.new(0, Config.Map.BaseY - 20, -40)
 	local segments = math.floor(28 * Fx.quality()) + 8
+	local first
 	for band, color in ipairs(RAINBOW) do
-		local radius = 170 - band * 5
+		local radius = 150 - band * 5
 		for i = 0, segments - 1 do
 			local a0 = i / segments * math.pi
 			local a1 = (i + 1) / segments * math.pi
-			local p0 = centre + Vector3.new(math.cos(a0) * radius, math.sin(a0) * radius, 0)
-			local p1 = centre + Vector3.new(math.cos(a1) * radius, math.sin(a1) * radius, 0)
+			local p0 = Vector3.new(math.cos(a0) * radius, math.sin(a0) * radius, 0)
+			local p1 = Vector3.new(math.cos(a1) * radius, math.sin(a1) * radius, 0)
 			local part = Instance.new("Part")
 			part.Anchored = true
 			part.CanCollide = false
@@ -132,11 +135,28 @@ local function showArc(on)
 			part.Size = Vector3.new(5, 5, (p1 - p0).Magnitude + 0.6)
 			part.CFrame = CFrame.lookAt((p0 + p1) / 2, p1)
 			part.Parent = arc
+			first = first or part
 			TweenService:Create(part, TweenInfo.new(2), { Transparency = 0.35 }):Play()
 		end
 	end
+	arc.WorldPivot = CFrame.new() -- turn around the arc's centre
 	arc.Parent = workspace
 end
+
+-- Keep the arc square to your view: centred behind the field, facing you.
+RunService.RenderStepped:Connect(function()
+	if not arc then
+		return
+	end
+	local camPos = camera.CFrame.Position
+	local toCam = Vector3.new(camPos.X - FIELD_CENTRE.X, 0, camPos.Z - FIELD_CENTRE.Z)
+	if toCam.Magnitude < 1 then
+		toCam = Vector3.new(0, 0, 1)
+	end
+	local dir = toCam.Unit
+	local centre = FIELD_CENTRE - dir * 80 -- a bit behind the field from where you stand
+	arc:PivotTo(CFrame.lookAt(centre, centre + dir))
+end)
 
 -- Brighter sun rays in a heatwave.
 local sunRays = Lighting:FindFirstChildOfClass("SunRaysEffect")
