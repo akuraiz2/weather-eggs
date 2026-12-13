@@ -41,7 +41,7 @@ tint.Name = "EventTint"
 tint.Parent = Lighting
 
 local function setTint(event)
-	local goal = event and { TintColor = rgb(event.color):Lerp(Color3.new(1, 1, 1), 0.7), Brightness = -0.03 }
+	local goal = event and { TintColor = rgb(event.color):Lerp(Color3.new(1, 1, 1), 0.84), Brightness = -0.015 }
 		or { TintColor = Color3.new(1, 1, 1), Brightness = 0 }
 	TweenService:Create(tint, TweenInfo.new(2), goal):Play()
 end

@@ -66,14 +66,12 @@ local function addWeather(model, name, stage)
 	end
 end
 
--- "Low" effects: other players' pets lose their rings and sparkles.
+-- "Low" effects: other players' pets lose their sparkles.
 local function lowEffects(model, mine)
 	local low = PlayerSettings.get("effects") == "Low" and not mine
 	for _, d in ipairs(model:GetDescendants()) do
 		if d:IsA("ParticleEmitter") or d:IsA("Sparkles") then
 			d.Enabled = not low
-		elseif d:IsA("BasePart") and d.Name == "RarityRing" then
-			d.LocalTransparencyModifier = low and 1 or 0
 		end
 	end
 end

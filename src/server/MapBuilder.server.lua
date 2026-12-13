@@ -434,6 +434,18 @@ for k = 1, Z.Isles.Count do
 	Decor.bridgeRails(bridgeDecor, deck, M.BridgeWidth, b.length)
 	local archAt = v3(b.from) - out * 6 + Vector3.new(0, M.BridgeThickness / 2, 0)
 	Decor.arch(fieldDecor, CFrame.lookAt(archAt, archAt + out), M.BridgeWidth, "STORM FIELD", "GALE ISLE  ·  RARE EGGS")
+	local archCf = CFrame.lookAt(archAt, archAt + out)
+	for _, side in ipairs({ -1, 1 }) do
+		Decor.banner(fieldDecor, archCf * CFrame.new(side * (M.BridgeWidth / 2 + 4.5), 0, 1.5), Color3.fromRGB(154, 128, 232))
+	end
+	-- Arrival sign: back to the field, on to Storm's Edge.
+	Decor.sign(zones, top * CFrame.new(-Z.Isles.Size + 6, 0, M.BridgeWidth / 2 + 5), {
+		{ "STORM'S EDGE", 0 },
+		{ "STORM FIELD", math.pi },
+	})
+	for _, spot in ipairs({ { 8, -17 }, { -6, 17 } }) do
+		Decor.crystals(zones, top * CFrame.new(spot[1], 0, spot[2]), rng:NextNumber(0.9, 1.2), rng)
+	end
 
 	-- Narrow plank path out to Storm's Edge: no rails, an arch with a warning.
 	local p = Layout.edgePath(k)

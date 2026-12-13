@@ -199,6 +199,92 @@ function Decor.arch(parent, cf, width, frontText, backText, color)
 	return m
 end
 
+local function boardText(board, face, text, size)
+	local gui = Instance.new("SurfaceGui")
+	gui.Face = face
+	gui.PixelsPerStud = 40
+	gui.LightInfluence = 0
+	local label = Instance.new("TextLabel")
+	label.Size = UDim2.fromScale(1, 1)
+	label.BackgroundTransparency = 1
+	label.Font = Enum.Font.FredokaOne
+	label.TextScaled = true
+	label.Text = text
+	label.TextColor3 = Color3.fromRGB(255, 244, 220)
+	local stroke = Instance.new("UIStroke")
+	stroke.Thickness = 3
+	stroke.Color = Color3.fromRGB(20, 15, 43)
+	stroke.Parent = label
+	local pad = Instance.new("UIPadding")
+	pad.PaddingTop = UDim.new(0.15, 0)
+	pad.PaddingBottom = UDim.new(0.15, 0)
+	pad.PaddingLeft = UDim.new(0.06, 0)
+	pad.PaddingRight = UDim.new(0.06, 0)
+	pad.Parent = label
+	label.Parent = gui
+	gui.Parent = board
+end
+
+-- A direction sign: a post with arrow boards. arrows = { { text, yawRadians }, ... }
+-- (yaw is turned from cf's look direction; each board points that way).
+function Decor.sign(parent, cf, arrows)
+	local m = Instance.new("Model")
+	m.Name = "DirectionSign"
+	local h = 5 + #arrows * 1.6
+	deco("Post", Vector3.new(0.6, h, 0.6), cf * CFrame.new(0, h / 2, 0), WOOD_DARK, m, { CanCollide = true })
+	deco("Cap", Vector3.new(1, 0.4, 1), cf * CFrame.new(0, h + 0.2, 0), WOOD_DARK, m)
+	for i, a in ipairs(arrows) do
+		local y = h - 1 - (i - 1) * 1.6
+		local turn = cf * CFrame.new(0, y, 0) * CFrame.Angles(0, a[2], 0)
+		-- Board sticks out sideways (local +X) so the text reads from both faces.
+		local board = deco("Board", Vector3.new(6, 1.2, 0.3), turn * CFrame.new(3.3, 0, 0), WOOD, m)
+		deco("Tip", Vector3.new(0.85, 0.85, 0.3), turn * CFrame.new(6.3, 0, 0) * CFrame.Angles(0, 0, math.rad(45)), WOOD, m)
+		boardText(board, Enum.NormalId.Front, a[1])
+		boardText(board, Enum.NormalId.Back, a[1])
+	end
+	m.Parent = parent
+	return m
+end
+
+-- A tall banner: a pole with a hanging cloth (two colours) and a gold top.
+function Decor.banner(parent, cf, color, trim)
+	local m = Instance.new("Model")
+	m.Name = "Banner"
+	deco("Pole", Vector3.new(0.5, 11, 0.5), cf * CFrame.new(0, 5.5, 0), WOOD_DARK, m, { CanCollide = true })
+	deco("Bar", Vector3.new(3.4, 0.35, 0.35), cf * CFrame.new(1.4, 10.4, 0), WOOD_DARK, m)
+	deco("Top", Vector3.new(0.8, 0.8, 0.8), cf * CFrame.new(0, 11.3, 0) * CFrame.Angles(0, math.rad(45), 0), Color3.fromRGB(255, 211, 78), m)
+	deco("Cloth", Vector3.new(2.8, 4.6, 0.15), cf * CFrame.new(1.5, 7.8, 0), color, m)
+	deco("Trim", Vector3.new(2.8, 0.5, 0.2), cf * CFrame.new(1.5, 5.3, 0), trim or Color3.fromRGB(255, 244, 224), m)
+	deco("Stripe", Vector3.new(0.6, 3.2, 0.2), cf * CFrame.new(1.5, 8.1, 0), trim or Color3.fromRGB(255, 244, 224), m)
+	m.Parent = parent
+	return m
+end
+
+-- A cluster of square crystal columns (purple by default), softly glowing.
+function Decor.crystals(parent, cf, s, rng, color)
+	s = s or 1
+	color = color or Color3.fromRGB(154, 128, 232)
+	local m = Instance.new("Model")
+	m.Name = "Crystals"
+	local spots = { { 0, 0, 3.2 }, { 0.9, 0.4, 2.1 }, { -0.8, 0.6, 1.6 }, { 0.2, -0.9, 1.2 } }
+	for i, c in ipairs(spots) do
+		local h = c[3] * s * (0.85 + rng:NextNumber() * 0.3)
+		local w = (i == 1 and 0.9 or 0.6) * s
+		local tilt = CFrame.Angles(math.rad(c[2] * 14), 0, math.rad(-c[1] * 14))
+		deco("Crystal", Vector3.new(w, h, w), cf * CFrame.new(c[1] * s, 0, c[2] * s) * tilt * CFrame.new(0, h / 2, 0) * CFrame.Angles(0, math.rad(45), 0),
+			i == 1 and color or color:Lerp(Color3.new(1, 1, 1), 0.25), m, { Material = Enum.Material.Glass, Transparency = 0.15 })
+	end
+	local core = m:FindFirstChild("Crystal")
+	local light = Instance.new("PointLight")
+	light.Color = color
+	light.Range = 8 * s
+	light.Brightness = 0.6
+	light.Shadows = false
+	light.Parent = core
+	m.Parent = parent
+	return m
+end
+
 -- Water spilling off an edge. cf = the lip point, looking out over the edge.
 function Decor.waterfall(parent, cf, width, drop)
 	local m = Instance.new("Model")
