@@ -16,6 +16,15 @@ Config.Map = {
 }
 
 -- Colours as {r, g, b} so this file stays plain data.
+-- Your own island: a soft green wall around its edge that fades out going
+-- up, seen only by you (MyIsland.client).
+Config.MyIsland = {
+	Color = { 91, 227, 176 },
+	Height = 9, -- studs
+	Strength = 0.8, -- 0 = invisible, 1 = solid at the bottom
+	Pulse = 2.5, -- seconds per gentle breath (off with Reduced motion)
+}
+
 Config.Colors = {
 	Field = { 104, 138, 112 }, -- storm grass, a bit darker than the islands
 	FieldEdge = { 132, 128, 140 }, -- stone border

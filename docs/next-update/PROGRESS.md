@@ -33,6 +33,9 @@ C1 Studio look (Edit mode line-up, 14 Dec): 34 of 36 read clearly. Fixed after l
 
 C2 Studio (14 Dec): gave 3 Raindrop Sprites with DevTools, merged through the remote → toast, MERGED! banner, Rain Grove ★★ (+4/s) in the panel and on the island, Index 18 → 19. Not clicked: the preview dialog itself (the mouse tool can't hit game UI here). Reaksa's save now has 1 extra Raindrop Sprite, 1 Rain Grove and +5,000 test coins.
 
+## Extras (asked by Reaksa)
+- **Your island glow** (`src/client/MyIsland.client.lua`, numbers in `Config.MyIsland`): only you see a soft mint wall around your island's edge that fades out going up and breathes slowly (still with Reduced motion). Studio: checked 14 Dec, visible up close and from the intro camera.
+
 ## Next
 C3: new Index panel + milestones. Owed looks: Mini Cyclone, the merge preview dialog (tap MERGE on a tile).
 
