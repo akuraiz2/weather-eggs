@@ -14,6 +14,7 @@ local IslandVisuals = require(script.Parent.IslandVisuals)
 local SaveData = require(script.Parent.SaveData)
 local SaveShape = require(Shared.SaveShape)
 local Stealing = require(script.Parent.Stealing)
+local BackStack = require(script.Parent.BackStack)
 local WeatherEvents = require(script.Parent.WeatherEvents)
 local Events = require(Shared.Events)
 local Comeback = require(Shared.Comeback)
@@ -277,6 +278,7 @@ local function setUpNest(island)
 		end
 		local gained = math.floor(Eggs.bagValue(toSell) * Income.multiplier(d))
 		d.coins += gained
+		PlayerData.fx(player, "drop", { to = nest.Position, eggs = toNest, sold = toSell, coins = gained })
 		d.bag = {}
 		IslandVisuals.nest(island, d.nest, t)
 		PlayerData.push(player)
@@ -382,6 +384,7 @@ end
 
 Players.PlayerRemoving:Connect(function(player)
 	Stealing.returnEgg(player, "left") -- a thief who leaves gives the egg back
+	BackStack.forget(player)
 	local d = PlayerData.get(player)
 	PlayerData.remove(player)
 	if d then

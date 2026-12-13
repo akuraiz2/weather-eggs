@@ -22,6 +22,7 @@ local stateEvent = remote("State")
 local toastEvent = remote("Toast")
 PlayerData.BuyEvent = remote("Buy") -- client asks to buy; server decides
 PlayerData.RewardEvent = remote("Reward") -- server shows the come-back card
+local fxEvent = remote("Fx") -- server asks clients to play an effect
 remotes.Parent = ReplicatedStorage
 
 function PlayerData.create(player, fields)
@@ -86,7 +87,25 @@ function PlayerData.push(player)
 		streak = d.streak or 0,
 		shield = math.max(0, math.ceil((d.shieldUntil or 0) - workspace:GetServerTimeNow())),
 	})
+	if PlayerData.onPush then
+		PlayerData.onPush(player, d)
+	end
 end
+
+-- Play an effect on one player's screen (see src/client/Fx.lua for kinds).
+function PlayerData.fx(player, kind, info)
+	if player.Parent then
+		fxEvent:FireClient(player, kind, info)
+	end
+end
+
+-- Play an effect for everyone (things all players should see).
+function PlayerData.fxAll(kind, info)
+	fxEvent:FireAllClients(kind, info)
+end
+
+-- Called after each push; set by BackStack to show eggs on the player's back.
+PlayerData.onPush = nil
 
 -- Short message on the player's screen.
 function PlayerData.toast(player, text)

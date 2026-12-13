@@ -42,6 +42,7 @@ local function addCatchPrompt(egg, eggType)
 			PlayerData.toast(player, "Bag full! Take your eggs home to your nest.")
 			return
 		end
+		PlayerData.fx(player, "catch", { pos = egg.Position, egg = eggType.name })
 		egg:Destroy()
 		table.insert(d.bag, eggType.name)
 		PlayerData.push(player)
@@ -54,6 +55,29 @@ function Field.drop(eggType, x, z, startY, fallSeconds, life)
 	-- Patterns are welded to the body, so tweening the body moves the whole egg.
 	local egg = Models.egg(eggType.name, CFrame.new(x, startY or Field.cloudY, z), 1, false)
 	egg.Parent = Field.folder
+	-- Event eggs (Rainbow) shine a beam into the sky so everyone can race to them.
+	if eggType.rarity == "Event" then
+		local c = eggType.color
+		local beam = Instance.new("Part")
+		beam.Name = "SkyBeam"
+		beam.Shape = Enum.PartType.Cylinder
+		beam.Size = Vector3.new(120, 1.6, 1.6)
+		beam.CFrame = egg.CFrame * CFrame.new(0, 60, 0) * CFrame.Angles(0, 0, math.rad(90))
+		beam.Material = Enum.Material.Neon
+		beam.Color = Color3.fromRGB(c[1], c[2], c[3])
+		beam.Transparency = 0.45
+		beam.Anchored = false
+		beam.Massless = true
+		beam.CanCollide = false
+		beam.CanQuery = false
+		beam.CanTouch = false
+		beam.CastShadow = false
+		local weld = Instance.new("WeldConstraint")
+		weld.Part0 = egg
+		weld.Part1 = beam
+		weld.Parent = beam
+		beam.Parent = egg
+	end
 
 	local fall = TweenService:Create(
 		egg,
@@ -64,6 +88,7 @@ function Field.drop(eggType, x, z, startY, fallSeconds, life)
 	fall.Completed:Connect(function()
 		if egg.Parent then
 			addCatchPrompt(egg, eggType)
+			PlayerData.fxAll("land", { pos = egg.Position, egg = eggType.name })
 		end
 	end)
 	Field.expire(egg, (fallSeconds or F.FallSeconds) + (life or F.DespawnSeconds))

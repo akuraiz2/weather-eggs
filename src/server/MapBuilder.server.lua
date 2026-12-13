@@ -167,4 +167,24 @@ Lighting.ClockTime = 14
 Lighting.Brightness = 2
 Lighting.OutdoorAmbient = Color3.fromRGB(150, 160, 180)
 
+-- Glow and haze: neon parts bloom, the distance fades softly into sky blue.
+local function effect(className, props)
+	local e = Lighting:FindFirstChild(className) or Instance.new(className)
+	for k, v in pairs(props) do
+		e[k] = v
+	end
+	e.Parent = Lighting
+	return e
+end
+effect("BloomEffect", { Intensity = 0.6, Size = 24, Threshold = 1.5 })
+effect("SunRaysEffect", { Intensity = 0.04, Spread = 0.6 })
+effect("Atmosphere", {
+	Density = 0.28,
+	Offset = 0.15,
+	Color = Color3.fromRGB(199, 225, 255),
+	Decay = Color3.fromRGB(120, 150, 200),
+	Glare = 0.2,
+	Haze = 1.2,
+})
+
 map.Parent = workspace

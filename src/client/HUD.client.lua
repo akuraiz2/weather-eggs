@@ -322,11 +322,47 @@ UserInputService.InputBegan:Connect(function(input, processed)
 	end
 end)
 
+-- Coins roll up to the new number; the pill bumps on a big gain.
+local shownCoins = nil
+local rollId = 0
+local function setCoins(target)
+	if shownCoins == nil or target < shownCoins then
+		shownCoins = target
+		coinsText.Text = "Coins: " .. short(target)
+		return
+	end
+	if target == shownCoins then
+		return
+	end
+	rollId += 1
+	local myId, from = rollId, shownCoins
+	local gain = target - from
+	if gain >= 10 then
+		local bump = coinsPill:FindFirstChild("RollScale") or Instance.new("UIScale")
+		bump.Name = "RollScale"
+		bump.Parent = coinsPill
+		bump.Scale = 1.08
+		TweenService:Create(bump, TweenInfo.new(0.3, Enum.EasingStyle.Back), { Scale = 1 }):Play()
+	end
+	task.spawn(function()
+		local start, time = os.clock(), math.clamp(gain / 200, 0.15, 0.6)
+		while rollId == myId do
+			local a = math.min(1, (os.clock() - start) / time)
+			shownCoins = math.floor(from + gain * (1 - (1 - a) ^ 3))
+			coinsText.Text = "Coins: " .. short(shownCoins)
+			if a >= 1 then
+				break
+			end
+			task.wait()
+		end
+	end)
+end
+
 local onIndex -- set by the index panel below
 local onGuide -- set by the new-player guide below
 stateEvent.OnClientEvent:Connect(function(state)
 	coins = state.coins
-	coinsText.Text = "Coins: " .. short(state.coins)
+	setCoins(state.coins)
 	if state.island and state.island > 0 then
 		islandText.Text = "Island " .. tostring(state.island)
 			.. ((state.streak or 0) > 0 and (" · Day " .. state.streak) or "")
@@ -683,5 +719,36 @@ ProximityPromptService.PromptShown:Connect(function(prompt)
 	local mine = island:GetAttribute("OwnerId") == player.UserId
 	if (who == "owner" and not mine) or (who == "others" and mine) then
 		prompt.Enabled = false
+	end
+end)
+
+-- Every button squishes when pressed and springs back.
+local function juiceButton(button)
+	if button:FindFirstChild("PressScale") then
+		return
+	end
+	local scale = Instance.new("UIScale")
+	scale.Name = "PressScale"
+	scale.Parent = button
+	button.MouseButton1Down:Connect(function()
+		TweenService:Create(scale, TweenInfo.new(0.08), { Scale = 0.92 }):Play()
+	end)
+	local function release()
+		TweenService:Create(scale, TweenInfo.new(0.35, Enum.EasingStyle.Elastic, Enum.EasingDirection.Out), { Scale = 1 }):Play()
+	end
+	button.MouseButton1Up:Connect(release)
+	button.MouseLeave:Connect(release)
+	button.MouseEnter:Connect(function()
+		TweenService:Create(scale, TweenInfo.new(0.12), { Scale = 1.04 }):Play()
+	end)
+end
+for _, d in ipairs(gui:GetDescendants()) do
+	if d:IsA("GuiButton") then
+		juiceButton(d)
+	end
+end
+gui.DescendantAdded:Connect(function(d)
+	if d:IsA("GuiButton") then
+		juiceButton(d)
 	end
 end)
