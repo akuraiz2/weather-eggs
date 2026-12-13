@@ -420,6 +420,23 @@ end)
 
 WeatherEvents.start()
 
+-- Falling off the map: once you drop well below it into the cloud sea, you
+-- die and respawn on your island (onDied clears the bag).
+local VOID_Y = Config.Map.BaseY - 90
+task.spawn(function()
+	while true do
+		task.wait(0.5)
+		for _, player in ipairs(Players:GetPlayers()) do
+			local character = player.Character
+			local root = character and character:FindFirstChild("HumanoidRootPart")
+			local humanoid = character and character:FindFirstChildOfClass("Humanoid")
+			if root and humanoid and humanoid.Health > 0 and root.Position.Y < VOID_Y then
+				humanoid.Health = 0
+			end
+		end
+	end
+end)
+
 while true do
 	task.wait(1)
 	tick()

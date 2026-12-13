@@ -89,7 +89,37 @@ map.Name = "Map"
 -- Storm Field in the middle, with the storm cloud above it.
 local fieldCenter = Vector3.new(0, M.BaseY, 0)
 slab("StormField", fieldCenter, M.FieldRadius, M.FieldHeight, rgb(Config.Colors.Field), map, 0, true)
-cloud("StormCloud", fieldCenter + Vector3.new(0, M.StormCloudHeight, 0), 22, rgb(Config.Colors.StormCloud), map)
+local stormCloud = cloud("StormCloud", fieldCenter + Vector3.new(0, M.StormCloudHeight, 0), 22, rgb(Config.Colors.StormCloud), map)
+-- Dark flat underside so the cloud reads as heavy from the field below.
+part({
+	Name = "Underside",
+	Size = Vector3.new(44, 3, 26),
+	Position = fieldCenter + Vector3.new(0, M.StormCloudHeight - 8.5, 0),
+	Color = rgb(Config.Colors.StormCloud):Lerp(Color3.new(0, 0, 0), 0.45),
+	CanCollide = false,
+	CastShadow = false,
+	Parent = stormCloud,
+})
+
+-- A few square puddles on the field; they ripple when eggs land (client).
+local puddles = Instance.new("Folder")
+puddles.Name = "Puddles"
+puddles.Parent = map
+local fieldTop = M.BaseY + M.FieldHeight / 2
+for k, p in ipairs({ { -30, 18, 9 }, { 26, -34, 7 }, { 38, 22, 6 }, { -14, -40, 8 }, { 8, 40, 5 } }) do
+	part({
+		Name = "Puddle" .. k,
+		Size = Vector3.new(p[3], 0.1, p[3] * 0.8),
+		CFrame = CFrame.new(p[1], fieldTop + 0.05, p[2]) * CFrame.Angles(0, math.rad(k * 17), 0),
+		Color = Color3.fromRGB(110, 150, 210),
+		Material = Enum.Material.Glass,
+		Transparency = 0.35,
+		Reflectance = 0.15,
+		CanCollide = false,
+		CastShadow = false,
+		Parent = puddles,
+	})
+end
 
 local islands = Instance.new("Folder")
 islands.Name = "Islands"
@@ -204,5 +234,14 @@ effect("Atmosphere", {
 	Glare = 0.2,
 	Haze = 1.2,
 })
+
+-- The template's baseplate and spawn would catch players who fall off; the
+-- map floats over a sea of clouds instead (client), and falling kills.
+for _, name in ipairs({ "Baseplate", "SpawnLocation" }) do
+	local leftover = workspace:FindFirstChild(name)
+	if leftover then
+		leftover:Destroy()
+	end
+end
 
 map.Parent = workspace

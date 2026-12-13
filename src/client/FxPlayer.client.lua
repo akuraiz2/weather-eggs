@@ -31,7 +31,7 @@ function handlers.land(info)
 	local main, accent, rarity = Fx.eggColors(info.egg)
 	local ground = info.pos - Vector3.new(0, 1.3, 0)
 	Fx.ring(ground, Color3.fromRGB(235, 240, 255), 1.5, 6, 0.4, 0.55)
-	if rarity then
+	if rarity and RARITY_SIZE[rarity] then
 		local big = RARITY_SIZE[rarity]
 		Fx.burst(info.pos, accent, 10 * big, 12, 0.7 * big)
 		Fx.ring(ground, main, 2, 10 * big, 0.6, 0.2)
