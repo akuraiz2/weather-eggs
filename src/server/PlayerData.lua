@@ -6,6 +6,7 @@ local Hatch = require(Shared.Hatch)
 local Config = require(Shared.Config)
 local Income = require(Shared.Income)
 local Pets = require(Shared.Pets)
+local Store = require(Shared.Store)
 
 local PlayerData = {}
 
@@ -88,6 +89,21 @@ function PlayerData.push(player)
 		equipped = copy(d.equipped or {}),
 		equipSlots = Pets.slots(d),
 		bonus = Pets.bonus(d),
+		store = (function()
+			local t = workspace:GetServerTimeNow()
+			local boosts = {}
+			for _, item in ipairs(Config.Store.Boosts) do
+				local left = Store.left(d, item.key, t)
+				if left > 0 then
+					boosts[item.key] = math.ceil(left)
+				end
+			end
+			local passes = {}
+			for k, v in pairs(d.passes or {}) do
+				passes[k] = v
+			end
+			return { boosts = boosts, passes = passes, walk = Store.walkBonus(d, t), stamina = Store.staminaMult(d) }
+		end)(),
 		hatching = #d.nest,
 		nestSize = d.nestSize,
 		clouds = copy(d.clouds),

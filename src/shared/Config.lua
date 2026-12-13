@@ -240,6 +240,31 @@ Config.Icons = {
 	Atlas = "rbxassetid://132123286992668",
 }
 
+-- Robux store. id = the Developer Product or Game Pass id from the Creator
+-- Hub (Monetization). 0 = not set up yet: in Studio buying it just grants it
+-- so you can test; in a live game it says "coming soon".
+-- No luck or random-reward items here: paid random items need extra rules.
+Config.Store = {
+	StudioFreeTest = true,
+	Boosts = {
+		{ key = "coins2x", id = 0, robux = 49, name = "2x Coins", desc = "Double coins from everything", minutes = 15, color = { 255, 201, 60 } },
+		{ key = "hatch2x", id = 0, robux = 39, name = "2x Hatch Speed", desc = "Nests hatch twice as fast", minutes = 15, color = { 255, 150, 190 } },
+		{ key = "speed", id = 0, robux = 19, name = "Speed Boost", desc = "+6 walk speed", minutes = 15, color = { 91, 227, 176 }, walk = 6 },
+	},
+	Coins = {
+		-- coins = this many minutes of your current income, but at least `min`.
+		{ key = "pouch", id = 0, robux = 25, name = "Coin Pouch", minutes = 10, min = 5000 },
+		{ key = "sack", id = 0, robux = 79, name = "Coin Sack", minutes = 45, min = 25000 },
+		{ key = "vault", id = 0, robux = 199, name = "Coin Vault", minutes = 180, min = 120000 },
+	},
+	Passes = {
+		{ key = "vip", id = 0, robux = 199, name = "VIP", desc = "x1.5 coins forever + VIP tag", coinMult = 1.5 },
+		{ key = "slots", id = 0, robux = 149, name = "+2 Pet Slots", desc = "Equip 5 pets instead of 3" },
+		{ key = "bag", id = 0, robux = 99, name = "Mega Bag", desc = "+5 bag space forever", bag = 5 },
+		{ key = "turbo", id = 0, robux = 79, name = "Turbo Shoes", desc = "+4 walk speed, 2x stamina", walk = 4, stamina = 2 },
+	},
+}
+
 -- Cinematic touches: a short fly-over when you join, and area titles.
 Config.Cinematic = {
 	IntroSeconds = 7, -- the join fly-over (any key or click skips it)

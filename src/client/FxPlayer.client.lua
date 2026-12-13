@@ -217,6 +217,20 @@ function handlers.rebirth(info)
 	end)
 end
 
+-- Bought something in the store: gold flash, confetti and a banner.
+function handlers.purchase(info)
+	local gold = Color3.fromRGB(255, 214, 80)
+	Fx.screenFlash(gold, 0.35)
+	local character = player.Character
+	local root = character and character:FindFirstChild("HumanoidRootPart")
+	if root then
+		Fx.burst(root.Position + Vector3.new(0, 3, 0), gold, 40, 26, 1.2)
+		Fx.burst(root.Position + Vector3.new(0, 3, 0), Color3.fromRGB(255, 150, 190), 24, 22, 1)
+		Fx.ring(root.Position - Vector3.new(0, 2.5, 0), gold, 3, 24, 0.6, 0.2)
+	end
+	Fx.banner("THANK YOU!", gold, tostring(info.name))
+end
+
 -- Someone caught a Mythical or "???" egg: everyone gets a banner.
 function handlers.bigCatch(info)
 	local secret = info.rarity == "???"

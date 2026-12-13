@@ -15,15 +15,17 @@ local player = Players.LocalPlayer
 local camera = workspace.CurrentCamera
 local M = Config.Move
 
-local speedLevel, staminaLevel, speedBonus = 0, 0, 0
+local speedLevel, staminaLevel, speedBonus, staminaMult = 0, 0, 0, 1
 stateEvent.OnClientEvent:Connect(function(state)
 	speedLevel = state.speedLevel or 0
-	speedBonus = state.bonus and state.bonus.speed or 0
+	-- Equipped pets + store boosts/passes add walk speed; Turbo doubles stamina.
+	speedBonus = (state.bonus and state.bonus.speed or 0) + (state.store and state.store.walk or 0)
+	staminaMult = state.store and state.store.stamina or 1
 	staminaLevel = state.staminaLevel or 0
 end)
 
 local function maxStamina()
-	return M.Stamina + staminaLevel * M.StaminaStep
+	return (M.Stamina + staminaLevel * M.StaminaStep) * staminaMult
 end
 
 local stamina = maxStamina()

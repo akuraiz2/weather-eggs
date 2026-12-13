@@ -21,6 +21,7 @@ local Comeback = require(Shared.Comeback)
 local Collection = require(Shared.Collection)
 local Income = require(Shared.Income)
 local Pets = require(Shared.Pets)
+local Store = require(Shared.Store)
 local hatchRng = Random.new()
 local RunService = game:GetService("RunService")
 
@@ -302,10 +303,15 @@ local function tick()
 	local t = now()
 	local extra = Events.hatchExtra(WeatherEvents.current()) -- heatwave: nests run faster
 	for player, d in pairs(PlayerData.all()) do
+		-- Store boosts and passes: coin multiplier, bag space, faster nests.
+		Store.clean(d, t)
+		d.boostMult = Store.coinMult(d, t)
+		d.bagSize = Config.StartBagSize + (d.bagLevel or 0) + Store.bagExtra(d)
 		Income.add(d, Income.rate(d))
-		if extra > 0 then
+		local nestExtra = extra + Store.hatchExtra(d, t)
+		if nestExtra > 0 then
 			for _, slot in ipairs(d.nest) do
-				slot.ends -= extra
+				slot.ends -= nestExtra
 			end
 		end
 		local hatched = false
