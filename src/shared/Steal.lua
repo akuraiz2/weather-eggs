@@ -23,10 +23,10 @@ end
 
 -- Take slot index i out of the victim's nest. Returns what the thief carries.
 function Steal.take(victim, i, now, victimUserId)
-	local slot = table.remove(victim.nest, i)
-	if not slot then
-		return nil
+	if type(i) ~= "number" or i < 1 or i > #victim.nest then
+		return nil -- egg already hatched or was taken a moment ago
 	end
+	local slot = table.remove(victim.nest, i)
 	return {
 		egg = slot.egg,
 		remaining = math.max(0, slot.ends - now), -- hatch time left travels with the egg
