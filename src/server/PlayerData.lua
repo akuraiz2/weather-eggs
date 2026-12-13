@@ -70,7 +70,9 @@ end
 
 -- Short message on the player's screen.
 function PlayerData.toast(player, text)
-	toastEvent:FireClient(player, text)
+	if player.Parent then -- skip players who already left
+		toastEvent:FireClient(player, text)
+	end
 end
 
 return PlayerData

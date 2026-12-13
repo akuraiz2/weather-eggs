@@ -1,0 +1,98 @@
+-- What gets saved, and how saved data turns back into a player's state.
+-- Pure tables only, so tests can run outside Studio.
+local Config = require(script.Parent.Config)
+local Eggs = require(script.Parent.Eggs)
+
+local SaveShape = {}
+
+-- Bump the store name in SaveData if this shape ever changes in a breaking way.
+SaveShape.TEMPLATE = {
+	coins = 0,
+	bagLevel = 0,
+	nestLevel = 0,
+	pets = {}, -- egg names
+	clouds = {}, -- weather names
+	nest = {}, -- { egg = name, ends = unix time it hatches }
+}
+
+local function clampInt(n, lo, hi)
+	if type(n) ~= "number" or n ~= n then
+		return lo
+	end
+	return math.clamp and math.clamp(math.floor(n), lo, hi) or math.max(lo, math.min(hi, math.floor(n)))
+end
+
+local function knownEgg(name)
+	return type(name) == "string" and Eggs.byName(name) ~= nil
+end
+
+-- Saved data -> the fields a player's state needs. Bad or old values are
+-- cleaned, so a broken save can't crash the game or give free stuff.
+function SaveShape.toPlayer(saved)
+	saved = type(saved) == "table" and saved or {}
+	local bagLevel = clampInt(saved.bagLevel, 0, Config.Shop.Bag.MaxLevel)
+	local nestLevel = clampInt(saved.nestLevel, 0, Config.Shop.Nest.MaxLevel)
+	local nestSize = Config.StartNestSize + nestLevel
+
+	local pets = {}
+	for _, name in ipairs(type(saved.pets) == "table" and saved.pets or {}) do
+		if knownEgg(name) and #pets < Config.MaxPets then
+			table.insert(pets, name)
+		end
+	end
+
+	local clouds = {}
+	for _, weather in ipairs(type(saved.clouds) == "table" and saved.clouds or {}) do
+		if Config.Shop.Clouds[weather] and #clouds < Config.CloudSlotsPerIsland then
+			local dup = false
+			for _, c in ipairs(clouds) do
+				if c == weather then
+					dup = true
+				end
+			end
+			if not dup then
+				table.insert(clouds, weather)
+			end
+		end
+	end
+
+	local nest = {}
+	for _, slot in ipairs(type(saved.nest) == "table" and saved.nest or {}) do
+		if type(slot) == "table" and knownEgg(slot.egg) and type(slot.ends) == "number" and #nest < nestSize then
+			table.insert(nest, { egg = slot.egg, ends = slot.ends })
+		end
+	end
+
+	return {
+		coins = math.max(0, math.floor(type(saved.coins) == "number" and saved.coins == saved.coins and saved.coins or 0)),
+		bagLevel = bagLevel,
+		bagSize = Config.StartBagSize + bagLevel,
+		nestLevel = nestLevel,
+		nestSize = nestSize,
+		pets = pets,
+		clouds = clouds,
+		nest = nest,
+	}
+end
+
+-- Player state -> the save table (written in place, as ProfileStore expects).
+function SaveShape.write(d, target)
+	target.coins = d.coins
+	target.bagLevel = d.bagLevel
+	target.nestLevel = d.nestLevel
+	local pets, clouds, nest = {}, {}, {}
+	for i, v in ipairs(d.pets) do
+		pets[i] = v
+	end
+	for i, v in ipairs(d.clouds) do
+		clouds[i] = v
+	end
+	for i, s in ipairs(d.nest) do
+		nest[i] = { egg = s.egg, ends = s.ends }
+	end
+	target.pets = pets
+	target.clouds = clouds
+	target.nest = nest
+end
+
+return SaveShape

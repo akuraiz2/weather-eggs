@@ -18,7 +18,7 @@ function walk(dir) {
 let failed = 0;
 
 // 1) Syntax check (compile only, nothing runs).
-for (const file of walk("src")) {
+for (const file of walk("src").filter((f) => !f.includes("Lib"))) { // Lib = third-party code
   const L = lauxlib.luaL_newstate();
   if (lauxlib.luaL_loadstring(L, to_luastring(read(file))) !== lua.LUA_OK) {
     console.log("SYNTAX " + file + ": " + lua.lua_tojsstring(L, -1));

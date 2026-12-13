@@ -11,6 +11,8 @@ local Eggs = require(Shared.Eggs)
 local Hatch = require(Shared.Hatch)
 local PlayerData = require(script.Parent.PlayerData)
 local IslandVisuals = require(script.Parent.IslandVisuals)
+local SaveData = require(script.Parent.SaveData)
+local SaveShape = require(Shared.SaveShape)
 
 local function now()
 	return workspace:GetServerTimeNow()
@@ -80,22 +82,44 @@ local function onDied(player)
 	task.delay(Players.RespawnTime, spawnPlayer, player)
 end
 
+local loading = {} -- players whose save is still loading
+
 local function onPlayerAdded(player)
-	if PlayerData.get(player) then
+	if PlayerData.get(player) or loading[player] then
 		return
 	end
-	PlayerData.create(player, {
-		coins = Config.StartingCoins,
-		bag = {}, -- egg names being carried
-		bagSize = Config.StartBagSize,
-		bagLevel = 0,
-		nest = {}, -- { egg = name, ends = server time it hatches }
-		nestSize = Config.StartNestSize,
-		nestLevel = 0,
-		pets = {}, -- egg names of hatched pets
-		clouds = {}, -- weather names of bought clouds
-		island = claimIsland(player),
-	})
+	loading[player] = true
+	local profile = SaveData.load(player)
+	loading[player] = nil
+	if not profile then
+		if player.Parent == Players then
+			player:Kick("Couldn't load your save. Please rejoin.")
+		end
+		return
+	end
+
+	-- Saved progress (cleaned) + things that only exist while you play.
+	local d = SaveShape.toPlayer(profile.Data)
+	d.bag = {} -- eggs being carried are not saved
+	d.profile = profile
+	d.island = claimIsland(player)
+	PlayerData.create(player, d)
+	redraw(d)
+
+	-- Another server took this save (player joined somewhere else): stop here.
+	profile.OnSessionEnd:Connect(function()
+		PlayerData.remove(player)
+		if player.Parent == Players then
+			player:Kick("Your progress was opened in another server. Please rejoin.")
+		end
+	end)
+
+	if SaveData.isOffline() then
+		task.delay(3, PlayerData.toast, player, "Saving is off in Studio: turn on API access to keep progress")
+	elseif #d.pets > 0 or d.coins > 0 then
+		task.delay(3, PlayerData.toast, player, "Welcome back! Progress loaded")
+	end
+
 	player.CharacterAdded:Connect(function(character)
 		local humanoid = character:WaitForChild("Humanoid", 10)
 		if humanoid then
@@ -186,6 +210,7 @@ local function tick()
 				IslandVisuals.nestTimers(d.island, d.nest, t)
 			end
 		end
+		SaveData.write(d.profile, d) -- copy into the save; ProfileStore uploads it
 		PlayerData.push(player)
 	end
 end
@@ -215,15 +240,16 @@ end
 
 Players.PlayerAdded:Connect(onPlayerAdded)
 for _, player in ipairs(Players:GetPlayers()) do
-	onPlayerAdded(player)
+	task.spawn(onPlayerAdded, player)
 end
 
 Players.PlayerRemoving:Connect(function(player)
 	local d = PlayerData.get(player)
+	PlayerData.remove(player)
 	if d then
 		releaseIsland(d.island)
+		SaveData.close(d.profile, d) -- saves, then frees the save for other servers
 	end
-	PlayerData.remove(player)
 end)
 
 while true do
