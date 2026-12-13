@@ -124,7 +124,7 @@ local function showAurora(on)
 				p:SetAttribute("Row", r)
 				p:SetAttribute("Step", i)
 				p.Parent = auroraFolder
-				TweenService:Create(p, TweenInfo.new(3), { Transparency = 0.55 + r * 0.08 }):Play()
+				TweenService:Create(p, TweenInfo.new(3), { Transparency = 0.7 + r * 0.06 }):Play()
 			end
 		end
 		auroraStart = os.clock()
@@ -155,7 +155,7 @@ end)
 -- Night sky for Aurora Night (tweens the clock and dims the light).
 local dayLight = { ClockTime = Lighting.ClockTime, Brightness = Lighting.Brightness, OutdoorAmbient = Lighting.OutdoorAmbient }
 local function setNight(on)
-	local goal = on and { ClockTime = 21.5, Brightness = math.max(0.6, dayLight.Brightness * 0.45), OutdoorAmbient = Color3.fromRGB(110, 120, 170) }
+	local goal = on and { ClockTime = 19.6, Brightness = math.max(0.8, dayLight.Brightness * 0.6), OutdoorAmbient = Color3.fromRGB(150, 160, 210) }
 		or dayLight
 	TweenService:Create(Lighting, TweenInfo.new(3), goal):Play()
 end

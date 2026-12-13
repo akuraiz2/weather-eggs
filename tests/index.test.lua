@@ -56,6 +56,18 @@ for _, egg in ipairs(Config.Eggs) do
 end
 check("Storm Field chances add up to 100%", math.abs(field - 100) < 0.01)
 
+-- Area unlocks.
+local newbie = { index = index(4), unlocked = { isles = false, edge = false } }
+check("Gale Isles locked at 4 entries", #Collection.unlockAreas(newbie) == 0 and not Collection.zoneOpen(newbie, "Isle2"))
+check("field always open", Collection.zoneOpen(newbie, "Field"))
+newbie.index = index(5)
+local opened = Collection.unlockAreas(newbie)
+check("Gale Isles open at 5", #opened == 1 and opened[1].key == "isles" and Collection.zoneOpen(newbie, "Isle3"))
+check("Storm's Edge still locked", not Collection.zoneOpen(newbie, "Edge1"))
+newbie.index = index(12)
+check("Storm's Edge opens at 12", #Collection.unlockAreas(newbie) == 1 and Collection.zoneOpen(newbie, "Edge4"))
+check("nothing opens twice", #Collection.unlockAreas(newbie) == 0)
+
 if failures > 0 then
 	error(failures .. " test(s) failed")
 end

@@ -225,6 +225,49 @@ local function boardText(board, face, text, size)
 	gui.Parent = board
 end
 
+-- A locked-area gate: a glowing wall across a bridge with a sign. The
+-- server leaves it open (CanCollide off, see-through); each client closes
+-- it only for players who haven't opened the area (AreaGates.client).
+function Decor.gate(parent, cf, width, unlock)
+	local wall = part({
+		Name = "AreaGate",
+		Size = Vector3.new(width + 1, 9, 0.6),
+		CFrame = cf * CFrame.new(0, 4.5, 0),
+		Color = Color3.fromRGB(154, 128, 232),
+		Material = Enum.Material.Neon,
+		Transparency = 1,
+		CanCollide = false,
+		CastShadow = false,
+		Parent = parent,
+	})
+	wall:SetAttribute("Area", unlock.key)
+	wall:SetAttribute("Entries", unlock.entries)
+	game:GetService("CollectionService"):AddTag(wall, "AreaGate")
+	for _, face in ipairs({ Enum.NormalId.Front, Enum.NormalId.Back }) do
+		local gui = Instance.new("SurfaceGui")
+		gui.Name = "GateSign"
+		gui.Face = face
+		gui.PixelsPerStud = 30
+		gui.LightInfluence = 0
+		gui.Enabled = false
+		local label = Instance.new("TextLabel")
+		label.Size = UDim2.fromScale(1, 0.4)
+		label.Position = UDim2.fromScale(0, 0.3)
+		label.BackgroundTransparency = 1
+		label.Font = Enum.Font.FredokaOne
+		label.TextScaled = true
+		label.Text = "Discover " .. unlock.entries .. " pets to open the " .. unlock.name
+		label.TextColor3 = Color3.fromRGB(255, 244, 224)
+		local stroke = Instance.new("UIStroke")
+		stroke.Thickness = 3
+		stroke.Color = Color3.fromRGB(20, 15, 43)
+		stroke.Parent = label
+		label.Parent = gui
+		gui.Parent = wall
+	end
+	return wall
+end
+
 -- A direction sign: a post with arrow boards. arrows = { { text, yawRadians }, ... }
 -- (yaw is turned from cf's look direction; each board points that way).
 function Decor.sign(parent, cf, arrows)

@@ -8,6 +8,7 @@ local Config = require(Shared.Config)
 local Eggs = require(Shared.Eggs)
 local Models = require(Shared.Models)
 local Rarity = require(Shared.Rarity)
+local Collection = require(Shared.Collection)
 local PlayerData = require(script.Parent.PlayerData)
 local Activity = require(script.Parent.Activity)
 
@@ -38,6 +39,11 @@ local function addCatchPrompt(egg, eggType)
 		end
 		local d = PlayerData.get(player)
 		if not d then
+			return
+		end
+		local open, lock = Collection.zoneOpen(d, egg:GetAttribute("Zone"))
+		if not open then
+			PlayerData.toast(player, "Discover " .. lock.entries .. " pets in your Index to open the " .. lock.name .. "!")
 			return
 		end
 		if not Eggs.canCarry(d.bag, d.bagSize) then

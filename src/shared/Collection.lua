@@ -97,6 +97,32 @@ function Collection.payMilestones(d)
 	return tokens
 end
 
+-- Area unlocks: open any area the Index count has reached. Returns the
+-- list of newly opened areas (Config.Unlocks rows).
+function Collection.unlockAreas(d)
+	d.unlocked = d.unlocked or {}
+	local found = Collection.progress(d.index or {})
+	local opened = {}
+	for _, u in ipairs(Config.Unlocks) do
+		if not d.unlocked[u.key] and found >= u.entries then
+			d.unlocked[u.key] = true
+			table.insert(opened, u)
+		end
+	end
+	return opened
+end
+
+-- Can this player catch eggs in this zone ("Field", "Isle2", "Edge3")?
+-- Returns ok, the locking Config.Unlocks row.
+function Collection.zoneOpen(d, zone)
+	for _, u in ipairs(Config.Unlocks) do
+		if string.sub(zone or "", 1, #u.zone) == u.zone then
+			return (d.unlocked or {})[u.key] == true, u
+		end
+	end
+	return true, nil
+end
+
 function Collection.progress(index)
 	local found, total = 0, 0
 	local babyDone, shinyDone, allDone = true, true, true

@@ -13,6 +13,12 @@ local RARITY_SIZE = { Uncommon = 1.2, Rare = 1.4, Epic = 1.7, Legendary = 2, Myt
 local handlers = {}
 
 -- You merged three pets into one of the next stage.
+-- A new egg area opened (Index grew).
+function handlers.unlock(info)
+	Fx.banner("NEW AREA!", Color3.fromRGB(154, 128, 232), (info.name or "") .. " is open. Rarer eggs fall there!")
+	Fx.screenFlash(Color3.fromRGB(154, 128, 232), 0.2)
+end
+
 function handlers.merge(info)
 	if type(info.id) ~= "string" then
 		return

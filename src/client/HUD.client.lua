@@ -711,7 +711,7 @@ stateEvent.OnClientEvent:Connect(function(state)
 	walletText.Text = shopSection == "Tokens" and (short(state.tokens or 0) .. " tokens") or short(coins)
 	setCoins(state.coins)
 	if state.island and state.island > 0 then
-		islandText.Text = "Island " .. tostring(state.island)
+		islandText.Text = "Island Lv " .. tostring((state.islandTier or 0) + 1)
 			.. ((state.streak or 0) > 0 and ("  ·  Day " .. state.streak) or "")
 	else
 		islandText.Text = "Server full: no free island"

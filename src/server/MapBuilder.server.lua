@@ -435,6 +435,7 @@ for k = 1, Z.Isles.Count do
 	local archAt = v3(b.from) - out * 6 + Vector3.new(0, M.BridgeThickness / 2, 0)
 	Decor.arch(fieldDecor, CFrame.lookAt(archAt, archAt + out), M.BridgeWidth, "STORM FIELD", "GALE ISLE  ·  RARE EGGS")
 	local archCf = CFrame.lookAt(archAt, archAt + out)
+	Decor.gate(zones, archCf * CFrame.new(0, 0, -2), M.BridgeWidth, Config.Unlocks[1])
 	for _, side in ipairs({ -1, 1 }) do
 		Decor.banner(fieldDecor, archCf * CFrame.new(side * (M.BridgeWidth / 2 + 4.5), 0, 1.5), Color3.fromRGB(154, 128, 232))
 	end
@@ -460,6 +461,7 @@ for k = 1, Z.Isles.Count do
 	path:SetAttribute("Gusty", true)
 	local pathArch = v3(p.from) - out * 2.5 + Vector3.new(0, M.BridgeThickness / 2, 0)
 	Decor.arch(zones, CFrame.lookAt(pathArch, pathArch + out), Z.Edge.PathWidth + 2, "GALE ISLE", "STORM'S EDGE  ·  WINDY!")
+	Decor.gate(zones, CFrame.lookAt(pathArch, pathArch + out) * CFrame.new(0, 0, -1.5), Z.Edge.PathWidth + 2, Config.Unlocks[2])
 
 	-- Storm's Edge rock with glowing crystals.
 	local ec = Layout.edgeCenter(k)

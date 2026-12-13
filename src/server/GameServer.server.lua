@@ -58,11 +58,16 @@ end
 
 -- Redraw everything the player owns on their island.
 -- Index milestones: pay any reached ones (+ Weather Tokens) with a toast.
+-- Also opens egg areas the Index count has reached (Config.Unlocks).
 local function payMilestones(player, d)
 	local tokens = Collection.payMilestones(d)
 	if tokens > 0 then
 		PlayerData.toast(player, "Index milestone! +" .. tokens .. " Weather Tokens")
 		PlayerData.fx(player, "milestone", { tokens = tokens })
+	end
+	for _, area in ipairs(Collection.unlockAreas(d)) do
+		PlayerData.toast(player, "New area open: " .. area.name .. "! Rarer eggs fall there.")
+		PlayerData.fx(player, "unlock", { name = area.name, key = area.key })
 	end
 end
 
@@ -463,6 +468,10 @@ if RunService:IsStudio() then
 			end
 		elseif cmd == "coins" then
 			d.coins += math.clamp(tonumber(a) or 0, 0, 1e12)
+		elseif cmd == "lockAreas" then -- test the gates (the next join reopens them from the Index)
+			d.unlocked = { isles = false, edge = false }
+		elseif cmd == "unlockCheck" then
+			payMilestones(p, d)
 		elseif cmd == "activity" then -- pretend the player did something: ("activity", "catch", { egg = "Rain", ... })
 			Activity.fire(p, d, a, b)
 		elseif cmd == "dump" then

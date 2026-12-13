@@ -80,6 +80,13 @@ Config.EventEggs = {
 --   Gale Isles: 4 islands at the end of long bridges between player islands.
 --   Storm's Edge: small rocks past each isle on narrow plank paths with no
 --   rails, where wind gusts can push you off.
+-- Egg areas open for new players as their Index grows (old saves have them
+-- open already). The Index is kept through rebirth, so areas never re-lock.
+Config.Unlocks = {
+	{ key = "isles", zone = "Isle", entries = 5, name = "Gale Isles" },
+	{ key = "edge", zone = "Edge", entries = 12, name = "Storm's Edge" },
+}
+
 Config.Zones = {
 	Field = { Common = 1, Uncommon = 0.8, Rare = 0.2, Epic = 0.03, Legendary = 0, Mythical = 0, ["???"] = 0 },
 	Isles = {

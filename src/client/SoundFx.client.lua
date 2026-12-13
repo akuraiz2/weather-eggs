@@ -98,6 +98,7 @@ function handlers.milestone()
 end
 
 handlers.goal = handlers.milestone -- event, daily and weekly goals
+handlers.unlock = handlers.milestone -- a new egg area opened
 
 function handlers.purchase()
 	Sfx.play("purchase")

@@ -80,6 +80,7 @@ function PlayerData.push(player)
 		spin = { freeIn = math.ceil(Rewards.freeIn(d, t)), extra = d.spins or 0 },
 		coins = d.coins,
 		tokens = d.tokens or 0,
+		unlocked = { isles = (d.unlocked or {}).isles == true, edge = (d.unlocked or {}).edge == true },
 		goals = Goals.view(d, t),
 		indexMilestones = d.indexMilestones or 0,
 		eventGoal = d.eventGoal and ReplicatedStorage:GetAttribute("EventName") == d.eventGoal.event and {
