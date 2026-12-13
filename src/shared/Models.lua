@@ -326,6 +326,30 @@ function Models.pet(id, cframe)
 		glow.Parent = body
 	end
 	Models.rarityAura(body, egg and egg.rarity or "Common", 1)
+	-- Rarity ring: a thin square frame of four flat bars at the feet
+	-- (Uncommon and up), coloured by tier.
+	local tier = egg and egg.rarity or "Common"
+	if Rarity.rank(tier) >= 2 then
+		local b = PetShapes.bounds(shape.parts)
+		local lo, hi = b.min, b.max
+		local half = math.max(hi[1] - lo[1], hi[3] - lo[3]) / 2 + 0.35
+		local cx, cz = (lo[1] + hi[1]) / 2, (lo[3] + hi[3]) / 2
+		local c = Rarity.color(tier)
+		local ringColor = tier == "???" and Color3.fromRGB(70, 50, 140) or rgb(c)
+		local t = 0.18 + Rarity.rank(tier) * 0.02
+		local y = PetShapes.GROUND + 0.04
+		local function bar(size, x, z)
+			local part = box("RarityRing", size, ringColor, cframe * CFrame.new(cx + x, y, cz + z), true)
+			part.Anchored = true
+			part.CanQuery = false
+			part.Transparency = 0.25
+			part.Parent = model
+		end
+		bar(Vector3.new(half * 2 + t, 0.06, t), 0, -half)
+		bar(Vector3.new(half * 2 + t, 0.06, t), 0, half)
+		bar(Vector3.new(t, 0.06, half * 2 - t), -half, 0)
+		bar(Vector3.new(t, 0.06, half * 2 - t), half, 0)
+	end
 	if shiny then
 		-- A square gold halo made of four bars, above the head.
 		local y = shape.top + 0.45

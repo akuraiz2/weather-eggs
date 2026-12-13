@@ -10,6 +10,7 @@ local Shared = ReplicatedStorage:WaitForChild("Shared")
 local Hatch = require(Shared.Hatch)
 local Collection = require(Shared.Collection)
 local Fx = require(script.Parent:WaitForChild("Fx"))
+local PlayerSettings = require(script.Parent:WaitForChild("PlayerSettings"))
 
 local player = Players.LocalPlayer
 local INK = Color3.fromRGB(20, 15, 43)
@@ -33,7 +34,9 @@ local WEATHER = {
 	Aurora = { color = Color3.fromRGB(150, 255, 220), rate = 4, speed = { 1, 2 }, accel = Vector3.new(0, 1.5, 0), size = 0.5, life = 1.6 },
 }
 
-local function addWeather(model, name)
+-- Stage 1 and 2 pets give off a little weather; Grand (★★★) pets give off
+-- their family's weather clearly, a bit bigger, with a soft light.
+local function addWeather(model, name, stage)
 	local w = WEATHER[name]
 	if not w or not model.PrimaryPart then
 		return
@@ -43,26 +46,51 @@ local function addWeather(model, name)
 	e.Texture = SPARKLE
 	e.Color = ColorSequence.new(w.color)
 	e.LightEmission = 0.6
-	e.Size = NumberSequence.new(w.size * Fx.quality() + 0.1)
+	local grand = stage == 3
+	e.Size = NumberSequence.new((w.size * Fx.quality() + 0.1) * (grand and 1.35 or 1))
 	e.Transparency = NumberSequence.new({ NumberSequenceKeypoint.new(0, 0.1), NumberSequenceKeypoint.new(1, 1) })
 	e.Lifetime = NumberRange.new(w.life)
-	e.Rate = w.rate * Fx.quality()
+	e.Rate = w.rate * Fx.quality() * (grand and 1.8 or 0.5)
 	e.Speed = NumberRange.new(w.speed[1], w.speed[2])
 	e.SpreadAngle = Vector2.new(180, 180)
 	e.Acceleration = w.accel
 	e.Parent = model.PrimaryPart
+	if grand and not model.PrimaryPart:FindFirstChild("GrandGlow") then
+		local light = Instance.new("PointLight")
+		light.Name = "GrandGlow"
+		light.Color = w.color
+		light.Range = 8
+		light.Brightness = 0.5
+		light.Shadows = false
+		light.Parent = model.PrimaryPart
+	end
+end
+
+-- "Low" effects: other players' pets lose their rings and sparkles.
+local function lowEffects(model, mine)
+	local low = PlayerSettings.get("effects") == "Low" and not mine
+	for _, d in ipairs(model:GetDescendants()) do
+		if d:IsA("ParticleEmitter") or d:IsA("Sparkles") then
+			d.Enabled = not low
+		elseif d:IsA("BasePart") and d.Name == "RarityRing" then
+			d.LocalTransparencyModifier = low and 1 or 0
+		end
+	end
 end
 
 local function setup(model)
 	local id = string.match(model.Name, "^(.-)Pet%d+$")
-	local name, shiny = Collection.parse(id)
+	local name, shiny, stage = Collection.parse(id)
 	local eyes = {}
 	for _, part in ipairs(model:GetChildren()) do
 		if part:IsA("BasePart") and (part.Name == "Eye" or part.Name == "EyeShine") then
 			table.insert(eyes, part)
 		end
 	end
-	addWeather(model, name)
+	addWeather(model, name, stage)
+	local island = model.Parent and model.Parent.Parent
+	local mine = island and island:GetAttribute("OwnerId") == player.UserId
+	lowEffects(model, mine)
 	local s = {
 		base = model:GetPivot(),
 		phase = math.random() * 10,
@@ -73,6 +101,7 @@ local function setup(model)
 		id = id,
 		rate = Hatch.petRate(id),
 		shiny = shiny,
+		mine = mine,
 		yaw = 0,
 	}
 	state[model] = s
@@ -171,6 +200,14 @@ RunService.RenderStepped:Connect(function(dt)
 			if s and model.PrimaryPart then
 				Fx.float(model.PrimaryPart.Position + Vector3.new(0, 3.5, 0), "+" .. s.rate, s.shiny and Color3.fromRGB(255, 214, 80) or Color3.fromRGB(255, 201, 60))
 			end
+		end
+	end
+end)
+
+PlayerSettings.changed:Connect(function(key)
+	if key == "effects" then
+		for model, s in pairs(state) do
+			lowEffects(model, s.mine)
 		end
 	end
 end)

@@ -418,16 +418,30 @@ function Fx.pillar(pos, color, height, time)
 end
 
 -- Pop a model in: grows from small with an overshoot and a little hop.
+-- Each part's own size and offset are remembered and put back exactly at
+-- the end (ScaleTo could leave late-streamed parts 5x too big).
 function Fx.popModel(model)
 	if not model or not model.PrimaryPart then
 		return
 	end
 	local base = model:GetPivot()
-	local full = model:GetScale() -- rarer pets are built bigger; keep that size
+	local parts = {}
+	for _, p in ipairs(model:GetDescendants()) do
+		if p:IsA("BasePart") then
+			table.insert(parts, { part = p, size = p.Size, offset = base:ToObjectSpace(p.CFrame) })
+		end
+	end
 	model:SetAttribute("Popping", true) -- PetLife leaves it alone until done
-	local ok = pcall(function()
-		model:ScaleTo(0.2 * full)
-	end)
+	local function place(scale, lift)
+		local pivot = base + Vector3.new(0, lift, 0)
+		for _, r in ipairs(parts) do
+			if r.part.Parent then
+				r.part.Size = r.size * scale
+				r.part.CFrame = pivot * (r.offset - r.offset.Position + r.offset.Position * scale)
+			end
+		end
+	end
+	place(0.2, 0)
 	local start = os.clock()
 	local conn
 	conn = RunService.RenderStepped:Connect(function()
@@ -438,15 +452,9 @@ function Fx.popModel(model)
 		local a = math.min(1, (os.clock() - start) / 0.45)
 		-- overshoot: 0.2 -> 1.15 -> 1
 		local s = a < 0.6 and (0.2 + (1.15 - 0.2) * (a / 0.6)) or (1.15 - 0.15 * ((a - 0.6) / 0.4))
-		if ok then
-			pcall(function()
-				model:ScaleTo(s * full)
-			end)
-		end
-		model:PivotTo(base + Vector3.new(0, math.sin(a * math.pi) * 2.5, 0))
+		place(a >= 1 and 1 or s, a >= 1 and 0 or math.sin(a * math.pi) * 2.5)
 		if a >= 1 then
 			conn:Disconnect()
-			model:PivotTo(base)
 			model:SetAttribute("Popping", nil)
 		end
 	end)
