@@ -1,5 +1,5 @@
--- Server: owns coins and island ownership. The client only displays.
--- Phase 0: give each player an island, spawn them on it, show coins.
+-- Server: islands, spawning, and dropping eggs in your nest for coins.
+-- The client only displays; every rule is checked here.
 local Players = game:GetService("Players")
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
 
@@ -7,27 +7,10 @@ Players.CharacterAutoLoads = false -- we spawn players ourselves, on their islan
 
 local Shared = ReplicatedStorage:WaitForChild("Shared")
 local Config = require(Shared.Config)
-
-local remotes = Instance.new("Folder")
-remotes.Name = "Remotes"
-local stateEvent = Instance.new("RemoteEvent")
-stateEvent.Name = "State"
-stateEvent.Parent = remotes
-remotes.Parent = ReplicatedStorage
+local Eggs = require(Shared.Eggs)
+local PlayerData = require(script.Parent.PlayerData)
 
 local islands = workspace:WaitForChild("Map"):WaitForChild("Islands")
-
-local data = {} -- [player] = { coins = number, island = Model }
-
-local function push(player)
-	local d = data[player]
-	if d then
-		stateEvent:FireClient(player, {
-			coins = d.coins,
-			island = d.island and d.island:GetAttribute("Index") or 0,
-		})
-	end
-end
 
 local function claimIsland(player)
 	for i = 1, Config.Map.IslandCount do
@@ -49,7 +32,7 @@ local function releaseIsland(island)
 end
 
 local function placeOnIsland(player, character)
-	local d = data[player]
+	local d = PlayerData.get(player)
 	if not d or not d.island then
 		return
 	end
@@ -59,33 +42,88 @@ local function placeOnIsland(player, character)
 	end
 end
 
--- We spawn characters ourselves (CharacterAutoLoads is off), so every spawn
--- happens after the island is known: load, then move onto the island.
+-- We spawn characters ourselves, so every spawn happens after the island is known.
 local function spawnPlayer(player)
-	if not player.Parent or not data[player] then
+	if not player.Parent or not PlayerData.get(player) then
 		return
 	end
 	player:LoadCharacter() -- returns once the character is in the world
 	if player.Character then
 		placeOnIsland(player, player.Character)
 	end
-	push(player)
+	PlayerData.push(player)
+end
+
+local function onDied(player)
+	local d = PlayerData.get(player)
+	if d and #d.bag > 0 then
+		d.bag = {}
+		PlayerData.toast(player, "You fell and dropped your eggs!")
+		PlayerData.push(player)
+	end
+	task.delay(Players.RespawnTime, spawnPlayer, player)
 end
 
 local function onPlayerAdded(player)
-	if data[player] then
+	if PlayerData.get(player) then
 		return
 	end
-	data[player] = { coins = Config.StartingCoins, island = claimIsland(player) }
+	PlayerData.create(player, {
+		coins = Config.StartingCoins,
+		bag = {},
+		bagSize = Config.StartBagSize,
+		island = claimIsland(player),
+	})
 	player.CharacterAdded:Connect(function(character)
 		local humanoid = character:WaitForChild("Humanoid", 10)
 		if humanoid then
 			humanoid.Died:Connect(function()
-				task.delay(Players.RespawnTime, spawnPlayer, player)
+				onDied(player)
 			end)
 		end
 	end)
 	task.spawn(spawnPlayer, player)
+end
+
+-- Each nest gets a prompt. Only the island's owner can drop eggs in it.
+local function setUpNest(island)
+	local nest = island:FindFirstChild("Nest")
+	if not nest then
+		return
+	end
+	local prompt = Instance.new("ProximityPrompt")
+	prompt.ActionText = "Drop eggs"
+	prompt.ObjectText = "Nest"
+	prompt.KeyboardKeyCode = Enum.KeyCode.E
+	prompt.HoldDuration = 0
+	prompt.MaxActivationDistance = 12
+	prompt.RequiresLineOfSight = false
+	prompt.Parent = nest
+
+	prompt.Triggered:Connect(function(player)
+		local d = PlayerData.get(player)
+		if not d then
+			return
+		end
+		if island:GetAttribute("OwnerId") ~= player.UserId then
+			PlayerData.toast(player, "That's not your nest")
+			return
+		end
+		if #d.bag == 0 then
+			PlayerData.toast(player, "Your bag is empty. Catch eggs in the Storm Field!")
+			return
+		end
+		local gained = Eggs.bagValue(d.bag)
+		local count = #d.bag
+		d.coins += gained
+		d.bag = {}
+		PlayerData.push(player)
+		PlayerData.toast(player, string.format("+%d coins for %d egg%s", gained, count, count == 1 and "" or "s"))
+	end)
+end
+
+for _, island in ipairs(islands:GetChildren()) do
+	setUpNest(island)
 end
 
 Players.PlayerAdded:Connect(onPlayerAdded)
@@ -94,9 +132,9 @@ for _, player in ipairs(Players:GetPlayers()) do
 end
 
 Players.PlayerRemoving:Connect(function(player)
-	local d = data[player]
+	local d = PlayerData.get(player)
 	if d then
 		releaseIsland(d.island)
 	end
-	data[player] = nil
+	PlayerData.remove(player)
 end)
