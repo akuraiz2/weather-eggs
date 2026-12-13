@@ -139,24 +139,45 @@ fieldDecor.Name = "FieldDecor"
 fieldDecor.Parent = map
 local R = M.FieldRadius
 local stone = rgb(Config.Colors.FieldEdge)
+-- True if a field-edge point sits where a Gale Isle bridge leaves the field
+-- (the wall and rocks leave a gap there).
+local function onIsleBridge(pos)
+	for k = 1, Config.Zones.Isles.Count do
+		local a = Layout.zoneAngle(k)
+		local along = pos.X * math.cos(a) + pos.Z * math.sin(a)
+		local across = math.abs(-pos.X * math.sin(a) + pos.Z * math.cos(a))
+		if along > 0 and across < M.BridgeWidth / 2 + 2 then
+			return true
+		end
+	end
+	return false
+end
 for side = 0, 3 do
 	local turn = CFrame.Angles(0, side * math.pi / 2, 0)
 	for _, span in ipairs({ { -R + 7, -6 }, { 6, R - 7 } }) do
 		local u = span[1]
 		while u < span[2] - 0.5 do
 			local len = math.min(span[2] - u, rng:NextNumber(3, 5))
-			part({
-				Name = "Wall",
-				Size = Vector3.new(len - 0.15, rng:NextNumber(1.1, 1.5), 1.6),
-				CFrame = turn * CFrame.new(u + len / 2, fieldTop + 0.6, R - 0.8),
-				Color = stone:Lerp(Color3.new(1, 1, 1), rng:NextNumber(0, 0.12)),
-				Parent = fieldDecor,
-			})
+			local cf = turn * CFrame.new(u + len / 2, fieldTop + 0.6, R - 0.8)
+			local h, tint = rng:NextNumber(1.1, 1.5), rng:NextNumber(0, 0.12)
+			if not onIsleBridge(cf.Position) then
+				part({
+					Name = "Wall",
+					Size = Vector3.new(len - 0.15, h, 1.6),
+					CFrame = cf,
+					Color = stone:Lerp(Color3.new(1, 1, 1), tint),
+					Parent = fieldDecor,
+				})
+			end
 			u += len
 		end
 	end
 	for _ = 1, 2 do
-		Decor.rock(fieldDecor, turn * CFrame.new(rng:NextNumber(16, 44) * (rng:NextNumber() < 0.5 and -1 or 1), fieldTop, R - 4), rng:NextNumber(0.7, 1.1), rng)
+		local cf = turn * CFrame.new(rng:NextNumber(16, 44) * (rng:NextNumber() < 0.5 and -1 or 1), fieldTop, R - 4)
+		local size = rng:NextNumber(0.7, 1.1)
+		if not onIsleBridge(cf.Position) then
+			Decor.rock(fieldDecor, cf, size, rng)
+		end
 	end
 end
 local tuftColor = rgb(Config.Colors.Field):Lerp(Color3.new(0, 0, 0), 0.15)
@@ -326,6 +347,96 @@ for i = 1, M.IslandCount do
 	island.Parent = islands
 end
 
+-- Rare-egg areas (Config.Zones). Gale Isles: windy teal islands at the end
+-- of long bridges between the player islands. Storm's Edge: dark rocks with
+-- glowing crystals past each isle, on a narrow plank path with no rails
+-- (the client blows gusts across it). The local frame of each area has +X
+-- pointing away from the map centre.
+local zones = Instance.new("Folder")
+zones.Name = "Zones"
+zones.Parent = map
+local Z = Config.Zones
+local isleGrass = Color3.fromRGB(116, 186, 160)
+local edgeStone = Color3.fromRGB(74, 66, 104)
+local crystalColors = { Color3.fromRGB(255, 196, 40), Color3.fromRGB(255, 70, 120), Color3.fromRGB(178, 92, 255), Color3.fromRGB(120, 220, 255) }
+for k = 1, Z.Isles.Count do
+	local a = Layout.zoneAngle(k)
+	local facing = -a
+	local out = Vector3.new(math.cos(a), 0, math.sin(a))
+
+	-- Gale Isle.
+	local ic = Layout.isleCenter(k)
+	local isle = slab("Isle" .. k, v3(ic), Z.Isles.Size, M.IslandHeight, isleGrass, zones, facing, true)
+	isle:SetAttribute("AreaTitle", "GALE ISLE")
+	isle:SetAttribute("AreaSub", "Rare and Epic eggs fall here. Carry them home!")
+	local top = CFrame.new(ic.x, M.BaseY + M.IslandHeight / 2, ic.z) * CFrame.Angles(0, facing, 0)
+	for _, spot in ipairs({ { -15, -15 }, { -15, 15 }, { 15, -16 }, { 15, 16 } }) do
+		Decor.tree(zones, top * CFrame.new(spot[1], 0, spot[2]), rng:NextNumber(0.9, 1.1), "pine", rng)
+	end
+	for _ = 1, 3 do
+		Decor.rock(zones, top * CFrame.new(rng:NextNumber(-17, 17), 0, (rng:NextNumber() < 0.5 and -1 or 1) * rng:NextNumber(10, 18)), rng:NextNumber(0.7, 1.2), rng)
+	end
+	for _ = 1, 14 do
+		Decor.tuft(zones, top * CFrame.new(rng:NextNumber(-19, 19), 0, rng:NextNumber(-19, 19)), isleGrass:Lerp(Color3.new(0, 0, 0), 0.2))
+	end
+	Decor.lamp(zones, top * CFrame.new(-Z.Isles.Size + 2, 0, M.BridgeWidth / 2 + 2), 6)
+	Decor.lamp(zones, top * CFrame.new(-Z.Isles.Size + 2, 0, -M.BridgeWidth / 2 - 2), 6)
+
+	-- Long bridge from the field, with an arch at the field end.
+	local b = Layout.isleBridge(k)
+	local deck = part({
+		Name = "IsleBridge" .. k,
+		Size = Vector3.new(M.BridgeWidth, M.BridgeThickness, b.length),
+		CFrame = CFrame.lookAt(v3(b.mid), v3(b.to)),
+		Color = rgb(Config.Colors.Bridge),
+		Material = Enum.Material.WoodPlanks,
+		Parent = map,
+	})
+	Decor.bridgeRails(bridgeDecor, deck, M.BridgeWidth, b.length)
+	local archAt = v3(b.from) - out * 6 + Vector3.new(0, M.BridgeThickness / 2, 0)
+	Decor.arch(fieldDecor, CFrame.lookAt(archAt, archAt + out), M.BridgeWidth, "STORM FIELD", "GALE ISLE  ·  RARE EGGS")
+
+	-- Narrow plank path out to Storm's Edge: no rails, an arch with a warning.
+	local p = Layout.edgePath(k)
+	local path = part({
+		Name = "EdgePath" .. k,
+		Size = Vector3.new(Z.Edge.PathWidth, M.BridgeThickness, p.length),
+		CFrame = CFrame.lookAt(v3(p.mid), v3(p.to)),
+		Color = rgb(Config.Colors.Bridge):Lerp(Color3.new(0, 0, 0), 0.25),
+		Material = Enum.Material.WoodPlanks,
+		Parent = map,
+	})
+	path:SetAttribute("Gusty", true)
+	local pathArch = v3(p.from) - out * 2.5 + Vector3.new(0, M.BridgeThickness / 2, 0)
+	Decor.arch(zones, CFrame.lookAt(pathArch, pathArch + out), Z.Edge.PathWidth + 2, "GALE ISLE", "STORM'S EDGE  ·  WINDY!")
+
+	-- Storm's Edge rock with glowing crystals.
+	local ec = Layout.edgeCenter(k)
+	local rock = slab("Edge" .. k, v3(ec), Z.Edge.Size, 3, edgeStone, zones, facing, true)
+	rock.Material = Enum.Material.Slate
+	rock:SetAttribute("AreaTitle", "STORM'S EDGE")
+	rock:SetAttribute("AreaSub", "Legendary eggs and rarer. Mind the wind!")
+	local rtop = CFrame.new(ec.x, M.BaseY + 1.5, ec.z) * CFrame.Angles(0, facing, 0)
+	for n, spot in ipairs({ { 6, 6 }, { 6, -6 }, { -6, 6.5 }, { 2, -6.5 } }) do
+		local color = crystalColors[n]
+		local h = rng:NextNumber(3, 5.5)
+		local crystal = part({
+			Name = "Crystal",
+			Size = Vector3.new(1.2, h, 1.2),
+			CFrame = rtop * CFrame.new(spot[1], h / 2, spot[2]) * CFrame.Angles(math.rad(rng:NextNumber(-12, 12)), rng:NextNumber(0, 3), math.rad(rng:NextNumber(-12, 12))),
+			Color = color,
+			Material = Enum.Material.Neon,
+			CanCollide = false,
+			Parent = zones,
+		})
+		local glow = Instance.new("PointLight")
+		glow.Color = color
+		glow.Range = 10
+		glow.Brightness = 1.2
+		glow.Parent = crystal
+	end
+end
+
 -- One SpawnLocation in the field; the server moves each player to their island.
 local spawn = Instance.new("SpawnLocation")
 spawn.Name = "FieldSpawn"
@@ -344,7 +455,7 @@ scenery.Name = "Scenery"
 scenery.Parent = map
 for k = 0, 9 do
 	local a = (k + 0.5) / 10 * 2 * math.pi + rng:NextNumber(-0.12, 0.12)
-	local r = rng:NextNumber(320, 470)
+	local r = rng:NextNumber(430, 560) -- past Storm's Edge
 	Decor.farIsland(scenery, Vector3.new(math.cos(a) * r, M.BaseY + rng:NextNumber(-30, 55), math.sin(a) * r), rng:NextNumber(34, 72), rng)
 end
 local floaters = Instance.new("Folder")
@@ -353,6 +464,13 @@ floaters.Parent = map
 for k = 0, 23 do
 	local a = (math.floor(k / 3) + 0.5) / M.IslandCount * 2 * math.pi + rng:NextNumber(-0.15, 0.15)
 	local r = rng:NextNumber(85, 250)
+	-- Keep the floating rocks off the Gale Isle bridges.
+	for z = 1, Config.Zones.Isles.Count do
+		local d = (a - Layout.zoneAngle(z) + math.pi) % (2 * math.pi) - math.pi
+		if math.abs(d) < 0.14 then
+			a += d >= 0 and 0.2 or -0.2
+		end
+	end
 	Decor.floater(floaters, Vector3.new(math.cos(a) * r, M.BaseY + rng:NextNumber(-22, 28), math.sin(a) * r), rng:NextNumber(0.7, 2), rng)
 end
 

@@ -9,6 +9,7 @@ local ContextActionService = game:GetService("ContextActionService")
 local TweenService = game:GetService("TweenService")
 
 local Config = require(ReplicatedStorage:WaitForChild("Shared").Config)
+local Eggs = require(ReplicatedStorage.Shared.Eggs)
 local Fx = require(script.Parent:WaitForChild("Fx"))
 local stateEvent = ReplicatedStorage:WaitForChild("Remotes"):WaitForChild("State")
 local player = Players.LocalPlayer
@@ -16,7 +17,11 @@ local camera = workspace.CurrentCamera
 local M = Config.Move
 
 local speedLevel, staminaLevel, speedBonus, staminaMult = 0, 0, 0, 1
+local bag, carryBonus = {}, 0
 stateEvent.OnClientEvent:Connect(function(state)
+	-- Rare eggs are heavy: they slow you down until you get them home.
+	bag = state.bag or {}
+	carryBonus = state.bonus and state.bonus.carry or 0
 	speedLevel = state.speedLevel or 0
 	-- Equipped pets + store boosts/passes add walk speed; Turbo doubles stamina.
 	speedBonus = (state.bonus and state.bonus.speed or 0) + (state.store and state.store.walk or 0)
@@ -91,6 +96,7 @@ RunService.RenderStepped:Connect(function(dt)
 
 	if not carrying then
 		local walk = M.WalkSpeed + speedLevel * M.SpeedStep + speedBonus
+		walk -= Eggs.slowdown(bag, carryBonus, walk)
 		humanoid.WalkSpeed = running and walk * M.SprintMultiplier or walk
 	end
 

@@ -140,6 +140,16 @@ local function areaAt(pos)
 	if math.abs(pos.X) <= edge and math.abs(pos.Z) <= edge and pos.Y > M.BaseY - 5 then
 		return "field"
 	end
+	local zones = workspace:FindFirstChild("Map") and workspace.Map:FindFirstChild("Zones")
+	for _, ground in ipairs(zones and zones:GetChildren() or {}) do
+		if ground:IsA("BasePart") and ground:GetAttribute("AreaTitle") then
+			local rel = ground.CFrame:PointToObjectSpace(pos)
+			local half = ground.Size.X / 2
+			if math.abs(rel.X) <= half and math.abs(rel.Z) <= half and rel.Y > -5 then
+				return ground
+			end
+		end
+	end
 	local islands = workspace:FindFirstChild("Map") and workspace.Map:FindFirstChild("Islands")
 	for _, island in ipairs(islands and islands:GetChildren() or {}) do
 		local ground = island:FindFirstChild("Ground")
@@ -164,6 +174,8 @@ local function watchAreas()
 			if now and now ~= last then
 				if now == "field" then
 					showArea("STORM FIELD", "Catch falling eggs, then carry them home")
+				elseif now:GetAttribute("AreaTitle") then
+					showArea(now:GetAttribute("AreaTitle"), now:GetAttribute("AreaSub") or "")
 				else
 					local owner = Players:GetPlayerByUserId(now:GetAttribute("OwnerId") or 0)
 					if owner == player then

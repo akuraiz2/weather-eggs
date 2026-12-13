@@ -129,7 +129,7 @@ local function nameplate(model, id)
 	local gui = Instance.new("BillboardGui")
 	gui.Name = "Nameplate"
 	gui.Size = UDim2.fromOffset(130, 36)
-	gui.StudsOffsetWorldSpace = Vector3.new(0, 4.4, 0)
+	gui.StudsOffsetWorldSpace = Vector3.new(0, 4.4 * model:GetScale(), 0) -- bigger pets, higher plate
 	gui.MaxDistance = 26 -- only up close, so a full island doesn't turn into a wall of text
 	gui.LightInfluence = 0
 	local function line(text, y, h, size, color, font)

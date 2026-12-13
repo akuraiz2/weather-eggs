@@ -48,6 +48,63 @@ function Eggs.fieldPoint(u, v)
 	return { x = math.cos(a) * r, z = math.sin(a) * r }
 end
 
+-- A drop list for one area: each egg's weight times its rarity's multiplier
+-- for that area. Event eggs keep their weight on the field and never fall
+-- anywhere else. Eggs with weight 0 are left out.
+function Eggs.zoneList(list, mults, isField)
+	local out = {}
+	for _, egg in ipairs(list) do
+		local m
+		if egg.event then
+			m = isField and 1 or 0
+		else
+			m = mults[egg.rarity] or 0
+		end
+		if m > 0 and egg.weight > 0 then
+			local copy = table.clone and table.clone(egg) or {}
+			if not table.clone then
+				for k, v in pairs(egg) do
+					copy[k] = v
+				end
+			end
+			copy.weight = egg.weight * m
+			table.insert(out, copy)
+		end
+	end
+	return out
+end
+
+-- A random point on a square area (half width `size`, centre c, turned by
+-- `facing` radians), keeping `margin` from the edge.
+function Eggs.squarePoint(u, v, c, size, facing, margin)
+	local h = size - (margin or 3)
+	local lx, lz = (u * 2 - 1) * h, (v * 2 - 1) * h
+	local cs, sn = math.cos(facing or 0), math.sin(facing or 0)
+	return { x = c.x + lx * cs + lz * sn, z = c.z - lx * sn + lz * cs }
+end
+
+-- How heavy a bag is (walk speed lost) and the slowdown after the pets'
+-- carry bonus, capped at Config.Zones.MaxSlow of the walk speed.
+function Eggs.bagWeight(bag)
+	local total = 0
+	for _, name in ipairs(bag) do
+		local egg = Eggs.byName(name)
+		if egg then
+			for _, r in ipairs(Config.Rarities) do
+				if r.name == egg.rarity then
+					total += r.heavy or 0
+				end
+			end
+		end
+	end
+	return total
+end
+
+function Eggs.slowdown(bag, carryBonus, walk)
+	local slow = Eggs.bagWeight(bag) * (1 - (carryBonus or 0))
+	return math.min(slow, walk * Config.Zones.MaxSlow)
+end
+
 -- Coins for a bag of egg names.
 function Eggs.bagValue(bag)
 	local total = 0

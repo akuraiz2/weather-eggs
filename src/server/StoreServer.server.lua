@@ -53,11 +53,14 @@ local function vipTag(player)
 	gui.Parent = head
 end
 
-local function grant(player, item, kind)
+local function grant(player, item, kind, test)
 	local d = PlayerData.get(player)
 	if not d then
 		return false
 	end
+	-- Free Studio grants are marked so they are never saved.
+	d.testGrants = d.testGrants or {}
+	d.testGrants[item.key] = test or nil
 	if kind == "boost" then
 		Store.addBoost(d, item.key, item.minutes, now())
 		PlayerData.toast(player, item.name .. " is on for " .. item.minutes .. " minutes!")
@@ -124,6 +127,18 @@ local function checkPasses(player)
 		return
 	end
 	d.passes = d.passes or {}
+	-- Items with no real id yet can't have been bought for real: drop any
+	-- left over from old Studio tests.
+	for _, list in ipairs({ Config.Store.Passes, Config.Store.Boosts }) do
+		for _, item in ipairs(list) do
+			if item.id == 0 then
+				d.passes[item.key] = nil
+				if d.boosts then
+					d.boosts[item.key] = nil
+				end
+			end
+		end
+	end
 	for _, item in ipairs(Config.Store.Passes) do
 		if item.id ~= 0 then
 			local ok, owns = pcall(MarketplaceService.UserOwnsGamePassAsync, MarketplaceService, player.UserId, item.id)
@@ -164,8 +179,8 @@ buyEvent.OnServerEvent:Connect(function(player, key)
 	end
 	if item.id == 0 then
 		if RunService:IsStudio() and Config.Store.StudioFreeTest then
-			grant(player, item, kind)
-			PlayerData.toast(player, "(Studio test: free. Add the real id in Config.Store)")
+			grant(player, item, kind, true)
+			PlayerData.toast(player, "(Studio test: free and not saved. Add the real id in Config.Store)")
 		else
 			PlayerData.toast(player, item.name .. " is coming soon!")
 		end

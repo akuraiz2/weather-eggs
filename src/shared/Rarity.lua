@@ -29,6 +29,15 @@ function Rarity.color(name)
 	return Rarity.info(name).color
 end
 
+-- How big a pet of this tier is, and how heavy its egg is to carry.
+function Rarity.petScale(name)
+	return Rarity.info(name).petScale or 1
+end
+
+function Rarity.heavy(name)
+	return Rarity.info(name).heavy or 0
+end
+
 -- At least this tier? ("Rare", "Legendary") -> true / false
 function Rarity.atLeast(name, floor)
 	return Rarity.rank(name) >= Rarity.rank(floor)

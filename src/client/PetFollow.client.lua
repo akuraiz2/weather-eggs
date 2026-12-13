@@ -41,7 +41,9 @@ local function build(player)
 	for id in string.gmatch(text, "[^,]+") do
 		local ok, model = pcall(Models.pet, id, CFrame.new(0, -500, 0))
 		if ok and model then
-			model:ScaleTo(SCALE)
+			local grow = model:GetScale() -- rarer pets are bigger
+			model:ScaleTo(grow * SCALE)
+			model:SetAttribute("Foot", FOOT * grow)
 			for _, p in ipairs(model:GetDescendants()) do
 				if p:IsA("BasePart") then
 					p.CanCollide = false
@@ -109,7 +111,7 @@ RunService.RenderStepped:Connect(function(dt)
 					local wantYaw = math.atan2(-look.X, -look.Z)
 					local diff = (wantYaw - f.yaw + math.pi) % (2 * math.pi) - math.pi
 					f.yaw += diff * math.min(1, dt * 8)
-					f.model:PivotTo(CFrame.new(f.pos.X, floorY + FOOT + hop, f.pos.Z) * CFrame.Angles(0, f.yaw, 0))
+					f.model:PivotTo(CFrame.new(f.pos.X, floorY + (f.model:GetAttribute("Foot") or FOOT) + hop, f.pos.Z) * CFrame.Angles(0, f.yaw, 0))
 				else
 					f.model:PivotTo(CFrame.new(f.pos.X, -500, f.pos.Z))
 				end

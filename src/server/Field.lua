@@ -59,11 +59,13 @@ local function addCatchPrompt(egg, eggType)
 	end)
 end
 
--- Drop an egg that falls from startY to the field at (x, z), then lasts `life` seconds.
-function Field.drop(eggType, x, z, startY, fallSeconds, life)
+-- Drop an egg that falls from startY to the field at (x, z), then lasts
+-- `life` seconds. zone = which area it belongs to ("Field", "Isle2", ...).
+function Field.drop(eggType, x, z, startY, fallSeconds, life, zone)
 	local landY = Field.top + F.EggSize[2] / 2
 	-- Patterns are welded to the body, so tweening the body moves the whole egg.
 	local egg = Models.egg(eggType.name, CFrame.new(x, startY or Field.cloudY, z), 1, false)
+	egg:SetAttribute("Zone", zone or "Field")
 	egg.Parent = Field.folder
 	-- Legendary and up shine a beam into the sky (wider for higher tiers) so
 	-- everyone can race to them.
@@ -121,8 +123,18 @@ function Field.expire(egg, seconds)
 	end)
 end
 
-function Field.count()
-	return #Field.folder:GetChildren()
+-- Eggs lying in one area (or everywhere when zone is nil).
+function Field.count(zone)
+	if not zone then
+		return #Field.folder:GetChildren()
+	end
+	local n = 0
+	for _, egg in ipairs(Field.folder:GetChildren()) do
+		if egg:GetAttribute("Zone") == zone then
+			n += 1
+		end
+	end
+	return n
 end
 
 -- True if a world position is over the Storm Field.

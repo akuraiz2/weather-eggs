@@ -47,6 +47,19 @@ for i = 1, 250 do
 end
 check("receipts capped at 200", #d.receipts == 200)
 
+local SaveShape = require("SaveShape")
+if SaveShape.write then
+	local saved = {}
+	local ok, err = pcall(SaveShape.write, {
+		coins = 0, bag = {}, pets = {}, index = {}, clouds = {}, nest = {}, equipped = {}, receipts = {},
+		passes = { vip = true, slots = true }, boosts = { coins2x = 999 }, testGrants = { vip = true, coins2x = true },
+	}, saved)
+	if not ok then
+		print(err)
+	end
+	check("Studio test grants are not saved", ok and saved.passes and saved.passes.vip == nil and saved.passes.slots == true and saved.boosts.coins2x == nil)
+end
+
 if failures > 0 then
 	error(failures .. " store check(s) failed")
 end

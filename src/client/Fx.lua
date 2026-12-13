@@ -404,9 +404,10 @@ function Fx.popModel(model)
 		return
 	end
 	local base = model:GetPivot()
+	local full = model:GetScale() -- rarer pets are built bigger; keep that size
 	model:SetAttribute("Popping", true) -- PetLife leaves it alone until done
 	local ok = pcall(function()
-		model:ScaleTo(0.2)
+		model:ScaleTo(0.2 * full)
 	end)
 	local start = os.clock()
 	local conn
@@ -420,7 +421,7 @@ function Fx.popModel(model)
 		local s = a < 0.6 and (0.2 + (1.15 - 0.2) * (a / 0.6)) or (1.15 - 0.15 * ((a - 0.6) / 0.4))
 		if ok then
 			pcall(function()
-				model:ScaleTo(s)
+				model:ScaleTo(s * full)
 			end)
 		end
 		model:PivotTo(base + Vector3.new(0, math.sin(a * math.pi) * 2.5, 0))

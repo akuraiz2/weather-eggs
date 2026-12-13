@@ -63,6 +63,41 @@ function Layout.bridge(i)
 	return { from = from, to = to, mid = mid, length = r2 - r1 }
 end
 
+-- Rare-egg areas sit between the player islands: Gale Isle k and the
+-- Storm's Edge rock past it, on the same angle.
+function Layout.zoneAngle(k)
+	return (k - 1) / Config.Zones.Isles.Count * 2 * math.pi + math.pi / M.IslandCount
+end
+
+function Layout.isleCenter(k)
+	local a, r = Layout.zoneAngle(k), Config.Zones.Isles.Radius
+	return { x = math.cos(a) * r, y = M.BaseY, z = math.sin(a) * r }
+end
+
+function Layout.edgeCenter(k)
+	local a, r = Layout.zoneAngle(k), Config.Zones.Edge.Radius
+	return { x = math.cos(a) * r, y = M.BaseY, z = math.sin(a) * r }
+end
+
+local function straight(a, r1, r2)
+	local y = M.BaseY + M.FieldHeight / 2 - M.BridgeThickness / 2
+	local from = { x = math.cos(a) * r1, y = y, z = math.sin(a) * r1 }
+	local to = { x = math.cos(a) * r2, y = y, z = math.sin(a) * r2 }
+	return { from = from, to = to, mid = { x = (from.x + to.x) / 2, y = y, z = (from.z + to.z) / 2 }, length = r2 - r1 }
+end
+
+-- Long bridge from the field edge to Gale Isle k.
+function Layout.isleBridge(k)
+	local a = Layout.zoneAngle(k)
+	return straight(a, Layout.fieldEdge(a), Config.Zones.Isles.Radius - Config.Zones.Isles.Size)
+end
+
+-- Narrow plank path from Gale Isle k to its Storm's Edge rock.
+function Layout.edgePath(k)
+	local Z = Config.Zones
+	return straight(Layout.zoneAngle(k), Z.Isles.Radius + Z.Isles.Size, Z.Edge.Radius - Z.Edge.Size)
+end
+
 function Layout.distance2D(p, q)
 	local dx, dz = p.x - q.x, p.z - q.z
 	return math.sqrt(dx * dx + dz * dz)

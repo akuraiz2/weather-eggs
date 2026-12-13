@@ -166,11 +166,18 @@ function SaveShape.write(d, target)
 	for i, v in ipairs(d.receipts or {}) do
 		receipts[i] = v
 	end
+	-- Free Studio test grants (d.testGrants) are never saved: Studio uses the
+	-- real data store, so they would otherwise leak into real saves.
+	local test = d.testGrants or {}
 	for k, v in pairs(d.boosts or {}) do
-		boosts[k] = v
+		if not test[k] then
+			boosts[k] = v
+		end
 	end
 	for k, v in pairs(d.passes or {}) do
-		passes[k] = v
+		if not test[k] then
+			passes[k] = v
+		end
 	end
 	target.equipped = equipped
 	target.receipts = receipts

@@ -32,14 +32,16 @@ Config.Colors = {
 
 -- Rarity tiers, lowest to highest. Each tier looks and sounds louder than
 -- the one before. "???" is the secret top tier.
+-- petScale = how big the pet is (1 = normal). heavy = walk speed lost for
+-- each egg of this tier in your bag (rare eggs are heavy to carry home).
 Config.Rarities = {
-	{ name = "Common", color = { 200, 206, 220 } },
-	{ name = "Uncommon", color = { 96, 222, 120 } },
-	{ name = "Rare", color = { 70, 160, 255 } },
-	{ name = "Epic", color = { 178, 92, 255 } },
-	{ name = "Legendary", color = { 255, 196, 40 } },
-	{ name = "Mythical", color = { 255, 70, 120 } },
-	{ name = "???", color = { 30, 20, 60 } },
+	{ name = "Common", color = { 200, 206, 220 }, petScale = 1, heavy = 0 },
+	{ name = "Uncommon", color = { 96, 222, 120 }, petScale = 1.08, heavy = 0.3 },
+	{ name = "Rare", color = { 70, 160, 255 }, petScale = 1.18, heavy = 0.8 },
+	{ name = "Epic", color = { 178, 92, 255 }, petScale = 1.3, heavy = 1.5 },
+	{ name = "Legendary", color = { 255, 196, 40 }, petScale = 1.45, heavy = 2.5 },
+	{ name = "Mythical", color = { 255, 70, 120 }, petScale = 1.6, heavy = 3.5 },
+	{ name = "???", color = { 30, 20, 60 }, petScale = 1.8, heavy = 5 },
 }
 
 -- Egg types. Weight = how often it drops (higher = more common).
@@ -64,6 +66,36 @@ Config.EventEggs = {
 }
 
 -- How eggs fall in the Storm Field.
+-- Where eggs drop. Each area multiplies the egg weights by rarity, so the
+-- far, risky places drop the rare eggs. Event eggs only fall on the field.
+--   Gale Isles: 4 islands at the end of long bridges between player islands.
+--   Storm's Edge: small rocks past each isle on narrow plank paths with no
+--   rails, where wind gusts can push you off.
+Config.Zones = {
+	Field = { Common = 1, Uncommon = 1, Rare = 0.35, Epic = 0.08, Legendary = 0, Mythical = 0, ["???"] = 0 },
+	Isles = {
+		Count = 4,
+		Radius = 255, -- map centre to each isle centre
+		Size = 22, -- half width of an isle
+		MaxEggs = 6, -- per isle
+		Interval = 4, -- seconds between drops on each isle
+		Life = 50,
+		Rarity = { Common = 0.1, Uncommon = 0.5, Rare = 1.6, Epic = 2.2, Legendary = 1, Mythical = 0.15, ["???"] = 0 },
+	},
+	Edge = {
+		Radius = 352,
+		Size = 8,
+		PathWidth = 3.5,
+		MaxEggs = 2, -- per rock
+		Interval = 12,
+		Life = 40,
+		Rarity = { Common = 0, Uncommon = 0.1, Rare = 0.8, Epic = 2, Legendary = 4, Mythical = 5, ["???"] = 2 },
+		GustEvery = { 4, 8 }, -- seconds between gusts on the plank path
+		GustPush = 30, -- sideways push (studs/second)
+	},
+	MaxSlow = 0.5, -- heavy eggs slow you by at most this share of your walk speed
+}
+
 Config.Field = {
 	SpawnInterval = 1.5, -- seconds between drops
 	MaxEggs = 18, -- most eggs lying in the field at once

@@ -122,12 +122,13 @@ function Models.rarityAura(root, rarityName, s)
 	e.Acceleration = Vector3.new(0, 1 + rank * 0.3, 0)
 	e.RotSpeed = NumberRange.new(-90, 90)
 	e.Parent = root
-	if rank >= 3 then
+	-- A soft glow from Epic up (Rare glowing too washed out full islands).
+	if rank >= 4 then
 		local light = Instance.new("PointLight")
 		light.Name = "RarityLight"
 		light.Color = color
-		light.Range = (6 + rank * 2) * s
-		light.Brightness = 0.6 + rank * 0.25
+		light.Range = (3 + rank * 1.5) * s
+		light.Brightness = 0.3 + rank * 0.12
 		light.Shadows = false
 		light.Parent = root
 	end
@@ -428,6 +429,19 @@ function Models.pet(id, cframe)
 		sparkles.SparkleColor = gold
 		sparkles.Parent = body
 		model.Name = "Shiny" .. model.Name
+	end
+	-- Rarer pets are bigger. Grow from the body centre, then lift so the
+	-- feet stay on the ground where they were.
+	local grow = Rarity.petScale(egg and egg.rarity or "Common")
+	if grow ~= 1 then
+		local low = 0
+		for _, p in ipairs(model:GetChildren()) do
+			if p:IsA("BasePart") then
+				low = math.min(low, cframe:PointToObjectSpace(p.Position).Y - p.Size.Y / 2)
+			end
+		end
+		model:ScaleTo(grow)
+		model:PivotTo(model:GetPivot() * CFrame.new(0, -low * (grow - 1), 0))
 	end
 	return model
 end
