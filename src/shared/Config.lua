@@ -348,8 +348,10 @@ Config.Store = {
 Config.Sound = {
 	MusicVolume = 0.25,
 	SfxVolume = 0.6,
-	-- Alternates: calm Grieg "Morning Mood" (APM) with cheerful library tracks.
-	Music = { 1839900634, 9043824232, 1846088038, 1839243254 },
+	-- Only two songs, alternating (owner's choice, keep it this way):
+	-- Morning Mood (Grieg, "Peer Gynt Suite No.1") and Classic Easter (AXS Music,
+	-- the Grow a Garden theme). Ids from a fan list: check both play in Studio.
+	Music = { 1846088038, 1836009208 },
 	EventMusicDuck = 0.7, -- music volume share during weather events
 	Sfx = {
 		catch = { id = 106984966606682, volume = 0.6 }, -- cartoon pop

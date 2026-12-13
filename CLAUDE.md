@@ -5,6 +5,9 @@ Owner: Reaksa (rksaa), first Roblox game, learning as we go. Answer in plain, sh
 ## What this is
 A blocky low-fi Roblox simulator: catch weather eggs in the Storm Field, hatch them into pets on your island, earn coins, upgrade, steal, rebirth. Gameplay (Phases 0–8) is done. The current focus is **VFX, animation and feel**: follow `docs/VFX-PLAN.md` (steps 1–9 are done, plus a polish pass: decorated map, wooden bridges, far islands, 8 egg types, new pet look, cinematic intro and area titles; next is step 10: sounds, then a phone performance pass).
 
+## Next big update (current focus)
+Before any work on the next update, read `docs/next-update/START-HERE.md` and follow it. It points to the master brief, the reference images, and the progress files.
+
 ## Style rules
 - Everything is made of **boxes** (blocky low-fi), not spheres or cylinders.
 - Colours come from `src/shared/Config.lua` (egg `color`/`accent`), matching the reference sheet.
