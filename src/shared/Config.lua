@@ -174,7 +174,7 @@ Config.Rebirth = {
 -- once to Roblox and paste its id here, e.g. "rbxassetid://1234567890".
 -- Empty = the HUD uses plain coloured shapes instead.
 Config.Icons = {
-	Atlas = "rbxassetid:132123286992668",
+	Atlas = "rbxassetid://132123286992668",
 }
 
 return Config
