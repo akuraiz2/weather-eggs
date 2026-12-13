@@ -14,6 +14,8 @@ local IslandVisuals = require(script.Parent.IslandVisuals)
 local SaveData = require(script.Parent.SaveData)
 local SaveShape = require(Shared.SaveShape)
 local Stealing = require(script.Parent.Stealing)
+local WeatherEvents = require(script.Parent.WeatherEvents)
+local Events = require(Shared.Events)
 
 local function now()
 	return workspace:GetServerTimeNow()
@@ -200,8 +202,14 @@ end
 -- Every second: pets pay coins, timers tick, ready eggs hatch.
 local function tick()
 	local t = now()
+	local extra = Events.hatchExtra(WeatherEvents.current()) -- heatwave: nests run faster
 	for player, d in pairs(PlayerData.all()) do
 		d.coins += Hatch.totalRate(d.pets)
+		if extra > 0 then
+			for _, slot in ipairs(d.nest) do
+				slot.ends -= extra
+			end
+		end
 		local hatched = false
 		for i = #d.nest, 1, -1 do
 			local slot = d.nest[i]
@@ -268,6 +276,8 @@ Players.PlayerRemoving:Connect(function(player)
 		SaveData.close(d.profile, d) -- saves, then frees the save for other servers
 	end
 end)
+
+WeatherEvents.start()
 
 while true do
 	task.wait(1)

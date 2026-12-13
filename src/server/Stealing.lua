@@ -77,6 +77,8 @@ function Stealing.returnEgg(thief, reason)
 	end
 	if reason == "tag" then
 		PlayerData.toast(thief, "Tagged! The egg went back home.")
+	elseif reason == "zapped" then
+		PlayerData.toast(thief, "Zapped! The stolen egg flew back home.")
 	end
 	PlayerData.push(thief)
 end

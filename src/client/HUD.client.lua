@@ -307,3 +307,50 @@ stateEvent.OnClientEvent:Connect(function(state)
 		drawShop()
 	end
 end)
+
+-- Weather event: top-right banner. Shows the running event and its time
+-- left, or which event comes next. Times come from the server clock.
+local Config = require(Shared.Config)
+local eventPill = pill("Event", UDim2.new(1, -356, 0, 16), UDim2.new(0, 340, 0, 52), CREAM)
+local eventText = text(eventPill, "", 20)
+eventText.TextXAlignment = Enum.TextXAlignment.Center
+eventText.TextScaled = true
+local eventTextSize = Instance.new("UITextSizeConstraint")
+eventTextSize.MaxTextSize = 20
+eventTextSize.Parent = eventText
+
+local function eventInfo(name)
+	for _, event in ipairs(Config.Events.List) do
+		if event.name == name then
+			return event
+		end
+	end
+	return nil
+end
+
+local function clock(seconds)
+	seconds = math.max(0, math.floor(seconds))
+	return string.format("%d:%02d", math.floor(seconds / 60), seconds % 60)
+end
+
+task.spawn(function()
+	while true do
+		local t = workspace:GetServerTimeNow()
+		local running = eventInfo(ReplicatedStorage:GetAttribute("EventName"))
+		local nextName = ReplicatedStorage:GetAttribute("NextEvent")
+		if running then
+			local c = running.color
+			eventPill.BackgroundColor3 = Color3.fromRGB(c[1], c[2], c[3])
+			eventText.TextColor3 = INK
+			eventText.Text = string.upper(running.name) .. "  " .. clock((ReplicatedStorage:GetAttribute("EventEnds") or t) - t)
+			eventPill.Visible = true
+		elseif nextName then
+			eventPill.BackgroundColor3 = CREAM
+			eventText.Text = "Next: " .. nextName .. " in " .. clock((ReplicatedStorage:GetAttribute("NextAt") or t) - t)
+			eventPill.Visible = true
+		else
+			eventPill.Visible = false
+		end
+		task.wait(0.25)
+	end
+end)

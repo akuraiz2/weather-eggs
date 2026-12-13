@@ -94,4 +94,41 @@ Config.Steal = {
 	TagDistance = 7, -- the owner touching the thief within this many studs tags them
 }
 
+-- Weather events: every few minutes the sky changes the rules for a while.
+-- Add an event by adding a row; the server and HUD read this list.
+Config.Events = {
+	FirstGap = 60, -- seconds after the server starts before the first event
+	Gap = { Min = 180, Max = 300 }, -- seconds between events
+	StudioGap = 30, -- in Studio, events come this often so you can test them
+	ExtraRoom = 8, -- more eggs may lie on the field during an event
+	List = {
+		{
+			name = "Thunderstorm",
+			seconds = 60,
+			color = { 142, 92, 255 },
+			text = "Thunder eggs pour down! Dodge the lightning.",
+			eggBoost = { Thunder = 8 }, -- weight multiplier for these eggs
+			spawnSpeed = 1.5, -- eggs fall this much faster
+			lightning = { Every = 2.5, Warn = 1.5, Radius = 8, NearPlayerChance = 0.6 },
+		},
+		{
+			name = "Heatwave",
+			seconds = 60,
+			color = { 255, 138, 0 },
+			text = "Nests hatch 2x faster! Snow eggs melt fast.",
+			eggBoost = { Sun = 5 },
+			hatchSpeed = 2, -- nest timers run this much faster
+			melt = { egg = "Snow", seconds = 8 }, -- these field eggs vanish quickly
+		},
+		{
+			name = "Rainbow Drop",
+			seconds = 45,
+			color = { 255, 120, 200 },
+			text = "Rainbow eggs are falling! Grab one!",
+			extraEggs = { Rainbow = 15 }, -- event eggs added with this weight
+			maxEventEggs = 5, -- at most this many rainbow eggs per drop
+		},
+	},
+}
+
 return Config

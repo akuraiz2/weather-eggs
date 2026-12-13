@@ -1,85 +1,30 @@
--- Drops eggs from the storm cloud onto the Storm Field. Players catch them
--- with a prompt (E on PC, tap on phone). The server checks bag space.
+-- Drops eggs from the storm cloud onto the Storm Field. The current
+-- weather event changes which eggs fall and how fast.
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
-local TweenService = game:GetService("TweenService")
 
 local Shared = ReplicatedStorage:WaitForChild("Shared")
 local Config = require(Shared.Config)
 local Eggs = require(Shared.Eggs)
-local PlayerData = require(script.Parent.PlayerData)
-local Models = require(Shared.Models)
-
-local map = workspace:WaitForChild("Map")
-local M = Config.Map
-local F = Config.Field
-
-local folder = Instance.new("Folder")
-folder.Name = "FieldEggs"
-folder.Parent = map
+local Events = require(Shared.Events)
+local Field = require(script.Parent.Field)
+local WeatherEvents = require(script.Parent.WeatherEvents)
 
 local rng = Random.new()
-local fieldTop = M.BaseY + M.FieldHeight / 2
-
-local function addCatchPrompt(egg, eggType)
-	local prompt = Instance.new("ProximityPrompt")
-	prompt.ActionText = "Catch"
-	prompt.ObjectText = eggType.name .. " egg (" .. eggType.value .. " coins)"
-	prompt.KeyboardKeyCode = Enum.KeyCode.E
-	prompt.HoldDuration = 0
-	prompt.MaxActivationDistance = F.CatchDistance
-	prompt.RequiresLineOfSight = false
-	prompt.Parent = egg
-
-	prompt.Triggered:Connect(function(player)
-		if not egg.Parent then
-			return -- someone else caught it first
-		end
-		local d = PlayerData.get(player)
-		if not d then
-			return
-		end
-		if not Eggs.canCarry(d.bag, d.bagSize) then
-			PlayerData.toast(player, "Bag full! Take your eggs home to your nest.")
-			return
-		end
-		egg:Destroy()
-		table.insert(d.bag, eggType.name)
-		PlayerData.push(player)
-	end)
-end
 
 local function dropEgg()
-	local eggType = Eggs.pick(rng:NextNumber())
+	local event = WeatherEvents.current()
+	local eggType = Eggs.pick(rng:NextNumber(), Events.eggList(event, WeatherEvents.state.eventDrops))
+	if eggType.rarity == "Event" then
+		WeatherEvents.state.eventDrops += 1
+	end
 	local p = Eggs.fieldPoint(rng:NextNumber(), rng:NextNumber())
-	local landY = fieldTop + F.EggSize[2] / 2
-	local startY = M.BaseY + M.StormCloudHeight - 6
-
-	-- Patterns are welded to the body, so tweening the body moves the whole egg.
-	local egg = Models.egg(eggType.name, CFrame.new(p.x, startY, p.z), 1, false)
-	egg.Parent = folder
-
-	local fall = TweenService:Create(
-		egg,
-		TweenInfo.new(F.FallSeconds, Enum.EasingStyle.Quad, Enum.EasingDirection.In),
-		{ CFrame = CFrame.new(p.x, landY, p.z) }
-	)
-	fall:Play()
-	fall.Completed:Connect(function()
-		if egg.Parent then
-			addCatchPrompt(egg, eggType)
-		end
-	end)
-
-	task.delay(F.FallSeconds + F.DespawnSeconds, function()
-		if egg.Parent then
-			egg:Destroy()
-		end
-	end)
+	Field.drop(eggType, p.x, p.z, nil, nil, Events.eggLife(event, eggType.name))
 end
 
 while true do
-	if #folder:GetChildren() < F.MaxEggs then
+	local room = Config.Field.MaxEggs + (WeatherEvents.current() and Config.Events.ExtraRoom or 0)
+	if Field.count() < room then
 		dropEgg()
 	end
-	task.wait(F.SpawnInterval)
+	task.wait(Events.spawnInterval(WeatherEvents.current()))
 end
