@@ -113,8 +113,8 @@ local bagLabel = text(bagFrame, "Bag", 18, CREAM)
 bagLabel.Size = UDim2.new(0, 70, 1, 0)
 local slots = Instance.new("Frame")
 slots.BackgroundTransparency = 1
-slots.Position = UDim2.new(0, 80, 0, 10)
-slots.Size = UDim2.new(1, -96, 1, -20)
+slots.Position = UDim2.new(0, 100, 0, 10)
+slots.Size = UDim2.new(1, -116, 1, -20)
 slots.Parent = bagFrame
 local layout = Instance.new("UIListLayout")
 layout.FillDirection = Enum.FillDirection.Horizontal
@@ -159,7 +159,7 @@ local function drawBag(bag, bagSize)
 	end
 	bagLabel.Text = string.format("Bag %d/%d", #bag, bagSize)
 	-- Widen the bar to fit bigger bags later.
-	local width = 96 + bagSize * 36
+	local width = 116 + bagSize * 36
 	bagFrame.Size = UDim2.new(0, width, 0, 64)
 	bagFrame.Position = UDim2.new(0.5, -width / 2, 1, -96)
 end
