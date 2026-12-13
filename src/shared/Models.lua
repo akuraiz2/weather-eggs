@@ -4,8 +4,11 @@
 local Config = require(script.Parent.Config)
 local Eggs = require(script.Parent.Eggs)
 local Collection = require(script.Parent.Collection)
+local Rarity = require(script.Parent.Rarity)
+local CollectionService = game:GetService("CollectionService")
 
 local Models = {}
+local SPARKLE = "rbxasset://textures/particles/sparkles_main.dds"
 
 local INK = Color3.fromRGB(20, 15, 43)
 
@@ -88,6 +91,62 @@ local function faceSpot(cframe, half, side, u, y)
 	local angle = (side - 1) * math.pi / 2
 	local out = CFrame.Angles(0, -angle, 0)
 	return cframe * out * CFrame.new(u * half * 0.7, y, -half - 0.05)
+end
+
+-- Rarity aura on a root part (egg body or pet body). Each tier is louder:
+-- Uncommon sparkles, Rare blue glow, Epic swirling aura, Legendary gold,
+-- Mythical and "???" also get client animation (orbiting crystals, colour
+-- cycling, glitches) through the "RarityFx" tag (see RarityFx.client).
+function Models.rarityAura(root, rarityName, s)
+	s = s or 1
+	local rank = Rarity.rank(rarityName)
+	if rank <= 1 then
+		return
+	end
+	local c = Rarity.color(rarityName)
+	local color = Color3.fromRGB(c[1], c[2], c[3])
+	if rarityName == "???" then
+		color = Color3.fromRGB(200, 230, 255)
+	end
+	local e = Instance.new("ParticleEmitter")
+	e.Name = "RarityAura"
+	e.Texture = SPARKLE
+	e.Color = ColorSequence.new(color)
+	e.LightEmission = 1
+	e.Size = NumberSequence.new({ NumberSequenceKeypoint.new(0, 0), NumberSequenceKeypoint.new(0.3, (0.25 + rank * 0.07) * s), NumberSequenceKeypoint.new(1, 0) })
+	e.Transparency = NumberSequence.new(0.15)
+	e.Lifetime = NumberRange.new(0.8, 1.4)
+	e.Rate = ({ 0, 2, 4, 8, 10, 14, 20 })[rank]
+	e.Speed = NumberRange.new(0.6, 1.6 + rank * 0.2)
+	e.SpreadAngle = Vector2.new(180, 180)
+	e.Acceleration = Vector3.new(0, 1 + rank * 0.3, 0)
+	e.RotSpeed = NumberRange.new(-90, 90)
+	e.Parent = root
+	if rank >= 3 then
+		local light = Instance.new("PointLight")
+		light.Name = "RarityLight"
+		light.Color = color
+		light.Range = (6 + rank * 2) * s
+		light.Brightness = 0.6 + rank * 0.25
+		light.Shadows = false
+		light.Parent = root
+	end
+	if rank >= 4 then
+		-- A softer, bigger swirl around Epic and up.
+		local swirl = e:Clone()
+		swirl.Name = "RaritySwirl"
+		swirl.Texture = "rbxasset://textures/particles/smoke_main.dds"
+		swirl.Size = NumberSequence.new({ NumberSequenceKeypoint.new(0, 1.2 * s), NumberSequenceKeypoint.new(1, 2.2 * s) })
+		swirl.Transparency = NumberSequence.new({ NumberSequenceKeypoint.new(0, 0.75), NumberSequenceKeypoint.new(1, 1) })
+		swirl.Rate = rank * 1.5
+		swirl.LightEmission = 0.6
+		swirl.Parent = root
+	end
+	if rank >= 5 then
+		root:SetAttribute("Rarity", rarityName)
+		root:SetAttribute("FxScale", s)
+		CollectionService:AddTag(root, "RarityFx")
+	end
 end
 
 -- An egg made of stacked boxes. s = scale (1 = field egg size).
@@ -174,12 +233,42 @@ function Models.egg(name, cframe, s, anchored)
 		local sparkles = Instance.new("Sparkles")
 		sparkles.SparkleColor = main
 		sparkles.Parent = body
-	elseif egg and egg.rarity == "Event" then
+	elseif name == "Tornado" then
+		-- A grey funnel: rings that get wider towards the top, purple debris.
+		for k = 0, 3 do
+			local f = 0.6 + k * 0.17
+			attach(body, box("Ring", Vector3.new(w * f, 0.07 * h, w * f), accent:Lerp(main, 0.35), cframe * CFrame.new(0, (-0.35 + k * 0.22) * h, 0) * CFrame.Angles(0, math.rad(k * 22), 0)), anchored)
+		end
+		for side = 1, 4 do
+			attach(body, box("Debris", Vector3.new(0.3 * s, 0.3 * s, 0.2 * s), accent, faceSpot(bodyCf, half, side, 0.5, 0.18 * h) * CFrame.Angles(0, 0, math.rad(30)), true), anchored)
+		end
+	elseif name == "Eclipse" then
+		-- A dark egg with a glowing gold corona round the middle.
+		body.Material = Enum.Material.Slate
+		attach(body, box("Corona", Vector3.new(w * 1.12, 0.1 * h, w * 1.12), accent, bodyCf * CFrame.new(0, 0.04 * h, 0), true), anchored)
+		attach(body, box("Corona", Vector3.new(w * 0.9, 0.06 * h, w * 0.9), Color3.fromRGB(255, 120, 60), cframe * CFrame.new(0, 0.33 * h, 0), true), anchored)
+		for side = 1, 4 do
+			attach(body, box("Moon", Vector3.new(0.55 * s, 0.55 * s, 0.1 * s), Color3.fromRGB(255, 240, 200), faceSpot(bodyCf, half, side, 0, -0.1 * h), true), anchored)
+		end
+	elseif name == "Cosmic" then
+		-- Deep space: a dark body full of little stars, with a glowing core
+		-- band the client colour-cycles ("CosmicGlow").
+		body.Material = Enum.Material.Glass
+		body.Reflectance = 0.2
+		for side = 1, 4 do
+			for k = 1, 3 do
+				attach(body, box("Star", Vector3.new(0.14, 0.14, 0.08) * s, Color3.new(1, 1, 1), faceSpot(bodyCf, half, side, (k - 2) * 0.6, ((k * 37) % 5 - 2) * 0.07 * h), true), anchored)
+			end
+		end
+		attach(body, box("CosmicGlow", Vector3.new(w * 1.06, 0.1 * h, w * 1.06), accent, bodyCf * CFrame.new(0, 0.05 * h, 0), true), anchored)
+		attach(body, box("CosmicGlow", Vector3.new(w * 0.56, 0.08 * h, w * 0.56), accent, cframe * CFrame.new(0, 0.47 * h, 0), true), anchored)
+	elseif name == "Rainbow" then
 		body.Material = Enum.Material.Neon
 		local sparkles = Instance.new("Sparkles")
 		sparkles.SparkleColor = main
 		sparkles.Parent = body
 	end
+	Models.rarityAura(body, egg and egg.rarity or "Common", s)
 	return body
 end
 
@@ -290,6 +379,27 @@ function Models.pet(id, cframe)
 		glow.Range = 12
 		glow.Brightness = 1.5
 		glow.Parent = body
+	elseif name == "Tornado" then
+		-- A little spinning funnel hat.
+		for k = 0, 3 do
+			add(box("Funnel", Vector3.new(0.5 + k * 0.3, 0.3, 0.5 + k * 0.3), k % 2 == 0 and WHITE or accent:Lerp(WHITE, 0.4), at(0, topY + 0.25 + k * 0.32, 0) * CFrame.Angles(0, math.rad(k * 25), 0)))
+		end
+	elseif name == "Eclipse" then
+		-- A dark moon with a gold ring of light.
+		add(box("Moon", Vector3.new(1, 1, 1), Color3.fromRGB(30, 22, 40), at(0, topY + 0.85, 0)))
+		for k = 0, 7 do
+			local a = k / 8 * 2 * math.pi
+			add(box("Corona", Vector3.new(0.28, 0.28, 0.28), accent, at(math.cos(a) * 0.85, topY + 0.85 + math.sin(a) * 0.85, 0.1), true))
+		end
+		body.Material = Enum.Material.Slate
+	elseif name == "Cosmic" then
+		-- A tiny planet with a ring, stars on the body, colour-cycling glow.
+		add(box("CosmicGlow", Vector3.new(0.9, 0.9, 0.9), accent, at(0, topY + 0.9, 0) * CFrame.Angles(0, math.rad(45), math.rad(20)), true))
+		add(box("CosmicGlow", Vector3.new(2, 0.12, 0.5), accent, at(0, topY + 0.9, 0) * CFrame.Angles(0, 0, math.rad(20)), true))
+		for k = 1, 6 do
+			add(box("Star", Vector3.new(0.16, 0.16, 0.1), WHITE, at(((k * 53) % 25) / 10 - 1.2, ((k * 31) % 17) / 10 - 0.9, 1.52), true))
+		end
+		body.Material = Enum.Material.Glass
 	else
 		-- Rainbow (and any event pet): rainbow stripes on the back and a gem.
 		local stripes = {
@@ -305,6 +415,7 @@ function Models.pet(id, cframe)
 		glow.Range = 10
 		glow.Parent = body
 	end
+	Models.rarityAura(body, egg and egg.rarity or "Common", 1)
 	if shiny then
 		-- A square gold halo made of four bars.
 		local gold = Color3.fromRGB(255, 214, 80)

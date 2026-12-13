@@ -7,7 +7,7 @@ local remotes = ReplicatedStorage:WaitForChild("Remotes")
 local fxEvent = remotes:WaitForChild("Fx")
 local player = Players.LocalPlayer
 
-local RARITY_SIZE = { Uncommon = 1.2, Rare = 1.5, Legendary = 2, Event = 2.2 }
+local RARITY_SIZE = { Uncommon = 1.2, Rare = 1.4, Epic = 1.7, Legendary = 2, Mythical = 2.4, ["???"] = 3 }
 
 local handlers = {}
 
@@ -36,7 +36,7 @@ function handlers.land(info)
 		Fx.burst(info.pos, accent, 10 * big, 12, 0.7 * big)
 		Fx.ring(ground, main, 2, 10 * big, 0.6, 0.2)
 	end
-	if rarity == "Event" then
+	if rarity == "Mythical" or rarity == "???" then
 		Fx.shake(0.25, 0.25)
 	end
 end
@@ -88,7 +88,7 @@ function handlers.hatch(info)
 	Fx.light(info.pos, main, 8, 20, 0.6)
 	Fx.ring(info.pos - Vector3.new(0, 1.5, 0), accent, 2, 14 * big, 0.5, 0.2)
 
-	if rarity == "Event" then
+	if rarity == "Mythical" or rarity == "???" then
 		for i, c in ipairs(RAINBOW) do
 			task.delay(i * 0.07, function()
 				Fx.ring(info.pos - Vector3.new(0, 1.5, 0), c, 2, 26 + i * 3, 0.7, 0.25)
@@ -215,6 +215,22 @@ function handlers.rebirth(info)
 			Fx.banner("REBIRTH " .. tostring(info.rebirths), Color3.fromRGB(255, 214, 80), "x" .. tostring(info.mult) .. " coins forever")
 		end
 	end)
+end
+
+-- Someone caught a Mythical or "???" egg: everyone gets a banner.
+function handlers.bigCatch(info)
+	local secret = info.rarity == "???"
+	local main = Fx.eggColors(info.egg)
+	local color = secret and Color3.fromRGB(200, 230, 255) or main
+	Fx.screenFlash(secret and Color3.new(1, 1, 1) or color, secret and 0.7 or 0.4)
+	Fx.banner(secret and "? ? ?" or string.upper(info.rarity) .. "!", color, tostring(info.who) .. " caught a " .. tostring(info.egg) .. " egg!")
+	if secret then
+		Fx.shake(0.6, 0.8)
+		-- A short glitch: the screen flickers in a few colours.
+		for i, c in ipairs({ Color3.fromRGB(255, 60, 120), Color3.fromRGB(60, 220, 255), Color3.fromRGB(180, 90, 255) }) do
+			task.delay(0.12 * i, Fx.screenFlash, c, 0.35)
+		end
+	end
 end
 
 fxEvent.OnClientEvent:Connect(function(kind, info)

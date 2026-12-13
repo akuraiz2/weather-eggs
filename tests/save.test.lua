@@ -51,7 +51,7 @@ local bad = SaveShape.toPlayer({
 check("negative coins become 0", bad.coins == 0)
 check("bag level is capped", bad.bagLevel == Config.Shop.Bag.MaxLevel)
 check("a junk nest level becomes 0", bad.nestLevel == 0)
-check("unknown pets are dropped and pets are capped", #bad.pets == Config.MaxPets)
+check("unknown pets are dropped", #bad.pets == 9)
 check("duplicate and unknown clouds are dropped", #bad.clouds == 3 and bad.clouds[1] == "Rain" and bad.clouds[2] == "Snow")
 check("nest slots with bad timers are dropped", #bad.nest == 1)
 

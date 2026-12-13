@@ -11,6 +11,7 @@ local Eggs = require(Shared.Eggs)
 local Steal = require(Shared.Steal)
 local Models = require(Shared.Models)
 local PlayerData = require(script.Parent.PlayerData)
+local Pets = require(Shared.Pets)
 
 local Stealing = {}
 local S = Config.Steal
@@ -72,7 +73,11 @@ local function setCarrying(player, eggName)
 		glow.DepthMode = Enum.HighlightDepthMode.AlwaysOnTop -- seen through walls
 		glow.Parent = character
 		if humanoid then
-			humanoid.WalkSpeed = Steal.carrySpeed(eggName)
+			-- Equipped pets with a carry bonus take away part of the slowdown.
+			local d = PlayerData.get(player)
+			local carry = d and Pets.bonus(d).carry or 0
+			local slow = Steal.carrySpeed(eggName)
+			humanoid.WalkSpeed = slow + (S.NormalSpeed - slow) * carry
 		end
 	elseif humanoid then
 		humanoid.WalkSpeed = S.NormalSpeed

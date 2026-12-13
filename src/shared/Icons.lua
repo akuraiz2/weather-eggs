@@ -31,6 +31,13 @@ local TINTED = {
 	cloud_wind = { "cloud_snow", { 160, 240, 200 } },
 	cloud_hail = { "cloud_snow", { 196, 236, 255 } },
 	cloud_aurora = { "cloud_snow", { 70, 225, 190 } },
+	egg_tornado = { "egg_snow", { 150, 165, 175 } },
+	pet_tornado = { "pet_snow", { 150, 165, 175 } },
+	cloud_tornado = { "cloud_snow", { 150, 165, 175 } },
+	egg_eclipse = { "egg_snow", { 70, 55, 85 } },
+	pet_eclipse = { "pet_snow", { 70, 55, 85 } },
+	egg_cosmic = { "egg_snow", { 60, 40, 120 } },
+	pet_cosmic = { "pet_snow", { 60, 40, 120 } },
 }
 
 function Icons.ready()

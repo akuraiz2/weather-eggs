@@ -27,6 +27,9 @@ local WEATHER = {
 	Fog = { color = Color3.fromRGB(225, 228, 240), rate = 1.5, speed = { 0.3, 0.8 }, accel = Vector3.new(0, 0.3, 0), size = 0.9, life = 2 },
 	Wind = { color = Color3.fromRGB(160, 240, 200), rate = 2, speed = { 3, 5 }, accel = Vector3.new(0, 0.5, 0), size = 0.3, life = 0.8 },
 	Hail = { color = Color3.fromRGB(220, 245, 255), rate = 2, speed = { 0, 1 }, accel = Vector3.new(0, -25, 0), size = 0.3, life = 0.6 },
+	Tornado = { color = Color3.fromRGB(210, 215, 225), rate = 3, speed = { 4, 6 }, accel = Vector3.new(0, 2, 0), size = 0.35, life = 0.7 },
+	Eclipse = { color = Color3.fromRGB(255, 196, 40), rate = 3, speed = { 1, 2 }, accel = Vector3.new(0, 1, 0), size = 0.4, life = 1.2 },
+	Cosmic = { color = Color3.fromRGB(200, 230, 255), rate = 5, speed = { 0.5, 1.5 }, accel = Vector3.zero, size = 0.3, life = 2 },
 	Aurora = { color = Color3.fromRGB(150, 255, 220), rate = 4, speed = { 1, 2 }, accel = Vector3.new(0, 1.5, 0), size = 0.5, life = 1.6 },
 }
 

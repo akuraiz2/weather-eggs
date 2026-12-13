@@ -7,6 +7,7 @@ local Shared = ReplicatedStorage:WaitForChild("Shared")
 local Config = require(Shared.Config)
 local Eggs = require(Shared.Eggs)
 local Models = require(Shared.Models)
+local Rarity = require(Shared.Rarity)
 local PlayerData = require(script.Parent.PlayerData)
 
 local Field = {}
@@ -43,9 +44,13 @@ local function addCatchPrompt(egg, eggType)
 			return
 		end
 		PlayerData.fx(player, "catch", { pos = egg.Position, egg = eggType.name })
-		if eggType.rarity == "Event" or eggType.rarity == "Legendary" then
+		if Rarity.atLeast(eggType.rarity, "Legendary") then
+			-- Everyone hears about big catches; Mythical and "???" get a banner.
 			for _, other in ipairs(game:GetService("Players"):GetPlayers()) do
-				PlayerData.toast(other, player.DisplayName .. " caught a " .. eggType.name .. " egg!")
+				PlayerData.toast(other, player.DisplayName .. " caught a " .. eggType.rarity .. " " .. eggType.name .. " egg!")
+			end
+			if Rarity.atLeast(eggType.rarity, "Mythical") then
+				PlayerData.fxAll("bigCatch", { who = player.DisplayName, egg = eggType.name, rarity = eggType.rarity })
 			end
 		end
 		egg:Destroy()
@@ -60,13 +65,15 @@ function Field.drop(eggType, x, z, startY, fallSeconds, life)
 	-- Patterns are welded to the body, so tweening the body moves the whole egg.
 	local egg = Models.egg(eggType.name, CFrame.new(x, startY or Field.cloudY, z), 1, false)
 	egg.Parent = Field.folder
-	-- Event and Legendary eggs shine a beam into the sky so everyone can race to them.
-	if eggType.rarity == "Event" or eggType.rarity == "Legendary" then
-		local c = eggType.color
+	-- Legendary and up shine a beam into the sky (wider for higher tiers) so
+	-- everyone can race to them.
+	if Rarity.atLeast(eggType.rarity, "Legendary") then
+		local c = eggType.rarity == "???" and { 200, 230, 255 } or Rarity.color(eggType.rarity)
+		local width = ({ Legendary = 1.4, Mythical = 2.2, ["???"] = 3.2 })[eggType.rarity] or 1.4
 		local beam = Instance.new("Part")
 		beam.Name = "SkyBeam"
-		beam.Size = Vector3.new(1.4, 120, 1.4)
-		beam.CFrame = egg.CFrame * CFrame.new(0, 60, 0)
+		beam.Size = Vector3.new(width, 160, width)
+		beam.CFrame = egg.CFrame * CFrame.new(0, 80, 0)
 		beam.Material = Enum.Material.Neon
 		beam.Color = Color3.fromRGB(c[1], c[2], c[3])
 		beam.Transparency = 0.45

@@ -3,6 +3,7 @@
 local Config = require(script.Parent.Config)
 local Eggs = require(script.Parent.Eggs)
 local Collection = require(script.Parent.Collection)
+local Pets = require(script.Parent.Pets)
 
 local SaveShape = {}
 
@@ -13,7 +14,11 @@ SaveShape.TEMPLATE = {
 	speedLevel = 0,
 	staminaLevel = 0,
 	nestLevel = 0,
-	pets = {}, -- egg names
+	pets = {}, -- every pet owned (pet ids)
+	equipped = {}, -- pet ids following you (a subset of pets)
+	passes = {}, -- game passes owned (cached; the server re-checks on join)
+	boosts = {}, -- store boosts: name -> unix time it ends
+	receipts = {}, -- developer product purchase ids already granted
 	clouds = {}, -- weather names
 	nest = {}, -- { egg = name, ends = unix time it hatches }
 	lastSeen = 0, -- unix time of the last save (for offline earnings)
@@ -44,7 +49,7 @@ function SaveShape.toPlayer(saved)
 
 	local pets = {}
 	for _, name in ipairs(type(saved.pets) == "table" and saved.pets or {}) do
-		if Collection.isPet(name) and #pets < Config.MaxPets then
+		if Collection.isPet(name) and #pets < Config.Pets.InventorySize then
 			table.insert(pets, name)
 		end
 	end
@@ -83,7 +88,39 @@ function SaveShape.toPlayer(saved)
 		end
 	end
 
-	return {
+	local equipped = {}
+	for _, id in ipairs(type(saved.equipped) == "table" and saved.equipped or {}) do
+		if type(id) == "string" then
+			table.insert(equipped, id)
+		end
+	end
+	local boosts = {}
+	if type(saved.boosts) == "table" then
+		for name, ends in pairs(saved.boosts) do
+			if type(name) == "string" and type(ends) == "number" and ends == ends then
+				boosts[name] = ends
+			end
+		end
+	end
+	local receipts = {}
+	for _, id in ipairs(type(saved.receipts) == "table" and saved.receipts or {}) do
+		if type(id) == "string" and #receipts < 200 then
+			table.insert(receipts, id)
+		end
+	end
+	local passes = {}
+	if type(saved.passes) == "table" then
+		for name, owned in pairs(saved.passes) do
+			if type(name) == "string" and owned == true then
+				passes[name] = true
+			end
+		end
+	end
+	local result = {
+		equipped = equipped,
+		passes = passes,
+		boosts = boosts,
+		receipts = receipts,
 		index = index,
 		rebirths = clampInt(saved.rebirths, 0, 1000),
 		coins = math.max(0, math.floor(type(saved.coins) == "number" and saved.coins == saved.coins and saved.coins or 0)),
@@ -100,6 +137,8 @@ function SaveShape.toPlayer(saved)
 		streak = clampInt(saved.streak, 0, 100000),
 		lastGiftDay = type(saved.lastGiftDay) == "number" and math.floor(saved.lastGiftDay) or -1,
 	}
+	Pets.fix(result) -- drop equipped pets you don't own
+	return result
 end
 
 -- Player state -> the save table (written in place, as ProfileStore expects).
@@ -120,6 +159,23 @@ function SaveShape.write(d, target)
 		nest[i] = { egg = s.egg, ends = s.ends }
 	end
 	target.pets = pets
+	local equipped, receipts, boosts, passes = {}, {}, {}, {}
+	for i, v in ipairs(d.equipped or {}) do
+		equipped[i] = v
+	end
+	for i, v in ipairs(d.receipts or {}) do
+		receipts[i] = v
+	end
+	for k, v in pairs(d.boosts or {}) do
+		boosts[k] = v
+	end
+	for k, v in pairs(d.passes or {}) do
+		passes[k] = v
+	end
+	target.equipped = equipped
+	target.receipts = receipts
+	target.boosts = boosts
+	target.passes = passes
 	target.clouds = clouds
 	target.nest = nest
 	local index = {}

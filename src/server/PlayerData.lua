@@ -5,6 +5,7 @@ local Shared = ReplicatedStorage:WaitForChild("Shared")
 local Hatch = require(Shared.Hatch)
 local Config = require(Shared.Config)
 local Income = require(Shared.Income)
+local Pets = require(Shared.Pets)
 
 local PlayerData = {}
 
@@ -22,6 +23,7 @@ local stateEvent = remote("State")
 local toastEvent = remote("Toast")
 PlayerData.BuyEvent = remote("Buy") -- client asks to buy; server decides
 PlayerData.RewardEvent = remote("Reward") -- server shows the come-back card
+PlayerData.PetsEvent = remote("Pets") -- client asks to equip / unequip / sell pets
 local fxEvent = remote("Fx") -- server asks clients to play an effect
 remotes.Parent = ReplicatedStorage
 
@@ -79,8 +81,13 @@ function PlayerData.push(player)
 		upgrades = (d.bagLevel or 0) + (d.nestLevel or 0) + (d.speedLevel or 0) + (d.staminaLevel or 0) + #(d.clouds or {}),
 		speedLevel = d.speedLevel or 0,
 		staminaLevel = d.staminaLevel or 0,
-		pets = #d.pets,
+		pets = #Pets.island(d),
 		maxPets = Config.MaxPets,
+		inventory = copy(d.pets),
+		inventorySize = Config.Pets.InventorySize,
+		equipped = copy(d.equipped or {}),
+		equipSlots = Pets.slots(d),
+		bonus = Pets.bonus(d),
 		hatching = #d.nest,
 		nestSize = d.nestSize,
 		clouds = copy(d.clouds),
@@ -89,6 +96,11 @@ function PlayerData.push(player)
 		streak = d.streak or 0,
 		shield = math.max(0, math.ceil((d.shieldUntil or 0) - workspace:GetServerTimeNow())),
 	})
+	-- Everyone's client draws your followers from this attribute.
+	local equippedText = table.concat(d.equipped or {}, ",")
+	if player:GetAttribute("Equipped") ~= equippedText then
+		player:SetAttribute("Equipped", equippedText)
+	end
 	if PlayerData.onPush then
 		PlayerData.onPush(player, d)
 	end

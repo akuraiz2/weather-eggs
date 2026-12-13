@@ -30,6 +30,18 @@ Config.Colors = {
 	StormCloud = { 90, 95, 110 },
 }
 
+-- Rarity tiers, lowest to highest. Each tier looks and sounds louder than
+-- the one before. "???" is the secret top tier.
+Config.Rarities = {
+	{ name = "Common", color = { 200, 206, 220 } },
+	{ name = "Uncommon", color = { 96, 222, 120 } },
+	{ name = "Rare", color = { 70, 160, 255 } },
+	{ name = "Epic", color = { 178, 92, 255 } },
+	{ name = "Legendary", color = { 255, 196, 40 } },
+	{ name = "Mythical", color = { 255, 70, 120 } },
+	{ name = "???", color = { 30, 20, 60 } },
+}
+
 -- Egg types. Weight = how often it drops (higher = more common).
 -- Value = coins you get when you drop it in your nest.
 Config.Eggs = {
@@ -40,12 +52,15 @@ Config.Eggs = {
 	{ name = "Wind", weight = 14, value = 35, color = { 160, 240, 200 }, accent = { 36, 168, 128 }, rarity = "Uncommon" },
 	{ name = "Thunder", weight = 10, value = 60, color = { 142, 92, 255 }, accent = { 255, 225, 77 }, rarity = "Rare" },
 	{ name = "Hail", weight = 6, value = 90, color = { 196, 236, 255 }, accent = { 70, 140, 220 }, rarity = "Rare" },
-	{ name = "Aurora", weight = 1.5, value = 400, color = { 70, 225, 190 }, accent = { 190, 110, 255 }, rarity = "Legendary" },
+	{ name = "Tornado", weight = 3, value = 160, color = { 150, 165, 175 }, accent = { 178, 92, 255 }, rarity = "Epic" },
+	{ name = "Aurora", weight = 1.2, value = 400, color = { 70, 225, 190 }, accent = { 190, 110, 255 }, rarity = "Legendary" },
+	{ name = "Eclipse", weight = 0.3, value = 1500, color = { 40, 30, 50 }, accent = { 255, 196, 40 }, rarity = "Mythical" },
+	{ name = "Cosmic", weight = 0.05, value = 10000, color = { 25, 15, 55 }, accent = { 120, 220, 255 }, rarity = "???" },
 }
 
 -- Rainbow eggs only drop during the Rainbow event.
 Config.EventEggs = {
-	{ name = "Rainbow", weight = 1, value = 250, color = { 255, 120, 200 }, accent = { 255, 255, 255 }, rarity = "Event" },
+	{ name = "Rainbow", weight = 1, value = 250, color = { 255, 120, 200 }, accent = { 255, 255, 255 }, rarity = "Mythical", event = true },
 }
 
 -- How eggs fall in the Storm Field.
@@ -62,14 +77,34 @@ Config.Field = {
 Config.StartingCoins = 0
 Config.StartBagSize = 5
 Config.StartNestSize = 3 -- eggs that can hatch at the same time
-Config.MaxPets = 8 -- pets that fit on an island
+Config.MaxPets = 8 -- pedestals on an island (your best unequipped pets stand there)
+
+-- Pet inventory and equipping. Equipped pets follow you and give a bonus
+-- by rarity: coins = extra coin share (0.05 = +5%), speed = extra walk speed,
+-- carry = share of the stolen-egg slowdown taken away.
+Config.Pets = {
+	InventorySize = 60,
+	EquipSlots = 3,
+	PassExtraSlots = 2, -- from the "+2 Pet Slots" game pass
+	ShinyBonus = 1.5, -- shiny pets give this much more coin bonus
+	MaxCarry = 0.8,
+	Bonus = {
+		Common = { coins = 0.02, speed = 0, carry = 0 },
+		Uncommon = { coins = 0.04, speed = 0.5, carry = 0 },
+		Rare = { coins = 0.07, speed = 1, carry = 0.05 },
+		Epic = { coins = 0.12, speed = 1.5, carry = 0.1 },
+		Legendary = { coins = 0.2, speed = 2, carry = 0.2 },
+		Mythical = { coins = 0.35, speed = 3, carry = 0.3 },
+		["???"] = { coins = 0.6, speed = 4, carry = 0.5 },
+	},
+}
 
 -- Hatching: seconds to hatch, sped up by a matching cloud on your island.
 -- PetRate = coins per second each hatched pet earns.
 Config.Hatch = {
-	Seconds = { Rain = 30, Snow = 30, Fog = 40, Sun = 60, Wind = 80, Thunder = 120, Hail = 150, Aurora = 240, Rainbow = 90 },
+	Seconds = { Rain = 30, Snow = 30, Fog = 40, Sun = 60, Wind = 80, Thunder = 120, Hail = 150, Tornado = 180, Aurora = 240, Eclipse = 300, Cosmic = 420, Rainbow = 90 },
 	MatchSpeed = 2, -- a matching cloud makes hatching this many times faster
-	PetRate = { Rain = 1, Snow = 1, Fog = 2, Sun = 3, Wind = 5, Thunder = 8, Hail = 12, Aurora = 40, Rainbow = 25 },
+	PetRate = { Rain = 1, Snow = 1, Fog = 2, Sun = 3, Wind = 5, Thunder = 8, Hail = 12, Tornado = 20, Aurora = 40, Eclipse = 90, Cosmic = 400, Rainbow = 25 },
 	FullSellMultiplier = 2, -- island full of pets: a hatched egg sells for value x this
 }
 
@@ -79,8 +114,8 @@ Config.Shop = {
 	Nest = { Base = 250, Growth = 1.8, MaxLevel = 6 },
 	Speed = { Base = 200, Growth = 1.7, MaxLevel = 8 }, -- faster walking
 	Stamina = { Base = 150, Growth = 1.6, MaxLevel = 8 }, -- longer sprints
-	Clouds = { Rain = 150, Snow = 150, Fog = 250, Sun = 400, Wind = 700, Thunder = 1200, Hail = 2500, Aurora = 9000 },
-	CloudOrder = { "Rain", "Snow", "Fog", "Sun", "Wind", "Thunder", "Hail", "Aurora" },
+	Clouds = { Rain = 150, Snow = 150, Fog = 250, Sun = 400, Wind = 700, Thunder = 1200, Hail = 2500, Tornado = 5000, Aurora = 9000 },
+	CloudOrder = { "Rain", "Snow", "Fog", "Sun", "Wind", "Thunder", "Hail", "Tornado", "Aurora" },
 }
 
 -- Colours from the reference sheet (main = top puffs, shade = lower puffs).
@@ -93,6 +128,7 @@ Config.CloudColors = {
 	Wind = { main = { 200, 250, 225 }, shade = { 120, 210, 170 } },
 	Hail = { main = { 220, 244, 255 }, shade = { 140, 190, 235 } },
 	Aurora = { main = { 140, 245, 215 }, shade = { 170, 120, 250 } },
+	Tornado = { main = { 190, 200, 210 }, shade = { 120, 130, 145 } },
 }
 Config.CloudSlotsPerIsland = 3
 

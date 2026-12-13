@@ -218,7 +218,7 @@ for i = 1, M.IslandCount do
 	local sign = Instance.new("BillboardGui")
 	sign.Name = "OwnerSign"
 	sign.Size = UDim2.new(0, 220, 0, 40)
-	sign.StudsOffset = Vector3.new(0, 8, 0)
+	sign.StudsOffset = Vector3.new(0, 15, 0) -- above the pets' nameplates
 	sign.AlwaysOnTop = false
 	sign.Adornee = nest
 	local label = Instance.new("TextLabel")
@@ -254,6 +254,39 @@ for i = 1, M.IslandCount do
 	Decor.fence(decor, at(edge, edge), at(7, edge))
 	Decor.lamp(decor, top * CFrame.new(-5.6, 0, edge - 1.5))
 	Decor.lamp(decor, top * CFrame.new(5.6, 0, edge - 1.5))
+	-- Pet pedestals: two rows of four either side of the middle path, best
+	-- pets at the back by the nest. IslandVisuals puts the pets on them.
+	local pedestals = Instance.new("Folder")
+	pedestals.Name = "Pedestals"
+	pedestals.Parent = island
+	for k = 1, Config.MaxPets do
+		local side = (k % 2 == 1) and -1 or 1
+		local row = math.floor((k - 1) / 2)
+		local at = top * CFrame.new(side * 13, 0, -8 + row * 6)
+		local pedestal = part({
+			Name = "Pedestal" .. k,
+			Size = Vector3.new(4, 1.2, 4),
+			CFrame = at * CFrame.new(0, 0.6, 0),
+			Color = Color3.fromRGB(196, 190, 205),
+			Parent = pedestals,
+		})
+		part({
+			Name = "Trim",
+			Size = Vector3.new(4.3, 0.3, 4.3),
+			CFrame = at * CFrame.new(0, 0.15, 0),
+			Color = Color3.fromRGB(150, 150, 165),
+			CanCollide = false,
+			Parent = pedestal,
+		})
+		part({
+			Name = "Cap",
+			Size = Vector3.new(3.4, 0.2, 3.4),
+			CFrame = at * CFrame.new(0, 1.3, 0),
+			Color = Color3.fromRGB(226, 222, 232),
+			CanCollide = false,
+			Parent = pedestal,
+		})
+	end
 	Decor.rock(decor, top * CFrame.new(-23, 0, -2), rng:NextNumber(0.8, 1.1), rng)
 	Decor.rock(decor, top * CFrame.new(23.5, 0, -6), rng:NextNumber(0.6, 0.9), rng)
 	local placed = 0

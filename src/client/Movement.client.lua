@@ -15,9 +15,10 @@ local player = Players.LocalPlayer
 local camera = workspace.CurrentCamera
 local M = Config.Move
 
-local speedLevel, staminaLevel = 0, 0
+local speedLevel, staminaLevel, speedBonus = 0, 0, 0
 stateEvent.OnClientEvent:Connect(function(state)
 	speedLevel = state.speedLevel or 0
+	speedBonus = state.bonus and state.bonus.speed or 0
 	staminaLevel = state.staminaLevel or 0
 end)
 
@@ -87,7 +88,7 @@ RunService.RenderStepped:Connect(function(dt)
 	end
 
 	if not carrying then
-		local walk = M.WalkSpeed + speedLevel * M.SpeedStep
+		local walk = M.WalkSpeed + speedLevel * M.SpeedStep + speedBonus
 		humanoid.WalkSpeed = running and walk * M.SprintMultiplier or walk
 	end
 

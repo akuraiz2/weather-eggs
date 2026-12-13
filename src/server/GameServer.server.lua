@@ -20,6 +20,7 @@ local Events = require(Shared.Events)
 local Comeback = require(Shared.Comeback)
 local Collection = require(Shared.Collection)
 local Income = require(Shared.Income)
+local Pets = require(Shared.Pets)
 local hatchRng = Random.new()
 local RunService = game:GetService("RunService")
 
@@ -53,7 +54,7 @@ end
 local function redraw(d)
 	if d.island then
 		IslandVisuals.nest(d.island, d.nest, now())
-		IslandVisuals.pets(d.island, d.pets)
+		IslandVisuals.pets(d.island, Pets.island(d))
 		IslandVisuals.clouds(d.island, d.clouds)
 	end
 end
@@ -73,10 +74,9 @@ IslandVisuals.onSellPet = function(player, island, index, id)
 	if not d or island:GetAttribute("OwnerId") ~= player.UserId then
 		return
 	end
-	if d.pets[index] ~= id then
+	if not Pets.remove(d, id) then
 		return -- pets changed since the prompt was drawn
 	end
-	table.remove(d.pets, index)
 	local coins = sellPetCoins(d, id)
 	redraw(d)
 	PlayerData.push(player)
@@ -325,7 +325,14 @@ local function tick()
 					PlayerData.toast(player, "New in your index: " .. id .. "! +" .. found .. " coins, +"
 						.. math.floor(Config.Collection.EntryBonus * 100) .. "% coins forever")
 				end
-				local kept, replaced, petIndex = Hatch.placePet(d.pets, id, Config.MaxPets)
+				local kept, replaced = Pets.add(d, id)
+				local petIndex = nil -- where it stands on the island (nil = inventory only)
+				for k, islandId in ipairs(Pets.island(d)) do
+					if islandId == id then
+						petIndex = k
+						break
+					end
+				end
 				if hatchPos then
 					PlayerData.fxAll("hatch", {
 						pos = hatchPos,
@@ -335,6 +342,7 @@ local function tick()
 						owner = player.UserId,
 						island = d.island.Name,
 						petIndex = kept and petIndex or nil,
+						rarity = Eggs.byName(slot.egg) and Eggs.byName(slot.egg).rarity or "Common",
 						newEntry = found > 0,
 						rate = Hatch.petRate(id),
 					})
@@ -344,14 +352,14 @@ local function tick()
 				end
 				if kept and replaced then
 					local coins = sellFor(replaced)
-					PlayerData.toast(player, id .. " pet hatched! It replaced a " .. replaced .. " pet (+" .. coins .. " coins)")
+					PlayerData.toast(player, id .. " pet hatched! Inventory full, so your " .. replaced .. " pet was sold (+" .. coins .. " coins)")
 				elseif kept then
 					if found == 0 then
 						PlayerData.toast(player, (shiny and "SHINY! " or "") .. "Your " .. id .. " pet hatched!")
 					end
 				else
 					local coins = sellFor(id)
-					PlayerData.toast(player, "Island full of better pets: sold a " .. id .. " for " .. coins)
+					PlayerData.toast(player, "Pet inventory full of better pets: sold a " .. id .. " for " .. coins)
 				end
 			end
 		end
@@ -367,6 +375,35 @@ local function tick()
 		PlayerData.push(player)
 	end
 end
+
+-- Pet inventory: equip, unequip, equip best, sell. The client only asks.
+PlayerData.PetsEvent.OnServerEvent:Connect(function(player, action, id)
+	local d = PlayerData.get(player)
+	if not d or type(action) ~= "string" then
+		return
+	end
+	if action == "equip" and type(id) == "string" then
+		local ok, why = Pets.equip(d, id)
+		if not ok then
+			PlayerData.toast(player, why)
+		end
+	elseif action == "unequip" and type(id) == "string" then
+		Pets.unequip(d, id)
+	elseif action == "best" then
+		Pets.equipBest(d)
+	elseif action == "clear" then
+		d.equipped = {}
+	elseif action == "sell" and type(id) == "string" then
+		if Pets.remove(d, id) then
+			local coins = sellPetCoins(d, id)
+			PlayerData.toast(player, "Sold your " .. id .. " pet for " .. coins .. " coins")
+		end
+	else
+		return
+	end
+	redraw(d)
+	PlayerData.push(player)
+end)
 
 -- Shop: the client only asks; prices and rules are checked here.
 PlayerData.BuyEvent.OnServerEvent:Connect(function(player, id)

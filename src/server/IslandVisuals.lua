@@ -5,6 +5,8 @@ local Shared = ReplicatedStorage:WaitForChild("Shared")
 local Config = require(Shared.Config)
 local Models = require(Shared.Models)
 local Hatch = require(Shared.Hatch)
+local Rarity = require(Shared.Rarity)
+local Collection = require(Shared.Collection)
 
 local IslandVisuals = {}
 
@@ -114,44 +116,87 @@ function IslandVisuals.nestTimers(island, nest, now)
 	end
 end
 
--- Pets stand in a ring around the island centre, facing in.
+-- Island pets stand on pedestals (built by MapBuilder), facing the middle
+-- path. Each pedestal's trim glows in the pet's rarity colour, and a small
+-- nameplate shows its name, rarity and coins per second.
+local INK = Color3.fromRGB(20, 15, 43)
+local EMPTY_TRIM = Color3.fromRGB(150, 150, 165)
+
+local function nameplate(model, id)
+	local name, shiny = Collection.parse(id)
+	local rarity = Rarity.ofEgg(name)
+	local c = Rarity.color(rarity)
+	local gui = Instance.new("BillboardGui")
+	gui.Name = "Nameplate"
+	gui.Size = UDim2.fromOffset(130, 36)
+	gui.StudsOffsetWorldSpace = Vector3.new(0, 4.4, 0)
+	gui.MaxDistance = 26 -- only up close, so a full island doesn't turn into a wall of text
+	gui.LightInfluence = 0
+	local function line(text, y, h, size, color, font)
+		local t = Instance.new("TextLabel")
+		t.BackgroundTransparency = 1
+		t.Position = UDim2.fromOffset(0, y)
+		t.Size = UDim2.new(1, 0, 0, h)
+		t.Font = font or Enum.Font.FredokaOne
+		t.TextSize = size
+		t.TextColor3 = color
+		t.Text = text
+		local stroke = Instance.new("UIStroke")
+		stroke.Thickness = 2
+		stroke.Color = INK
+		stroke.Parent = t
+		t.Parent = gui
+	end
+	line((shiny and "Shiny " or "") .. name, 0, 18, 16, shiny and Color3.fromRGB(255, 214, 80) or Color3.new(1, 1, 1))
+	line(string.upper(rarity) .. "  ·  +" .. Hatch.petRate(id) .. "/s", 18, 16, 11,
+		rarity == "???" and Color3.fromRGB(200, 230, 255) or Color3.fromRGB(c[1], c[2], c[3]), Enum.Font.GothamBold)
+	gui.Parent = model.PrimaryPart
+end
+
 function IslandVisuals.pets(island, pets)
 	local folder = folderIn(island, "Pets")
 	clear(folder)
 	local ground = island:FindFirstChild("Ground")
-	if not ground then
+	local pedestals = island:FindFirstChild("Pedestals")
+	if not ground or not pedestals then
 		return
 	end
-	local top = ground.Position.Y + Config.Map.IslandHeight / 2
-	-- Leave a gap on the nest's side so pets never stand inside the nest.
-	local nest = island:FindFirstChild("Nest")
-	local nestAngle = nest and math.atan2(nest.Position.Z - ground.Position.Z, nest.Position.X - ground.Position.X) or 0
-	local gap = 1.1 -- radians kept clear each side of the nest
-	for i, name in ipairs(pets) do
-		local angle = nestAngle + gap + (i - 1) / math.max(Config.MaxPets - 1, 1) * (2 * math.pi - 2 * gap)
-		local r = Config.Map.IslandRadius * 0.55
-		local pos = Vector3.new(ground.Position.X + math.cos(angle) * r, top + 1.8, ground.Position.Z + math.sin(angle) * r)
-		local face = CFrame.lookAt(pos, Vector3.new(ground.Position.X, pos.Y, ground.Position.Z))
-		local model = Models.pet(name, face)
-		model.Name = name .. "Pet" .. i
-		model.Parent = folder
+	for i = 1, Config.MaxPets do
+		local pedestal = pedestals:FindFirstChild("Pedestal" .. i)
+		local trim = pedestal and pedestal:FindFirstChild("Trim")
+		local id = pets[i]
+		if trim then
+			local c = id and Rarity.color(Rarity.ofEgg(id))
+			trim.Color = c and Color3.fromRGB(c[1], c[2], c[3]) or EMPTY_TRIM
+			trim.Material = id and Enum.Material.Neon or Enum.Material.SmoothPlastic
+		end
+		if pedestal and id then
+			local top = pedestal.Position + Vector3.new(0, pedestal.Size.Y / 2 + 1.8, 0)
+			-- Face the island's middle path (local x = 0).
+			local rel = ground.CFrame:PointToObjectSpace(top)
+			local target = ground.CFrame:PointToWorldSpace(Vector3.new(0, rel.Y, rel.Z))
+			local model = Models.pet(id, CFrame.lookAt(top, Vector3.new(target.X, top.Y, target.Z)))
+			model.Name = id .. "Pet" .. i
+			model.Parent = folder
+			nameplate(model, id)
 
-		-- The owner can hold R to sell a pet and free its spot.
-		local prompt = Instance.new("ProximityPrompt")
-		prompt.ActionText = "Sell pet"
-		prompt.ObjectText = name .. " (+" .. Hatch.petRate(name) .. "/sec)"
-		prompt.KeyboardKeyCode = Enum.KeyCode.R
-		prompt.HoldDuration = 1
-		prompt.MaxActivationDistance = 8
-		prompt.RequiresLineOfSight = false
-		showFor(prompt, "owner")
-		prompt.Parent = model.PrimaryPart
-		local index, id = i, name
-		prompt.Triggered:Connect(function(player)
-			if IslandVisuals.onSellPet then
-				IslandVisuals.onSellPet(player, island, index, id)
-			end
-		end)
+			-- The owner can hold R to sell a pet and free its spot.
+			local prompt = Instance.new("ProximityPrompt")
+			prompt.ActionText = "Sell pet"
+			prompt.ObjectText = id .. " (+" .. Hatch.petRate(id) .. "/sec)"
+			prompt.KeyboardKeyCode = Enum.KeyCode.R
+			prompt.HoldDuration = 1
+			prompt.MaxActivationDistance = 8
+			prompt.RequiresLineOfSight = false
+			showFor(prompt, "owner")
+			prompt.Parent = model.PrimaryPart
+			local index = i
+			prompt.Triggered:Connect(function(player)
+				if IslandVisuals.onSellPet then
+					IslandVisuals.onSellPet(player, island, index, id)
+				end
+			end)
+		end
 	end
 end
 

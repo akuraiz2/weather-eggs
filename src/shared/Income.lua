@@ -2,17 +2,20 @@
 local Hatch = require(script.Parent.Hatch)
 local Collection = require(script.Parent.Collection)
 local Rebirth = require(script.Parent.Rebirth)
+local Pets = require(script.Parent.Pets)
 
 local Income = {}
 
--- Total coin multiplier (index x rebirth).
+-- Total coin multiplier: index x rebirth x equipped pets x store boosts.
+-- d.boostMult is set by the server from active boosts and passes (1 if none).
 function Income.multiplier(d)
-	return Collection.multiplier(d.index or {}) * Rebirth.multiplier(d.rebirths)
+	local equipped = d.equipped and (1 + Pets.bonus(d).coins) or 1
+	return Collection.multiplier(d.index or {}) * Rebirth.multiplier(d.rebirths) * equipped * (d.boostMult or 1)
 end
 
--- Coins per second from pets, with bonuses (may be fractional).
+-- Coins per second from earning pets (island + equipped), with bonuses.
 function Income.rate(d)
-	return Hatch.totalRate(d.pets) * Income.multiplier(d)
+	return Hatch.totalRate(d.equipped and Pets.earning(d) or d.pets) * Income.multiplier(d)
 end
 
 -- Add fractional coins, keeping the leftover fraction for next time.

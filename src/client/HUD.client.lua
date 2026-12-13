@@ -1034,14 +1034,14 @@ local function sideTile(button, iconName, label, key, color, order)
 end
 
 sideTile(shopButton, "icon_shop", "SHOP", "Q", YOLK, 1)
-sideTile(indexButton, "icon_pets", "INDEX", "I", Color3.fromRGB(190, 160, 255), 2)
+sideTile(indexButton, "icon_eggs", "INDEX", "I", Color3.fromRGB(190, 160, 255), 3)
 
 local rebirthButton = Instance.new("TextButton")
 rebirthButton.Name = "RebirthButton"
 rebirthButton.AutoButtonColor = true
 round(rebirthButton)
 rebirthButton.Parent = gui
-sideTile(rebirthButton, "icon_upgrade", "REBIRTH", nil, Color3.fromRGB(255, 150, 190), 3)
+sideTile(rebirthButton, "icon_upgrade", "REBIRTH", nil, Color3.fromRGB(255, 176, 90), 5)
 rebirthButton.Activated:Connect(function()
 	if not shopOpen then
 		toggleShop()

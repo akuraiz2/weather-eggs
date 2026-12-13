@@ -14,7 +14,7 @@ local rng = Random.new()
 local function dropEgg()
 	local event = WeatherEvents.current()
 	local eggType = Eggs.pick(rng:NextNumber(), Events.eggList(event, WeatherEvents.state.eventDrops))
-	if eggType.rarity == "Event" then
+	if eggType.event then
 		WeatherEvents.state.eventDrops += 1
 	end
 	local p = Eggs.fieldPoint(rng:NextNumber(), rng:NextNumber())
