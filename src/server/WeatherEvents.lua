@@ -105,24 +105,8 @@ local function strike(event)
 	task.wait(l.Warn)
 	ring:Destroy()
 
-	local height = Config.Map.StormCloudHeight
-	local bolt = Instance.new("Part")
-	bolt.Name = "Lightning"
-	bolt.Size = Vector3.new(1.2, height, 1.2)
-	bolt.CFrame = CFrame.new(x, Field.top + height / 2, z)
-	bolt.Material = Enum.Material.Neon
-	bolt.Color = yellow
-	bolt.Anchored = true
-	bolt.CanCollide = false
-	bolt.CanQuery = false
-	bolt.CanTouch = false
-	local light = Instance.new("PointLight")
-	light.Color = yellow
-	light.Range = 30
-	light.Brightness = 6
-	light.Parent = bolt
-	bolt.Parent = Field.folder.Parent
-	Debris:AddItem(bolt, 0.25)
+	-- The bolt itself is drawn by each client (jagged, flash, shake): see EventFx.
+	PlayerData.fxAll("strike", { pos = Vector3.new(x, Field.top, z), top = Field.top + Config.Map.StormCloudHeight })
 
 	for _, player in ipairs(Players:GetPlayers()) do
 		local root = rootOf(player)

@@ -43,6 +43,11 @@ local function addCatchPrompt(egg, eggType)
 			return
 		end
 		PlayerData.fx(player, "catch", { pos = egg.Position, egg = eggType.name })
+		if eggType.rarity == "Event" then
+			for _, other in ipairs(game:GetService("Players"):GetPlayers()) do
+				PlayerData.toast(other, player.DisplayName .. " caught a " .. eggType.name .. " egg!")
+			end
+		end
 		egg:Destroy()
 		table.insert(d.bag, eggType.name)
 		PlayerData.push(player)

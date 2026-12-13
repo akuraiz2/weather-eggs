@@ -166,26 +166,61 @@ local function drawBag(bag, bagSize)
 end
 
 -- Toast: a short message that pops up, then fades.
-local toast = pill("Toast", UDim2.new(0.5, -220, 0, 90), UDim2.new(0, 440, 0, 48), CREAM)
-toast.Visible = false
-local toastText = text(toast, "", 22)
-toastText.TextXAlignment = Enum.TextXAlignment.Center
-toastText.TextScaled = true -- long messages shrink instead of spilling out
-local toastSize = Instance.new("UITextSizeConstraint")
-toastSize.MaxTextSize = 22
-toastSize.Parent = toastText
-local toastId = 0
+-- Toasts: short messages that stack (newest on top), pop in, then fade.
+local toast = Instance.new("Frame") -- holder; each message is its own pill
+toast.Name = "Toasts"
+toast.BackgroundTransparency = 1
+toast.Size = UDim2.new(0, 440, 0, 0)
+toast.AutomaticSize = Enum.AutomaticSize.Y
+toast.Parent = gui
+local toastList = Instance.new("UIListLayout")
+toastList.Padding = UDim.new(0, 6)
+toastList.HorizontalAlignment = Enum.HorizontalAlignment.Center
+toastList.SortOrder = Enum.SortOrder.LayoutOrder
+toastList.Parent = toast
+local toastOrder = 0
+local MAX_TOASTS = 3
 
 toastEvent.OnClientEvent:Connect(function(message)
-	toastId += 1
-	local myId = toastId
-	toastText.Text = message
-	toast.Visible = true
-	toast.Position = UDim2.new(0.5, 0, 0, 70)
-	TweenService:Create(toast, TweenInfo.new(0.2, Enum.EasingStyle.Back), { Position = UDim2.new(0.5, 0, 0, 90) }):Play()
-	task.delay(2.2, function()
-		if toastId == myId then
-			toast.Visible = false
+	toastOrder -= 1 -- newest first
+	local items = {}
+	for _, c in ipairs(toast:GetChildren()) do
+		if c:IsA("Frame") then
+			table.insert(items, c)
+		end
+	end
+	table.sort(items, function(a, b)
+		return a.LayoutOrder < b.LayoutOrder
+	end)
+	for i = MAX_TOASTS, #items do
+		items[i]:Destroy()
+	end
+	local item = Instance.new("Frame")
+	item.Size = UDim2.new(0, 440, 0, 46)
+	item.BackgroundColor3 = CREAM
+	item.LayoutOrder = toastOrder
+	round(item)
+	local label = text(item, message, 22)
+	label.TextXAlignment = Enum.TextXAlignment.Center
+	label.TextScaled = true
+	local limit = Instance.new("UITextSizeConstraint")
+	limit.MaxTextSize = 22
+	limit.Parent = label
+	local pop = Instance.new("UIScale")
+	pop.Scale = 0.6
+	pop.Parent = item
+	item.Parent = toast
+	TweenService:Create(pop, TweenInfo.new(0.25, Enum.EasingStyle.Back), { Scale = 1 }):Play()
+	task.delay(2.4, function()
+		if item.Parent then
+			TweenService:Create(item, TweenInfo.new(0.3), { BackgroundTransparency = 1 }):Play()
+			TweenService:Create(label, TweenInfo.new(0.3), { TextTransparency = 1 }):Play()
+			local stroke = item:FindFirstChildOfClass("UIStroke")
+			if stroke then
+				TweenService:Create(stroke, TweenInfo.new(0.3), { Transparency = 1 }):Play()
+			end
+			task.wait(0.32)
+			item:Destroy()
 		end
 	end)
 end)
@@ -342,11 +377,30 @@ local function drawShop()
 	end
 end
 
+-- Panels spring open from small and shrink away when closed.
+local function animatePanel(frame, uiScale, open, w, h)
+	local view = workspace.CurrentCamera.ViewportSize
+	local fit = math.min(1, (view.X - 32) / w, (view.Y - 40) / h)
+	if open then
+		frame.Visible = true
+		uiScale.Scale = fit * 0.75
+		TweenService:Create(uiScale, TweenInfo.new(0.28, Enum.EasingStyle.Back, Enum.EasingDirection.Out), { Scale = fit }):Play()
+	else
+		local t = TweenService:Create(uiScale, TweenInfo.new(0.14, Enum.EasingStyle.Quad, Enum.EasingDirection.In), { Scale = fit * 0.7 })
+		t:Play()
+		t.Completed:Once(function()
+			if uiScale.Scale <= fit * 0.71 then
+				frame.Visible = false
+			end
+		end)
+	end
+end
+
+local shopOpen = false
 local function toggleShop()
-	panel.Visible = not panel.Visible
-	if panel.Visible then
-		local view = workspace.CurrentCamera.ViewportSize
-		scale.Scale = math.min(1, (view.X - 32) / 460, (view.Y - 40) / 470)
+	shopOpen = not shopOpen
+	animatePanel(panel, scale, shopOpen, 460, 470)
+	if shopOpen then
 		drawShop()
 	end
 end
@@ -668,11 +722,11 @@ local function drawIndex()
 		math.floor(C.SetBonus.Shiny * 100 + 0.5), shinyDone and " (done!)" or "")
 end
 
+local indexOpen = false
 local function toggleIndex()
-	indexPanel.Visible = not indexPanel.Visible
-	if indexPanel.Visible then
-		local view = workspace.CurrentCamera.ViewportSize
-		indexScale.Scale = math.min(1, (view.X - 32) / 520, (view.Y - 40) / 430)
+	indexOpen = not indexOpen
+	animatePanel(indexPanel, indexScale, indexOpen, 520, 430)
+	if indexOpen then
 		drawIndex()
 	end
 end
@@ -918,7 +972,7 @@ round(rebirthButton)
 rebirthButton.Parent = gui
 sideTile(rebirthButton, "icon_upgrade", "REBIRTH", nil, Color3.fromRGB(255, 150, 190), 3)
 rebirthButton.Activated:Connect(function()
-	if not panel.Visible then
+	if not shopOpen then
 		toggleShop()
 	end
 	task.defer(function()
