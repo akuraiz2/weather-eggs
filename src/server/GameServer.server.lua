@@ -203,7 +203,9 @@ local function onPlayerAdded(player)
 		end
 	end)
 
-	if SaveData.isOffline() then
+	if d.readOnly then
+		task.delay(3, PlayerData.toast, player, "This server runs an older version, so progress here won't save. Please rejoin")
+	elseif SaveData.isOffline() then
 		task.delay(3, PlayerData.toast, player, "Saving is off in Studio: turn on API access to keep progress")
 	elseif not rewarded and (#d.pets > 0 or d.coins > 0) then
 		task.delay(3, PlayerData.toast, player, "Welcome back! Progress loaded")

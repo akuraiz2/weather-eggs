@@ -7,8 +7,20 @@ local Pets = require(script.Parent.Pets)
 
 local SaveShape = {}
 
--- Bump the store name in SaveData if this shape ever changes in a breaking way.
+-- Save versions. Adding a field with a default needs no new version
+-- (ProfileStore's Reconcile fills it in). Bump VERSION only when old data
+-- must be changed, and add a step to SaveShape.migrate.
+--   1 = before the big update (no `version` field)
+--   2 = pet stages, tokens, area unlocks, tutorial, settings
+SaveShape.VERSION = 2
+SaveShape.TUTORIAL_DONE = 100
+
 SaveShape.TEMPLATE = {
+	version = SaveShape.VERSION, -- new profiles start on the current version
+	tokens = 0, -- Weather Tokens (earned only, never sold)
+	unlocked = { isles = false, edge = false }, -- egg areas opened (kept through rebirth)
+	tutorial = 0, -- last new-player guide step done (TUTORIAL_DONE = finished)
+	settings = {}, -- the player's Settings panel choices
 	coins = 0,
 	bagLevel = 0,
 	speedLevel = 0,
@@ -39,6 +51,47 @@ local function clampInt(n, lo, hi)
 		return lo
 	end
 	return math.clamp and math.clamp(math.floor(n), lo, hi) or math.max(lo, math.min(hi, math.floor(n)))
+end
+
+-- Bring an old save up to date, in place, before anything else reads it.
+-- Safe to run more than once. Returns:
+--   "new"      a fresh profile (never played)
+--   "migrated" an old save was updated
+--   "current"  already up to date
+--   "newer"    made by a newer game version: don't touch it or write it
+function SaveShape.migrate(data)
+	if type(data) ~= "table" then
+		return "new"
+	end
+	local v = data.version
+	if type(v) ~= "number" then
+		if (tonumber(data.lastSeen) or 0) <= 0 then
+			data.version = SaveShape.VERSION -- never played: nothing to move
+			return "new"
+		end
+		v = 1 -- every v1 save has lastSeen (the server writes it each second)
+	end
+	if v > SaveShape.VERSION then
+		return "newer"
+	end
+	if v == SaveShape.VERSION then
+		return "current"
+	end
+	if v < 2 then
+		-- v1 -> v2. Pet ids stay as they are: today's ids ("Rain",
+		-- "Shiny Rain") are the stage-1 pets. Players from before the update
+		-- keep every egg area open and skip the new-player guide.
+		data.unlocked = { isles = true, edge = true }
+		local played = (type(data.pets) == "table" and #data.pets > 0)
+			or (tonumber(data.coins) or 0) > 0
+			or (tonumber(data.rebirths) or 0) > 0
+		data.tutorial = played and SaveShape.TUTORIAL_DONE or 0
+		if type(data.tokens) ~= "number" then
+			data.tokens = 0
+		end
+	end
+	data.version = SaveShape.VERSION
+	return "migrated"
 end
 
 local function knownEgg(name)
@@ -130,7 +183,13 @@ function SaveShape.toPlayer(saved)
 			end
 		end
 	end
+	local unlocked = type(saved.unlocked) == "table" and saved.unlocked or {}
 	local result = {
+		-- A save from a newer game version is used but never written back.
+		readOnly = type(saved.version) == "number" and saved.version > SaveShape.VERSION,
+		tokens = clampInt(saved.tokens, 0, 1e9),
+		unlocked = { isles = unlocked.isles == true, edge = unlocked.edge == true },
+		tutorial = clampInt(saved.tutorial, 0, SaveShape.TUTORIAL_DONE),
 		equipped = equipped,
 		passes = passes,
 		boosts = boosts,
@@ -163,6 +222,13 @@ end
 
 -- Player state -> the save table (written in place, as ProfileStore expects).
 function SaveShape.write(d, target)
+	if d.readOnly then
+		return -- never overwrite a save from a newer game version
+	end
+	target.version = SaveShape.VERSION
+	target.tokens = d.tokens or 0
+	target.unlocked = { isles = (d.unlocked and d.unlocked.isles) == true, edge = (d.unlocked and d.unlocked.edge) == true }
+	target.tutorial = d.tutorial or 0
 	target.coins = d.coins
 	target.bagLevel = d.bagLevel
 	target.speedLevel = d.speedLevel or 0

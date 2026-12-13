@@ -23,6 +23,14 @@ function SaveData.load(player)
 		return nil
 	end
 	profile:AddUserId(player.UserId) -- lets Roblox delete it on a data request
+	-- Update old saves first: Reconcile would otherwise stamp the current
+	-- version on them and the migration would never run.
+	local status = SaveShape.migrate(profile.Data)
+	if status == "migrated" then
+		print("SaveData: moved " .. player.Name .. "'s save to version " .. SaveShape.VERSION)
+	elseif status == "newer" then
+		warn("SaveData: " .. player.Name .. "'s save is from a newer game version; it won't be written here")
+	end
 	profile:Reconcile() -- fills in fields added after this save was made
 	if player.Parent ~= Players then
 		profile:EndSession()

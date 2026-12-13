@@ -1,6 +1,6 @@
 # Weather Eggs: next big update blueprint (Phase A)
 
-Status: **waiting for Reaksa's approval.** No game code changes yet.
+Status: **approved 14 Dec 2026.** Decisions (section 15): no real players yet, so Studio builds and tests on the normal store; merge, Weather Tokens and area locks as recommended. Extra asks: notifications (toasts, banners, cards, `!` dots) get smaller on phone layouts, and every new action or reward gets a satisfying (calm) sound. Monetization hand-steps go in `MONETIZATION.md`.
 Sources: `START-HERE.md`, `MASTER_PROMPT.md`, all 18 reference images (see `NOTES.md`), and an audit of `src/` (commit `e8168f3`, `npm test` all passed).
 
 How to read this: section 0 is the short version. Sections 1 to 14 are the details. Section 15 lists the 4 questions I need answered before building.
@@ -625,7 +625,10 @@ flowchart LR
 
 ---
 
-## 15. Questions for Reaksa (please answer before Phase B)
+## 15. Questions for Reaksa (answered 14 Dec 2026)
+
+Answers: 1 = no players yet, build on this place and its store (no separate Studio store). 2, 3, 4 = go with the recommendations (merge, Weather Tokens, area locks for new saves).
+
 
 1. **Does the game have real players' saves yet?** If not, I'll point Studio at a separate test store (`WeatherEggs_v1_Studio`) so testing never touches real data. If yes, same idea, plus one careful migration test on a copy of your own save.
 2. **Merge (3 → 1 next stage) as the one pet upgrade.** OK? (The alternative is pet levels bought with coins; I recommend merge because it also clears duplicates.)
