@@ -4,6 +4,7 @@
 -- Opens with the STORE side button or the B key.
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
 local UserInputService = game:GetService("UserInputService")
+local MarketplaceService = game:GetService("MarketplaceService")
 
 local Shared = ReplicatedStorage:WaitForChild("Shared")
 local Config = require(Shared.Config)
@@ -42,6 +43,36 @@ pad.Parent = list
 
 local state = { rate = 0, store = { boosts = {}, passes = {} } }
 local refreshers = {}
+
+-- Prices come live from Roblox (Creator Hub), so price tests and regional
+-- prices show the right number. Config `robux` is only the fallback for
+-- Studio tests (id = 0) or when Roblox can't be reached.
+local livePrice = {}
+local function price(item)
+	return "R$ " .. tostring(livePrice[item.key] or item.robux)
+end
+local function fetchPrices(onDone)
+	local function each(items, infoType)
+		for _, item in ipairs(items) do
+			if item.id and item.id ~= 0 then
+				task.spawn(function()
+					local ok, info = pcall(function()
+						return MarketplaceService:GetProductInfoAsync(item.id, infoType)
+					end)
+					if ok and info and info.PriceInRobux then
+						livePrice[item.key] = info.PriceInRobux
+						onDone()
+					end
+				end)
+			end
+		end
+	end
+	local S = Config.Store
+	each(S.Boosts, Enum.InfoType.Product)
+	each(S.Coins, Enum.InfoType.Product)
+	each(S.Bundles, Enum.InfoType.Product)
+	each(S.Passes, Enum.InfoType.GamePass)
+end
 local order = 0
 local function nextOrder()
 	order += 1
@@ -93,9 +124,12 @@ local function row(parent, item, color, iconName)
 	desc.TextWrapped = true
 	desc.ZIndex = 34
 
-	local buy = Ui.button(card, "R$ " .. item.robux, Ui.MINT, UDim2.fromOffset(104, 42))
+	local buy = Ui.button(card, price(item), Ui.MINT, UDim2.fromOffset(104, 42))
 	buy.Position = UDim2.new(1, -116, 0.5, -21)
 	buy.ZIndex = 35
+	table.insert(refreshers, function()
+		buy.Text = price(item) -- rows with OWNED / ENDED overwrite this after
+	end)
 	buy.Activated:Connect(function()
 		buyEvent:FireServer(item.key)
 	end)
@@ -147,7 +181,7 @@ for _, item in ipairs(Config.Store.Bundles) do
 		elseif ended then
 			tag.Text = "ENDED"
 		end
-		buy.Text = bought and "OWNED" or ended and "ENDED" or ("R$ " .. item.robux)
+		buy.Text = bought and "OWNED" or ended and "ENDED" or price(item)
 		buy.BackgroundColor3 = (bought or ended) and Ui.CREAM or Ui.MINT
 		buy.Active = not (bought or ended)
 	end)
@@ -205,7 +239,7 @@ for i, item in ipairs(Config.Store.Coins) do
 	local amount = Ui.label(card, "", 15, Color3.fromRGB(190, 130, 0), Enum.Font.GothamBlack)
 	amount.Position = UDim2.fromOffset(0, 86)
 	amount.ZIndex = 34
-	local buy = Ui.button(card, "R$ " .. item.robux, Ui.MINT, UDim2.new(1, -20, 0, 30))
+	local buy = Ui.button(card, price(item), Ui.MINT, UDim2.new(1, -20, 0, 30))
 	buy.Position = UDim2.new(0, 10, 1, -38)
 	buy.TextSize = 16
 	buy.ZIndex = 35
@@ -214,6 +248,7 @@ for i, item in ipairs(Config.Store.Coins) do
 	end)
 	table.insert(refreshers, function()
 		amount.Text = "+" .. Ui.short(Store.packCoins(item, state.rate)) .. " coins"
+		buy.Text = price(item)
 	end)
 end
 
@@ -232,7 +267,7 @@ for _, item in ipairs(Config.Store.Passes) do
 	card.LayoutOrder = nextOrder()
 	table.insert(refreshers, function()
 		local owned = state.store.passes and state.store.passes[item.key]
-		buy.Text = owned and "OWNED" or ("R$ " .. item.robux)
+		buy.Text = owned and "OWNED" or price(item)
 		buy.BackgroundColor3 = owned and Ui.CREAM or Ui.MINT
 		buy.Active = not owned
 	end)
@@ -256,6 +291,11 @@ stateEvent.OnClientEvent:Connect(function(s)
 	end
 end)
 panel.onOpen = refresh
+fetchPrices(function()
+	if panel.isOpen() then
+		refresh()
+	end
+end)
 -- Countdowns tick while the store is open.
 task.spawn(function()
 	while true do

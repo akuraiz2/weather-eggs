@@ -22,7 +22,13 @@ Read `START-HERE.md`, `NOTES.md`, `BLUEPRINT.md`, then this file. Step names mat
 ## Next
 Phase C, step C1: body-plan templates + 36 pet models (see BLUEPRINT 3.2–3.3). Also owed: the Studio checks below (Studio was in Reaksa's playtest all session, and the Rojo plugin had disconnected).
 
+## Monetization
+- `docs/next-update/MONETIZATION.md`: Reaksa's hand steps (make products/passes, send ids, Studio test, Managed Pricing check, dashboards).
+- Store panel shows live prices from `GetProductInfoAsync` (Config `robux` is only the fallback). Untested in Studio.
+- Waiting on: product and pass ids from Reaksa.
+
 ## Studio checks still owed
+- Store: with real ids, buttons show Creator Hub prices.
 - B5: Device Simulator at 1920×1080, iPad, phone landscape: HUD fits, toasts/banners smaller on phone, no key hints on touch. Open a panel, press Esc → closes with sound.
 - B4: toggle MUSIC off, rejoin → still off. Command bar: set effects Low → fewer particles.
 - B3: spam a remote (Studio command bar on the client) → one Guard warning, no errors; Studio test purchase still works; coin shop has no Lucky Charm.
