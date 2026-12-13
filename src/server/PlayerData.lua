@@ -4,6 +4,7 @@ local ReplicatedStorage = game:GetService("ReplicatedStorage")
 local Shared = ReplicatedStorage:WaitForChild("Shared")
 local Hatch = require(Shared.Hatch)
 local Config = require(Shared.Config)
+local Income = require(Shared.Income)
 
 local PlayerData = {}
 
@@ -70,7 +71,10 @@ function PlayerData.push(player)
 		bag = copy(d.bag),
 		bagSize = d.bagSize,
 		island = d.island and d.island:GetAttribute("Index") or 0,
-		rate = Hatch.totalRate(d.pets),
+		rate = math.floor(Income.rate(d) * 10 + 0.5) / 10,
+		multiplier = math.floor(Income.multiplier(d) * 100 + 0.5) / 100,
+		index = copy(d.index or {}),
+		rebirths = d.rebirths or 0,
 		pets = #d.pets,
 		maxPets = Config.MaxPets,
 		hatching = #d.nest,

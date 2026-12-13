@@ -2,6 +2,8 @@
 -- Takes plain tables (a player's data), so tests can run outside Studio.
 local Config = require(script.Parent.Config)
 local Eggs = require(script.Parent.Eggs)
+local Collection = require(script.Parent.Collection)
+local Rebirth = require(script.Parent.Rebirth)
 
 local Hatch = {}
 local H = Config.Hatch
@@ -25,8 +27,11 @@ function Hatch.seconds(eggName, clouds)
 	return base
 end
 
-function Hatch.petRate(name)
-	return H.PetRate[name] or 0
+-- Coins per second for one pet id (shiny pets earn more).
+function Hatch.petRate(id)
+	local name, shiny = Collection.parse(id)
+	local rate = H.PetRate[name] or 0
+	return shiny and rate * Config.Collection.ShinyRate or rate
 end
 
 function Hatch.totalRate(pets)
@@ -35,6 +40,28 @@ function Hatch.totalRate(pets)
 		total += Hatch.petRate(name)
 	end
 	return total
+end
+
+-- Put a new pet on the island. If the island is full, it replaces the
+-- weakest pet when it earns more. Returns kept (bool), replaced id or nil.
+function Hatch.placePet(pets, id, max)
+	if #pets < max then
+		table.insert(pets, id)
+		return true, nil
+	end
+	local weakest, weakestRate = nil, math.huge
+	for i, pet in ipairs(pets) do
+		local r = Hatch.petRate(pet)
+		if r < weakestRate then
+			weakest, weakestRate = i, r
+		end
+	end
+	if weakest and Hatch.petRate(id) > weakestRate then
+		local old = pets[weakest]
+		pets[weakest] = id
+		return true, old
+	end
+	return false, nil
 end
 
 -- Split a bag between free nest slots and coins: the most valuable eggs
@@ -94,6 +121,15 @@ function Hatch.shopList(d)
 			blocked = owned and "Owned" or (full and "No cloud slots" or nil),
 		})
 	end
+	local rebirths = d.rebirths or 0
+	table.insert(list, {
+		id = "rebirth",
+		name = "Rebirth " .. (rebirths + 1),
+		desc = "Lose coins, upgrades, clouds and pets. Earn x"
+			.. Rebirth.multiplier(rebirths + 1) .. " coins forever",
+		price = Rebirth.cost(rebirths),
+		confirm = true, -- the HUD asks twice
+	})
 	return list
 end
 
@@ -115,6 +151,10 @@ end
 
 -- Apply a purchase. Call only after canBuy said yes.
 function Hatch.apply(d, id, price)
+	if id == "rebirth" then
+		Rebirth.apply(d) -- coins go to 0, so no need to subtract
+		return
+	end
 	d.coins -= price
 	if id == "bag" then
 		d.bagLevel += 1

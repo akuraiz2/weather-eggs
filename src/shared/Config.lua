@@ -151,4 +151,23 @@ Config.Comeback = {
 	},
 }
 
+-- Collection: a hatched pet can be shiny (rare, earns more). The index
+-- records every pet you've ever hatched; each entry boosts your coins forever.
+Config.Collection = {
+	ShinyChance = 0.02, -- 1 in 50 hatches
+	StudioShinyChance = 0.25, -- in Studio, shinies are common so you can test them
+	ShinyRate = 3, -- a shiny pet earns this many times more
+	EntryBonus = 0.05, -- +5% coins per index entry
+	SetBonus = { Normal = 0.25, Shiny = 0.5 }, -- extra for finishing a whole set
+	FirstFind = { Normal = 5, Shiny = 20 }, -- one-time coins = egg value x this
+}
+
+-- Rebirth: give up coins, upgrades, clouds and pets for a permanent coin
+-- multiplier. The index, streak and rebirth count are kept.
+Config.Rebirth = {
+	Base = 25000, -- coins needed for the first rebirth
+	Growth = 3, -- each rebirth costs this many times more
+	Boost = 0.5, -- each rebirth adds +0.5x coins (x1.5, x2, x2.5 ...)
+}
+
 return Config

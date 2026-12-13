@@ -2,6 +2,7 @@
 -- Pure tables only, so tests can run outside Studio.
 local Config = require(script.Parent.Config)
 local Eggs = require(script.Parent.Eggs)
+local Collection = require(script.Parent.Collection)
 
 local SaveShape = {}
 
@@ -16,6 +17,8 @@ SaveShape.TEMPLATE = {
 	lastSeen = 0, -- unix time of the last save (for offline earnings)
 	streak = 0, -- daily gift streak
 	lastGiftDay = -1, -- UTC day number of the last daily gift
+	index = {}, -- pet ids ever hatched (kept through rebirth)
+	rebirths = 0,
 }
 
 local function clampInt(n, lo, hi)
@@ -39,7 +42,7 @@ function SaveShape.toPlayer(saved)
 
 	local pets = {}
 	for _, name in ipairs(type(saved.pets) == "table" and saved.pets or {}) do
-		if knownEgg(name) and #pets < Config.MaxPets then
+		if Collection.isPet(name) and #pets < Config.MaxPets then
 			table.insert(pets, name)
 		end
 	end
@@ -66,7 +69,21 @@ function SaveShape.toPlayer(saved)
 		end
 	end
 
+	local index = {}
+	for _, id in ipairs(type(saved.index) == "table" and saved.index or {}) do
+		if Collection.isPet(id) and not Collection.has(index, id) then
+			table.insert(index, id)
+		end
+	end
+	for _, id in ipairs(pets) do -- pets from before the index existed
+		if not Collection.has(index, id) then
+			table.insert(index, id)
+		end
+	end
+
 	return {
+		index = index,
+		rebirths = clampInt(saved.rebirths, 0, 1000),
 		coins = math.max(0, math.floor(type(saved.coins) == "number" and saved.coins == saved.coins and saved.coins or 0)),
 		bagLevel = bagLevel,
 		bagSize = Config.StartBagSize + bagLevel,
@@ -99,6 +116,12 @@ function SaveShape.write(d, target)
 	target.pets = pets
 	target.clouds = clouds
 	target.nest = nest
+	local index = {}
+	for i, v in ipairs(d.index or {}) do
+		index[i] = v
+	end
+	target.index = index
+	target.rebirths = d.rebirths or 0
 	target.lastSeen = d.lastSeen or 0
 	target.streak = d.streak or 0
 	target.lastGiftDay = d.lastGiftDay or -1

@@ -146,7 +146,7 @@ local alertTextSize = Instance.new("UITextSizeConstraint")
 alertTextSize.MaxTextSize = 22
 alertTextSize.Parent = alertText
 
-local shieldPill = pill("Shield", UDim2.new(0, 16, 0, 286), UDim2.new(0, 200, 0, 40), MINT)
+local shieldPill = pill("Shield", UDim2.new(0, 16, 0, 344), UDim2.new(0, 200, 0, 40), MINT)
 shieldPill.Visible = false
 local shieldText = text(shieldPill, "", 18)
 
@@ -255,9 +255,24 @@ local function drawShop()
 		round(button)
 		button.Parent = row
 		button.Activated:Connect(function()
-			if not item.blocked then
-				buyEvent:FireServer(item.id)
+			if item.blocked then
+				return
 			end
+			-- Big choices (rebirth) need a second tap within 3 seconds.
+			if item.confirm and button:GetAttribute("Armed") ~= true then
+				button:SetAttribute("Armed", true)
+				button.Text = "Sure?"
+				button.BackgroundColor3 = Color3.fromRGB(255, 107, 107)
+				task.delay(3, function()
+					if button.Parent then
+						button:SetAttribute("Armed", false)
+						button.Text = tostring(item.price)
+						button.BackgroundColor3 = coins >= item.price and YOLK or Color3.fromRGB(230, 220, 200)
+					end
+				end)
+				return
+			end
+			buyEvent:FireServer(item.id)
 		end)
 	end
 end
@@ -279,6 +294,7 @@ UserInputService.InputBegan:Connect(function(input, processed)
 	end
 end)
 
+local onIndex -- set by the index panel below
 stateEvent.OnClientEvent:Connect(function(state)
 	coins = state.coins
 	coinsText.Text = "Coins: " .. tostring(state.coins)
@@ -289,7 +305,11 @@ stateEvent.OnClientEvent:Connect(function(state)
 		islandText.Text = "No free island"
 	end
 	drawBag(state.bag or {}, state.bagSize or 0)
-	rateText.Text = "+" .. tostring(state.rate or 0) .. " coins/sec"
+	local mult = state.multiplier or 1
+	rateText.Text = "+" .. tostring(state.rate or 0) .. "/sec" .. (mult > 1 and ("  x" .. mult) or "")
+	if onIndex then
+		onIndex(state)
+	end
 	alertPill.Visible = (state.alert or "") ~= ""
 	alertText.Text = state.alert or ""
 	shieldPill.Visible = (state.shield or 0) > 0
@@ -420,3 +440,131 @@ rewardEvent.OnClientEvent:Connect(function(r)
 	cardScale.Scale = 0.6
 	TweenService:Create(cardScale, TweenInfo.new(0.3, Enum.EasingStyle.Back), { Scale = 1 }):Play()
 end)
+
+-- Index: every pet you've ever hatched. Each one boosts coins forever.
+local Collection = require(Shared.Collection)
+local GOLD = Color3.fromRGB(255, 214, 80)
+
+local indexButton = Instance.new("TextButton")
+indexButton.Name = "IndexButton"
+indexButton.Position = UDim2.new(0, 16, 0, 286)
+indexButton.Size = UDim2.new(0, 200, 0, 48)
+indexButton.BackgroundColor3 = Color3.fromRGB(190, 160, 255)
+indexButton.Font = Enum.Font.FredokaOne
+indexButton.TextSize = 24
+indexButton.TextColor3 = INK
+indexButton.Text = "INDEX (I)"
+round(indexButton)
+indexButton.Parent = gui
+
+local indexPanel = Instance.new("Frame")
+indexPanel.Name = "Index"
+indexPanel.AnchorPoint = Vector2.new(0.5, 0.5)
+indexPanel.Position = UDim2.new(0.5, 0, 0.5, 0)
+indexPanel.Size = UDim2.new(0, 520, 0, 430)
+indexPanel.BackgroundColor3 = CREAM
+indexPanel.Visible = false
+round(indexPanel, UDim.new(0, 24))
+indexPanel.Parent = gui
+local indexScale = Instance.new("UIScale")
+indexScale.Parent = indexPanel
+
+local indexTitle = text(indexPanel, "INDEX", 30)
+indexTitle.Size = UDim2.new(1, -90, 0, 50)
+indexTitle.Position = UDim2.new(0, 20, 0, 6)
+local indexSub = text(indexPanel, "", 15)
+indexSub.Font = Enum.Font.GothamMedium
+indexSub.Size = UDim2.new(1, -40, 0, 22)
+indexSub.Position = UDim2.new(0, 20, 0, 52)
+indexSub.TextColor3 = Color3.fromRGB(74, 63, 107)
+
+local indexClose = Instance.new("TextButton")
+indexClose.Size = UDim2.new(0, 44, 0, 44)
+indexClose.Position = UDim2.new(1, -58, 0, 12)
+indexClose.BackgroundColor3 = CORAL
+indexClose.Font = Enum.Font.FredokaOne
+indexClose.TextSize = 24
+indexClose.TextColor3 = INK
+indexClose.Text = "X"
+round(indexClose)
+indexClose.Parent = indexPanel
+
+local grid = Instance.new("Frame")
+grid.BackgroundTransparency = 1
+grid.Position = UDim2.new(0, 20, 0, 86)
+grid.Size = UDim2.new(1, -40, 1, -100)
+grid.Parent = indexPanel
+local gridLayout = Instance.new("UIGridLayout")
+gridLayout.CellSize = UDim2.new(0, 88, 0, 150)
+gridLayout.CellPadding = UDim2.new(0, 8, 0, 12)
+gridLayout.SortOrder = Enum.SortOrder.LayoutOrder
+gridLayout.Parent = grid
+
+local lastIndex = {}
+local function drawIndex()
+	for _, child in ipairs(grid:GetChildren()) do
+		if child:IsA("Frame") then
+			child:Destroy()
+		end
+	end
+	for i, id in ipairs(Collection.entries()) do
+		local name, shiny = Collection.parse(id)
+		local found = Collection.has(lastIndex, id)
+		local egg = Eggs.byName(name)
+		local tile = Instance.new("Frame")
+		tile.LayoutOrder = i
+		tile.BackgroundColor3 = found and Color3.fromRGB(255, 255, 255) or EMPTY
+		round(tile, UDim.new(0, 16))
+		if shiny and found then
+			tile:FindFirstChildOfClass("UIStroke").Color = GOLD
+		end
+		tile.Parent = grid
+
+		local swatch = Instance.new("Frame")
+		swatch.Size = UDim2.new(0, 56, 0, 70)
+		swatch.Position = UDim2.new(0.5, -28, 0, 14)
+		swatch.BackgroundColor3 = found and egg and Color3.fromRGB(egg.color[1], egg.color[2], egg.color[3])
+			or Color3.fromRGB(40, 36, 64)
+		round(swatch)
+		swatch.Parent = tile
+
+		local label = text(tile, found and (shiny and ("Shiny\n" .. name) or name) or "???", 15, found and INK or CREAM)
+		label.Position = UDim2.new(0, 4, 0, 92)
+		label.Size = UDim2.new(1, -8, 0, 46)
+		label.TextXAlignment = Enum.TextXAlignment.Center
+		label.TextWrapped = true
+		if shiny and found then
+			label.TextColor3 = Color3.fromRGB(180, 120, 0)
+		end
+	end
+	local found, total, normalDone, shinyDone = Collection.progress(lastIndex)
+	local C = Config.Collection
+	indexTitle.Text = string.format("INDEX %d/%d", found, total)
+	indexSub.Text = string.format("+%d%% coins each. Full set +%d%%%s. Full shiny set +%d%%%s.",
+		C.EntryBonus * 100, C.SetBonus.Normal * 100, normalDone and " (done!)" or "",
+		C.SetBonus.Shiny * 100, shinyDone and " (done!)" or "")
+end
+
+local function toggleIndex()
+	indexPanel.Visible = not indexPanel.Visible
+	if indexPanel.Visible then
+		local view = workspace.CurrentCamera.ViewportSize
+		indexScale.Scale = math.min(1, (view.X - 32) / 520, (view.Y - 40) / 430)
+		drawIndex()
+	end
+end
+indexButton.Activated:Connect(toggleIndex)
+indexClose.Activated:Connect(toggleIndex)
+UserInputService.InputBegan:Connect(function(input, processed)
+	if not processed and input.KeyCode == Enum.KeyCode.I then
+		toggleIndex()
+	end
+end)
+
+onIndex = function(state)
+	local before = #lastIndex
+	lastIndex = state.index or {}
+	if indexPanel.Visible and #lastIndex ~= before then
+		drawIndex()
+	end
+end

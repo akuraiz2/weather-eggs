@@ -1,0 +1,90 @@
+-- Checks shiny pets, the index, rebirth and income maths.
+local Config = require("Config")
+local Collection = require("Collection")
+local Rebirth = require("Rebirth")
+local Income = require("Income")
+local Hatch = require("Hatch")
+local SaveShape = require("SaveShape")
+
+local failures = 0
+local function check(name, cond)
+	if cond then
+		print("ok   " .. name)
+	else
+		failures += 1
+		print("FAIL " .. name)
+	end
+end
+
+-- Pet ids.
+local n, s = Collection.parse("Shiny Thunder")
+check("parse shiny", n == "Thunder" and s)
+n, s = Collection.parse("Rain")
+check("parse normal", n == "Rain" and not s)
+check("id round trip", Collection.id("Sun", true) == "Shiny Sun")
+check("shiny is a pet", Collection.isPet("Shiny Rainbow"))
+check("junk is not a pet", not Collection.isPet("Shiny Banana") and not Collection.isPet(5))
+check("10 entries", #Collection.entries() == 10)
+check("shiny rate x3", Hatch.petRate("Shiny Thunder") == Hatch.petRate("Thunder") * Config.Collection.ShinyRate)
+check("shiny roll low", Collection.rollShiny(0.001))
+check("shiny roll high", not Collection.rollShiny(0.5))
+check("studio shiny more often", Collection.rollShiny(0.2, true))
+
+-- Index.
+local index = {}
+check("empty index x1", Collection.multiplier(index) == 1)
+local reward = Collection.discover(index, "Rain")
+check("first find pays", reward == 10 * Config.Collection.FirstFind.Normal)
+check("second find pays nothing", Collection.discover(index, "Rain") == 0)
+check("shiny first find pays more", Collection.discover(index, "Shiny Rain") == 10 * Config.Collection.FirstFind.Shiny)
+check("2 entries bonus", math.abs(Collection.multiplier(index) - (1 + 2 * Config.Collection.EntryBonus)) < 1e-9)
+for _, id in ipairs({ "Snow", "Sun", "Thunder", "Rainbow" }) do
+	Collection.discover(index, id)
+end
+local found, total, normalDone, shinyDone = Collection.progress(index)
+check("normal set done", found == 6 and total == 10 and normalDone and not shinyDone)
+check("set bonus added", math.abs(Collection.multiplier(index) - (1 + 6 * 0.05 + 0.25)) < 1e-9)
+
+-- Rebirth.
+check("rebirth cost grows", Rebirth.cost(1) == Rebirth.cost(0) * Config.Rebirth.Growth)
+check("rebirth mult", Rebirth.multiplier(2) == 2)
+local d = SaveShape.toPlayer({ coins = 30000, bagLevel = 3, nestLevel = 2, pets = { "Thunder" }, clouds = { "Sun" }, index = { "Thunder" }, streak = 4 })
+d.bag = { "Rain" }
+check("rebirth in shop", Hatch.canBuy(d, "rebirth"))
+Hatch.apply(d, "rebirth", Rebirth.cost(0))
+check("rebirth resets", d.coins == 0 and d.bagLevel == 0 and d.bagSize == Config.StartBagSize and #d.pets == 0 and #d.clouds == 0 and #d.bag == 0)
+check("rebirth keeps index and streak", #d.index == 1 and d.streak == 4 and d.rebirths == 1)
+local poor = SaveShape.toPlayer({ coins = 10 })
+check("rebirth needs coins", not Hatch.canBuy(poor, "rebirth"))
+
+-- Income.
+local rich = { pets = { "Thunder", "Shiny Rain" }, index = {}, rebirths = 1 }
+check("income rate", Income.rate(rich) == (8 + 3) * 1.5)
+rich.coins = 0
+Income.add(rich, 0.6)
+Income.add(rich, 0.6)
+check("fractions carry over", rich.coins == 1 and math.abs(rich.coinCarry - 0.2) < 1e-9)
+
+-- Full island: better pets replace the weakest.
+local pets = {}
+for i = 1, Config.MaxPets do
+	pets[i] = i == 1 and "Rain" or "Thunder"
+end
+local kept, old = Hatch.placePet(pets, "Sun", Config.MaxPets)
+check("better pet replaces weakest", kept and old == "Rain" and pets[1] == "Sun")
+kept, old = Hatch.placePet(pets, "Rain", Config.MaxPets)
+check("worse pet is not kept", not kept and old == nil)
+kept = Hatch.placePet({}, "Rain", Config.MaxPets)
+check("room: pet added", kept)
+
+-- Save.
+local p = SaveShape.toPlayer({ pets = { "Shiny Sun", "Rain" }, index = { "Shiny Sun", "Shiny Sun", "Fake" }, rebirths = 2 })
+check("save keeps shiny pet", p.pets[1] == "Shiny Sun")
+check("index cleaned and old pets added", #p.index == 2 and Collection.has(p.index, "Rain"))
+check("save keeps rebirths", p.rebirths == 2)
+local out = {}
+p.lastSeen, p.streak, p.lastGiftDay = 0, 0, -1
+SaveShape.write(p, out)
+check("write index and rebirths", #out.index == 2 and out.rebirths == 2)
+
+assert(failures == 0, failures .. " collection check(s) failed")

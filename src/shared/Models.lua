@@ -3,6 +3,7 @@
 -- (tweening its CFrame) moves the whole egg.
 local Config = require(script.Parent.Config)
 local Eggs = require(script.Parent.Eggs)
+local Collection = require(script.Parent.Collection)
 
 local Models = {}
 
@@ -134,7 +135,9 @@ function Models.egg(name, cframe, s, anchored)
 end
 
 -- A pet: squat egg body, feet, eyes, and its weather piece on top. Static, so all anchored.
-function Models.pet(name, cframe)
+-- id is an egg name or "Shiny <name>": shiny pets get a gold halo and sparkles.
+function Models.pet(id, cframe)
+	local name, shiny = Collection.parse(id)
 	local egg = Eggs.byName(name)
 	local main = egg and rgb(egg.color) or Color3.new(1, 1, 1)
 	local accent = egg and egg.accent and rgb(egg.accent) or INK
@@ -189,6 +192,22 @@ function Models.pet(name, cframe)
 	else
 		add(ball(1.1, accent, cframe * CFrame.new(0, topY, 0), true))
 		body.Material = Enum.Material.Neon
+	end
+	if shiny then
+		local gold = Color3.fromRGB(255, 214, 80)
+		local halo = basePart({
+			Name = "Halo",
+			Shape = Enum.PartType.Cylinder,
+			Size = Vector3.new(0.25, 2.6, 2.6),
+			Color = gold,
+			Material = Enum.Material.Neon,
+			CFrame = cframe * CFrame.new(0, topY + 1.6, 0) * CFrame.Angles(0, 0, math.rad(90)),
+		})
+		add(halo)
+		local sparkles = Instance.new("Sparkles")
+		sparkles.SparkleColor = gold
+		sparkles.Parent = body
+		model.Name = "Shiny" .. model.Name
 	end
 	return model
 end

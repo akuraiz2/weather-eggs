@@ -17,6 +17,9 @@ local Stealing = require(script.Parent.Stealing)
 local WeatherEvents = require(script.Parent.WeatherEvents)
 local Events = require(Shared.Events)
 local Comeback = require(Shared.Comeback)
+local Collection = require(Shared.Collection)
+local Income = require(Shared.Income)
+local hatchRng = Random.new()
 local RunService = game:GetService("RunService")
 
 local function now()
@@ -96,7 +99,7 @@ local loading = {} -- players whose save is still loading
 -- Come-back rewards on join: offline pet coins and the daily streak gift.
 local function grantComeback(player, d)
 	local t = now()
-	local rate = Hatch.totalRate(d.pets)
+	local rate = Income.rate(d)
 	local offlineCoins, offlineSeconds = Comeback.offline(rate, d.lastSeen, t)
 	d.coins += offlineCoins
 
@@ -235,7 +238,7 @@ local function setUpNest(island)
 		for _, name in ipairs(toNest) do
 			table.insert(d.nest, { egg = name, ends = t + Hatch.seconds(name, d.clouds) })
 		end
-		local gained = Eggs.bagValue(toSell)
+		local gained = math.floor(Eggs.bagValue(toSell) * Income.multiplier(d))
 		d.coins += gained
 		d.bag = {}
 		IslandVisuals.nest(island, d.nest, t)
@@ -260,7 +263,7 @@ local function tick()
 	local t = now()
 	local extra = Events.hatchExtra(WeatherEvents.current()) -- heatwave: nests run faster
 	for player, d in pairs(PlayerData.all()) do
-		d.coins += Hatch.totalRate(d.pets)
+		Income.add(d, Income.rate(d))
 		if extra > 0 then
 			for _, slot in ipairs(d.nest) do
 				slot.ends -= extra
@@ -272,14 +275,34 @@ local function tick()
 			if t >= slot.ends then
 				table.remove(d.nest, i)
 				hatched = true
-				if #d.pets < Config.MaxPets then
-					table.insert(d.pets, slot.egg)
-					PlayerData.toast(player, "Your " .. slot.egg .. " egg hatched!")
-				else
-					local egg = Eggs.byName(slot.egg)
+				local shiny = Collection.rollShiny(hatchRng:NextNumber(), RunService:IsStudio())
+				local id = Collection.id(slot.egg, shiny)
+				local found = Collection.discover(d.index, id)
+				if found > 0 then
+					d.coins += found
+					PlayerData.toast(player, "New in your index: " .. id .. "! +" .. found .. " coins, +"
+						.. math.floor(Config.Collection.EntryBonus * 100) .. "% coins forever")
+				end
+				local kept, replaced = Hatch.placePet(d.pets, id, Config.MaxPets)
+				local sellFor = function(petId)
+					local name, wasShiny = Collection.parse(petId)
+					local egg = Eggs.byName(name)
 					local coins = (egg and egg.value or 0) * Config.Hatch.FullSellMultiplier
+						* (wasShiny and Config.Collection.ShinyRate or 1)
+					coins = math.floor(coins * Income.multiplier(d))
 					d.coins += coins
-					PlayerData.toast(player, "Island full of pets: sold a " .. slot.egg .. " egg for " .. coins)
+					return coins
+				end
+				if kept and replaced then
+					local coins = sellFor(replaced)
+					PlayerData.toast(player, id .. " pet hatched! It replaced a " .. replaced .. " pet (+" .. coins .. " coins)")
+				elseif kept then
+					if found == 0 then
+						PlayerData.toast(player, (shiny and "SHINY! " or "") .. "Your " .. id .. " pet hatched!")
+					end
+				else
+					local coins = sellFor(id)
+					PlayerData.toast(player, "Island full of better pets: sold a " .. id .. " for " .. coins)
 				end
 			end
 		end
@@ -308,11 +331,13 @@ PlayerData.BuyEvent.OnServerEvent:Connect(function(player, id)
 		return
 	end
 	Hatch.apply(d, id, result)
-	if d.island then
-		IslandVisuals.clouds(d.island, d.clouds)
-	end
+	redraw(d)
 	PlayerData.push(player)
-	PlayerData.toast(player, "Bought!")
+	if id == "rebirth" then
+		PlayerData.toast(player, "Reborn! You now earn x" .. Income.multiplier(d) .. " coins")
+	else
+		PlayerData.toast(player, "Bought!")
+	end
 end)
 
 for _, island in ipairs(islands:GetChildren()) do
