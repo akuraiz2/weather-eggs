@@ -7,6 +7,7 @@ local RunService = game:GetService("RunService")
 
 local Shared = ReplicatedStorage:WaitForChild("Shared")
 local Models = require(Shared.Models)
+local PlayerSettings = require(script.Parent:WaitForChild("PlayerSettings"))
 
 local SCALE = 0.55
 local FOOT = 1.8 * SCALE -- body centre to the bottom of the feet
@@ -33,7 +34,10 @@ local function build(player)
 	local entry = followers[player] or { text = "", pets = {} }
 	followers[player] = entry
 	local text = player:GetAttribute("Equipped") or ""
-	if text == entry.text and #entry.pets > 0 then
+	if player ~= Players.LocalPlayer and not PlayerSettings.get("otherPets") then
+		text = "" -- Settings: Show Other Pets is off
+	end
+	if text == entry.text and (#entry.pets > 0 or text == "") then
 		return
 	end
 	clear(entry)
@@ -67,6 +71,13 @@ for _, p in ipairs(Players:GetPlayers()) do
 	watch(p)
 end
 Players.PlayerAdded:Connect(watch)
+PlayerSettings.changed:Connect(function(key)
+	if key == "otherPets" then
+		for _, p in ipairs(Players:GetPlayers()) do
+			build(p)
+		end
+	end
+end)
 Players.PlayerRemoving:Connect(function(player)
 	local entry = followers[player]
 	if entry then

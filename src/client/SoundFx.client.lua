@@ -11,6 +11,7 @@ local Config = require(Shared.Config)
 local Rarity = require(Shared.Rarity)
 local Sfx = require(script.Parent:WaitForChild("Sfx"))
 local Ui = require(script.Parent:WaitForChild("Ui"))
+local PlayerSettings = require(script.Parent:WaitForChild("PlayerSettings"))
 
 local player = Players.LocalPlayer
 local remotes = ReplicatedStorage:WaitForChild("Remotes")
@@ -214,19 +215,34 @@ layout.FillDirection = Enum.FillDirection.Horizontal
 layout.Padding = UDim.new(0, 8)
 layout.Parent = row
 
-local function toggle(label, get, set)
+-- Music and sounds follow the saved settings (these pills move into the
+-- Settings panel in the HUD redesign).
+local apply = { music = Sfx.setMusic, sfx = Sfx.setEffects }
+local refreshers = {}
+local function toggle(label, key)
 	local b = Ui.button(row, label, Ui.CREAM, UDim2.fromOffset(76, 36))
 	b.TextSize = 15
 	local function refresh()
-		local on = get()
+		local on = PlayerSettings.get(key)
 		b.BackgroundColor3 = on and Ui.MINT or Color3.fromRGB(200, 190, 210)
 		b.TextTransparency = on and 0 or 0.45
 	end
+	refreshers[key] = refresh
 	b.Activated:Connect(function()
-		set(not get())
-		refresh()
+		PlayerSettings.set(key, not PlayerSettings.get(key))
 	end)
 	refresh()
 end
-toggle("MUSIC", Sfx.musicIsOn, Sfx.setMusic)
-toggle("SFX", Sfx.effectsAreOn, Sfx.setEffects)
+toggle("MUSIC", "music")
+toggle("SFX", "sfx")
+for key, set in pairs(apply) do
+	set(PlayerSettings.get(key))
+end
+PlayerSettings.changed:Connect(function(key, value)
+	if apply[key] then
+		apply[key](value)
+	end
+	if refreshers[key] then
+		refreshers[key]()
+	end
+end)

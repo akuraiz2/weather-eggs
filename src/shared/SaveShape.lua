@@ -4,6 +4,7 @@ local Config = require(script.Parent.Config)
 local Eggs = require(script.Parent.Eggs)
 local Collection = require(script.Parent.Collection)
 local Pets = require(script.Parent.Pets)
+local Settings = require(script.Parent.Settings)
 
 local SaveShape = {}
 
@@ -190,6 +191,7 @@ function SaveShape.toPlayer(saved)
 		tokens = clampInt(saved.tokens, 0, 1e9),
 		unlocked = { isles = unlocked.isles == true, edge = unlocked.edge == true },
 		tutorial = clampInt(saved.tutorial, 0, SaveShape.TUTORIAL_DONE),
+		settings = Settings.clean(saved.settings),
 		equipped = equipped,
 		passes = passes,
 		boosts = boosts,
@@ -229,6 +231,7 @@ function SaveShape.write(d, target)
 	target.tokens = d.tokens or 0
 	target.unlocked = { isles = (d.unlocked and d.unlocked.isles) == true, edge = (d.unlocked and d.unlocked.edge) == true }
 	target.tutorial = d.tutorial or 0
+	target.settings = Settings.clean(d.settings)
 	target.coins = d.coins
 	target.bagLevel = d.bagLevel
 	target.speedLevel = d.speedLevel or 0

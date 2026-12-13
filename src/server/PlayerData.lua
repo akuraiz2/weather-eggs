@@ -27,6 +27,7 @@ PlayerData.BuyEvent = remote("Buy") -- client asks to buy; server decides
 PlayerData.RewardEvent = remote("Reward") -- server shows the come-back card
 PlayerData.PetsEvent = remote("Pets") -- client asks to equip / unequip / sell pets
 local fxEvent = remote("Fx") -- server asks clients to play an effect
+PlayerData.SettingsEvent = remote("Settings") -- client saves one Settings panel choice
 remotes.Parent = ReplicatedStorage
 
 function PlayerData.create(player, fields)
@@ -76,6 +77,8 @@ function PlayerData.push(player)
 		daily = Rewards.calendar(d, t),
 		spin = { freeIn = math.ceil(Rewards.freeIn(d, t)), extra = d.spins or 0 },
 		coins = d.coins,
+		tokens = d.tokens or 0,
+		settings = d.settings, -- the client reads this once, when you join
 		bag = copy(d.bag),
 		bagSize = d.bagSize,
 		island = d.island and d.island:GetAttribute("Index") or 0,

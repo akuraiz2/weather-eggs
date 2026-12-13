@@ -390,6 +390,21 @@ Config.Sound = {
 	},
 }
 
+-- Player settings (the Settings panel). Saved per player; the server only
+-- accepts these keys and values. effects "Auto" = pick from the device.
+Config.Settings = {
+	music = { kind = "bool", default = true },
+	sfx = { kind = "bool", default = true },
+	uiScale = { kind = "number", min = 0.8, max = 1.2, step = 0.05, default = 1 },
+	effects = { kind = "choice", options = { "Auto", "Low", "Medium", "High" }, default = "Auto" },
+	cameraShake = { kind = "bool", default = true },
+	otherPets = { kind = "bool", default = true }, -- show other players' pets
+	reducedMotion = { kind = "bool", default = false }, -- no flashes, slams or panel springs
+	popups = { kind = "bool", default = true }, -- floating "+25" numbers
+}
+-- How many particles each Effects level spawns (Auto keeps the old device guess).
+Config.EffectsQuality = { Low = 0.35, Medium = 0.7, High = 1 }
+
 -- Cinematic touches: a short fly-over when you join, and area titles.
 Config.Cinematic = {
 	IntroSeconds = 7, -- the join fly-over (any key or click skips it)

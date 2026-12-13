@@ -25,6 +25,7 @@ local PetCatalog = require(Shared.PetCatalog)
 local Income = require(Shared.Income)
 local Pets = require(Shared.Pets)
 local Store = require(Shared.Store)
+local Settings = require(Shared.Settings)
 local hatchRng = Random.new()
 local RunService = game:GetService("RunService")
 
@@ -404,6 +405,18 @@ PlayerData.PetsEvent.OnServerEvent:Connect(function(player, action, id)
 	end
 	redraw(d)
 	PlayerData.push(player)
+end)
+
+-- Settings panel: the client saves one choice at a time; only valid
+-- keys and values are kept (Shared.Settings).
+PlayerData.SettingsEvent.OnServerEvent:Connect(function(player, key, value)
+	if not Guard.allow(player, "Settings") or not Guard.isString(key, 24) then
+		return
+	end
+	local d = PlayerData.get(player)
+	if d and d.settings then
+		Settings.set(d.settings, key, value)
+	end
 end)
 
 -- Shop: the client only asks; prices and rules are checked here.

@@ -12,6 +12,8 @@ local Shared = ReplicatedStorage:WaitForChild("Shared")
 local Eggs = require(Shared.Eggs)
 local Models = require(Shared.Models)
 local Icons = require(Shared.Icons)
+local Config = require(Shared.Config)
+local PlayerSettings = require(script.Parent:WaitForChild("PlayerSettings"))
 
 local Fx = {}
 local player = Players.LocalPlayer
@@ -24,8 +26,13 @@ local folder = Instance.new("Folder")
 folder.Name = "ClientFx"
 folder.Parent = workspace
 
--- 0.3 .. 1: how many particles to spawn.
+-- 0.3 .. 1: how many particles to spawn. The Effects setting wins; "Auto"
+-- guesses from the Roblox graphics level and the device.
 function Fx.quality()
+	local level = Config.EffectsQuality[PlayerSettings.get("effects")]
+	if level then
+		return level
+	end
 	local q = 0.8
 	pcall(function()
 		local level = UserSettings():GetService("UserGameSettings").SavedQualityLevel.Value
@@ -112,6 +119,9 @@ end
 
 -- Text that floats up from a world point and fades.
 function Fx.float(pos, message, color, big)
+	if not PlayerSettings.get("popups") then
+		return
+	end
 	local p = anchor(pos, 1.6)
 	local gui = Instance.new("BillboardGui")
 	gui.Size = UDim2.new(0, big and 220 or 160, 0, big and 56 or 40)
@@ -252,6 +262,9 @@ end
 
 -- A short camera shake (strength in studs).
 function Fx.shake(strength, time)
+	if not PlayerSettings.get("cameraShake") then
+		return
+	end
 	local character = player.Character
 	local humanoid = character and character:FindFirstChildOfClass("Humanoid")
 	if not humanoid then
@@ -330,6 +343,9 @@ end
 
 -- A full-screen colour flash.
 function Fx.screenFlash(color, strength)
+	if PlayerSettings.get("reducedMotion") then
+		return
+	end
 	local gui = player:FindFirstChild("PlayerGui") and player.PlayerGui:FindFirstChild("WeatherEggsHUD")
 	if not gui then
 		return
