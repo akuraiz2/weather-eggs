@@ -141,6 +141,11 @@ end
 local playerGui = player:WaitForChild("PlayerGui")
 -- Panels (shop, store, pets...) make a soft "open" sound when they appear.
 local function hookPanel(obj)
+	if obj:IsA("Frame") and obj:GetAttribute("Dialog") and not hooked[obj] then
+		hooked[obj] = true
+		Sfx.play("open") -- dialogs appear already visible
+		return
+	end
 	if obj:IsA("Frame") and (obj:GetAttribute("BigPanel") or obj.Name == "Shop") and not hooked[obj] then
 		hooked[obj] = true
 		obj:GetPropertyChangedSignal("Visible"):Connect(function()

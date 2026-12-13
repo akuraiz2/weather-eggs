@@ -3,6 +3,7 @@ local Players = game:GetService("Players")
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
 
 local Fx = require(script.Parent:WaitForChild("Fx"))
+local PetCatalog = require(ReplicatedStorage:WaitForChild("Shared").PetCatalog)
 local remotes = ReplicatedStorage:WaitForChild("Remotes")
 local fxEvent = remotes:WaitForChild("Fx")
 local player = Players.LocalPlayer
@@ -103,13 +104,13 @@ function handlers.hatch(info)
 	end
 
 	if mine then
-		Fx.float(info.pos + Vector3.new(0, 3.5, 0), info.id .. " +" .. tostring(info.rate) .. "/s", main, true)
+		Fx.float(info.pos + Vector3.new(0, 3.5, 0), PetCatalog.name(info.id) .. " +" .. tostring(info.rate) .. "/s", main, true)
 		if info.shiny then
 			Fx.screenFlash(GOLD, 0.45)
 			Fx.shake(0.35, 0.4)
-			Fx.banner("SHINY!", GOLD, info.id .. " pet  x3 coins")
+			Fx.banner("SHINY!", GOLD, PetCatalog.name(info.id) .. "  x3 coins")
 		elseif info.newEntry then
-			Fx.banner("NEW PET!", main, info.id .. " added to your index")
+			Fx.banner("NEW PET!", main, PetCatalog.name(info.id) .. " added to your index")
 		elseif rarity then
 			Fx.shake(0.2, 0.25)
 		end

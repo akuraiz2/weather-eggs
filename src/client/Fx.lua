@@ -14,6 +14,7 @@ local Models = require(Shared.Models)
 local Icons = require(Shared.Icons)
 local Config = require(Shared.Config)
 local PlayerSettings = require(script.Parent:WaitForChild("PlayerSettings"))
+local Screen = require(script.Parent:WaitForChild("Screen"))
 
 local Fx = {}
 local player = Players.LocalPlayer
@@ -303,8 +304,10 @@ function Fx.banner(title, color, sub)
 	frame.BackgroundTransparency = 1
 	frame.ZIndex = 40
 	frame.Parent = gui
+	-- Notifications are smaller on phones (Screen.noticeScale).
+	local size = Screen.noticeScale
 	local scale = Instance.new("UIScale")
-	scale.Scale = 2.4
+	scale.Scale = PlayerSettings.get("reducedMotion") and size or size * 2.4
 	scale.Parent = frame
 	local function line(textValue, y, h, size, c)
 		local t = Instance.new("TextLabel")
@@ -327,7 +330,7 @@ function Fx.banner(title, color, sub)
 	end
 	local a = line(title, 0, 80, 72, color)
 	local b = sub and line(sub, 80, 36, 28, Color3.new(1, 1, 1))
-	TweenService:Create(scale, TweenInfo.new(0.35, Enum.EasingStyle.Back, Enum.EasingDirection.Out), { Scale = 1 }):Play()
+	TweenService:Create(scale, TweenInfo.new(0.35, Enum.EasingStyle.Back, Enum.EasingDirection.Out), { Scale = size }):Play()
 	task.delay(1.6, function()
 		for _, t in ipairs({ a, b }) do
 			if t then
@@ -335,7 +338,7 @@ function Fx.banner(title, color, sub)
 				TweenService:Create(t.UIStroke, TweenInfo.new(0.4), { Transparency = 1 }):Play()
 			end
 		end
-		TweenService:Create(scale, TweenInfo.new(0.4), { Scale = 0.8 }):Play()
+		TweenService:Create(scale, TweenInfo.new(0.4), { Scale = size * 0.8 }):Play()
 		task.wait(0.45)
 		frame:Destroy()
 	end)

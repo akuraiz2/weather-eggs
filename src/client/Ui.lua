@@ -5,10 +5,68 @@ local Players = game:GetService("Players")
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
 local TweenService = game:GetService("TweenService")
 local UserInputService = game:GetService("UserInputService")
+local GuiService = game:GetService("GuiService")
 
 local Icons = require(ReplicatedStorage:WaitForChild("Shared").Icons)
+local PlayerSettings = require(script.Parent:WaitForChild("PlayerSettings"))
+local Screen = require(script.Parent:WaitForChild("Screen"))
 
 local Ui = {}
+Ui.Screen = Screen
+
+-- The new UI palette (reference sheet 15). The HUD redesign moves every
+-- panel onto these; the older names below stay until then.
+Ui.Theme = {
+	Navy = Color3.fromHex("2B3560"), -- outlines, title tabs
+	Cream = Color3.fromHex("FFF4E0"), -- panels
+	Gold = Color3.fromHex("FFD34E"),
+	Mint = Color3.fromHex("45D5B5"),
+	Sky = Color3.fromHex("75C8F3"),
+	Pink = Color3.fromHex("F17BC2"),
+	Lavender = Color3.fromHex("9A80E8"),
+	White = Color3.new(1, 1, 1),
+	Coral = Color3.fromRGB(255, 107, 107), -- close buttons, errors
+	Off = Color3.fromRGB(200, 190, 210), -- toggles that are off
+}
+
+-- Layer order (ZIndex): HUD < panels < dialogs < notifications.
+Ui.Z = { Hud = 1, Panel = 30, Dialog = 50, Notice = 60 }
+
+-- One open panel at a time; the newest open panel or dialog closes with Esc
+-- or the gamepad B button.
+local openStack = {}
+local function pushOpen(entry)
+	table.insert(openStack, entry)
+end
+local function dropOpen(entry)
+	for i = #openStack, 1, -1 do
+		if openStack[i] == entry then
+			table.remove(openStack, i)
+		end
+	end
+end
+UserInputService.InputBegan:Connect(function(input, processed)
+	if input.KeyCode == Enum.KeyCode.Escape or input.KeyCode == Enum.KeyCode.ButtonB then
+		local top = openStack[#openStack]
+		if top and (not processed or input.KeyCode == Enum.KeyCode.ButtonB) then
+			top.close()
+		end
+	end
+end)
+
+-- On a gamepad, put the selection on `button` so the panel can be used
+-- without a mouse.
+local function selectFor(button)
+	if button and UserInputService.GamepadEnabled and not Screen.showKeys then
+		pcall(function()
+			GuiService.SelectedObject = button
+		end)
+	end
+end
+
+local function motion()
+	return not PlayerSettings.get("reducedMotion")
+end
 Ui.INK = Color3.fromRGB(20, 15, 43)
 Ui.CREAM = Color3.fromRGB(255, 244, 220)
 Ui.YOLK = Color3.fromRGB(255, 201, 60)
@@ -153,8 +211,12 @@ function Ui.panel(name, w, h, titleText, color)
 		end
 		open = want
 		local view = workspace.CurrentCamera.ViewportSize
-		local fit = math.min(1, (view.X - 32) / w, (view.Y - 40) / h)
+		-- Fit the screen; on phones panels may use almost all of it.
+		local margin = Screen.isPhone and 12 or 32
+		local fit = math.min(Screen.isPhone and 1 or Screen.scale, (view.X - margin) / w, (view.Y - margin - 8) / h)
 		if open then
+			pushOpen(p.entry)
+			selectFor(close)
 			-- Close the other big panels so they never stack.
 			for _, other in ipairs(gui:GetChildren()) do
 				if other ~= frame and other:IsA("Frame") and other:GetAttribute("BigPanel") and other.Visible then
@@ -162,12 +224,24 @@ function Ui.panel(name, w, h, titleText, color)
 				end
 			end
 			frame.Visible = true
-			scale.Scale = fit * 0.75
-			TweenService:Create(scale, TweenInfo.new(0.28, Enum.EasingStyle.Back, Enum.EasingDirection.Out), { Scale = fit }):Play()
+			if motion() then
+				scale.Scale = fit * 0.75
+				TweenService:Create(scale, TweenInfo.new(0.28, Enum.EasingStyle.Back, Enum.EasingDirection.Out), { Scale = fit }):Play()
+			else
+				scale.Scale = fit
+			end
 			if p.onOpen then
 				p.onOpen()
 			end
 		else
+			dropOpen(p.entry)
+			if GuiService.SelectedObject and GuiService.SelectedObject:IsDescendantOf(frame) then
+				GuiService.SelectedObject = nil
+			end
+			if not motion() then
+				frame.Visible = false
+				return
+			end
 			local t = TweenService:Create(scale, TweenInfo.new(0.14, Enum.EasingStyle.Quad, Enum.EasingDirection.In), { Scale = fit * 0.7 })
 			t:Play()
 			t.Completed:Once(function()
@@ -177,6 +251,9 @@ function Ui.panel(name, w, h, titleText, color)
 			end)
 		end
 	end
+	p.entry = { close = function()
+		p.toggle(false)
+	end }
 	frame:SetAttribute("BigPanel", true)
 	frame:GetAttributeChangedSignal("CloseMe"):Connect(function()
 		p.toggle(false)
@@ -213,19 +290,127 @@ function Ui.sideTile(name, iconName, label, key, color, order, onClick)
 	stroke.Thickness = 2.5
 	stroke.Color = Ui.INK
 	stroke.Parent = t
-	if key and UserInputService.KeyboardEnabled then
+	if key then
+		-- Key hint only when playing with keyboard and mouse.
 		local k = Ui.label(button, key, 16)
+		k.Name = "KeyHint"
 		k.Size = UDim2.fromOffset(26, 26)
 		k.Position = UDim2.fromOffset(-8, -8)
 		k.BackgroundTransparency = 0
 		k.BackgroundColor3 = Ui.CREAM
 		k.ZIndex = button.ZIndex + 3
 		Ui.round(k)
+		k.Visible = Screen.showKeys
+		Screen.changed:Connect(function()
+			k.Visible = Screen.showKeys
+		end)
 	end
 	button.LayoutOrder = order
 	button.Parent = side
 	button.Activated:Connect(onClick)
 	return button
+end
+
+-- A small red "!" dot on a button: only for something claimable or new.
+-- Smaller on phones. Returns a function show(true/false).
+function Ui.dot(button)
+	local dot = Instance.new("TextLabel")
+	dot.Name = "Dot"
+	dot.AnchorPoint = Vector2.new(0.5, 0.5)
+	dot.Position = UDim2.new(1, -6, 0, 6)
+	dot.BackgroundColor3 = Ui.Theme.Coral
+	dot.Font = Enum.Font.FredokaOne
+	dot.Text = "!"
+	dot.TextColor3 = Color3.new(1, 1, 1)
+	dot.ZIndex = button.ZIndex + 4
+	dot.Visible = false
+	Ui.round(dot, UDim.new(0.5, 0), 2.5)
+	dot.Parent = button
+	local function size()
+		local px = Screen.isPhone and 18 or 26
+		dot.Size = UDim2.fromOffset(px, px)
+		dot.TextSize = Screen.isPhone and 13 or 18
+	end
+	size()
+	Screen.changed:Connect(size)
+	return function(show)
+		dot.Visible = show == true
+	end
+end
+
+-- A small yes/no dialog above everything else (merge, rebirth, sell...).
+-- opts = { title, text, yes = "Merge", no = "Cancel", color, onYes, onNo }
+function Ui.confirm(opts)
+	local gui = Ui.hud()
+	local shade = Instance.new("TextButton") -- dims the screen; tapping it cancels
+	shade.Name = "DialogShade"
+	shade.Text = ""
+	shade.AutoButtonColor = false
+	shade.Size = UDim2.fromScale(1, 1)
+	shade.BackgroundColor3 = Color3.new(0, 0, 0)
+	shade.BackgroundTransparency = 0.55
+	shade.ZIndex = Ui.Z.Dialog
+	shade.Parent = gui
+
+	local box = Instance.new("Frame")
+	box.Name = "Dialog"
+	box.AnchorPoint = Vector2.new(0.5, 0.5)
+	box.Position = UDim2.fromScale(0.5, 0.5)
+	box.Size = UDim2.fromOffset(420, 220)
+	box.BackgroundColor3 = Ui.Theme.Cream
+	box.ZIndex = Ui.Z.Dialog + 1
+	Ui.round(box, UDim.new(0, 22))
+	box:SetAttribute("Dialog", true) -- SoundFx plays the open sound
+	box.Parent = shade
+	local scale = Screen.bind(box, "hud", Screen.isPhone and 1.25 or 1)
+
+	local title = Ui.label(box, opts.title or "Are you sure?", 26)
+	title.Position = UDim2.fromOffset(20, 14)
+	title.Size = UDim2.new(1, -40, 0, 32)
+	title.ZIndex = box.ZIndex + 1
+	local body = Ui.label(box, opts.text or "", 17, Ui.SUB, Enum.Font.GothamMedium)
+	body.Position = UDim2.fromOffset(20, 54)
+	body.Size = UDim2.new(1, -40, 0, 90)
+	body.TextWrapped = true
+	body.TextYAlignment = Enum.TextYAlignment.Top
+	body.ZIndex = box.ZIndex + 1
+
+	local entry
+	local function finish(yes)
+		dropOpen(entry)
+		shade:Destroy()
+		local fn = yes and opts.onYes or opts.onNo
+		if fn then
+			fn()
+		end
+	end
+	entry = { close = function()
+		finish(false)
+	end }
+	pushOpen(entry)
+
+	local no = Ui.button(box, opts.no or "Cancel", Ui.Theme.Cream, UDim2.fromOffset(170, 48))
+	no.Position = UDim2.new(0.5, -180, 1, -64)
+	no.ZIndex = box.ZIndex + 1
+	local yes = Ui.button(box, opts.yes or "Yes", opts.color or Ui.Theme.Mint, UDim2.fromOffset(170, 48))
+	yes.Position = UDim2.new(0.5, 10, 1, -64)
+	yes.ZIndex = box.ZIndex + 1
+	no.Activated:Connect(function()
+		finish(false)
+	end)
+	yes.Activated:Connect(function()
+		finish(true)
+	end)
+	shade.Activated:Connect(function()
+		finish(false)
+	end)
+	if motion() then
+		local s = scale.Scale
+		scale.Scale = s * 0.8
+		TweenService:Create(scale, TweenInfo.new(0.22, Enum.EasingStyle.Back, Enum.EasingDirection.Out), { Scale = s }):Play()
+	end
+	selectFor(yes)
+	return entry
 end
 
 -- Short number: 1234 -> "1,234", 1234567 -> "1.23M".

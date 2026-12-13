@@ -8,6 +8,7 @@ local Shared = ReplicatedStorage:WaitForChild("Shared")
 local Eggs = require(Shared.Eggs)
 local Config = require(Shared.Config)
 local Icons = require(Shared.Icons)
+local Screen = require(script.Parent:WaitForChild("Screen")) -- layout mode and scales
 local remotes = ReplicatedStorage:WaitForChild("Remotes")
 local stateEvent = remotes:WaitForChild("State")
 local toastEvent = remotes:WaitForChild("Toast")
@@ -896,8 +897,9 @@ rewardEvent.OnClientEvent:Connect(function(r)
 		cardNext.Text = "Come back tomorrow for " .. r.tomorrow .. ". Miss a day and the streak resets."
 	end
 	card.Visible = true
-	cardScale.Scale = 0.6
-	TweenService:Create(cardScale, TweenInfo.new(0.3, Enum.EasingStyle.Back), { Scale = 1 }):Play()
+	local n = Screen.noticeScale -- smaller on phones
+	cardScale.Scale = 0.6 * n
+	TweenService:Create(cardScale, TweenInfo.new(0.3, Enum.EasingStyle.Back), { Scale = n }):Play()
 end)
 
 -- Index: every pet you've ever hatched. Each one boosts coins forever.
@@ -1244,7 +1246,6 @@ guidePill.AnchorPoint = Vector2.new(0.5, 1)
 guidePill.Position = UDim2.new(0.5, 0, 1, -124)
 
 -- Square side buttons: big icon, short label, key hint on PC.
-local hasKeys = UserInputService.KeyboardEnabled
 local function sideTile(button, iconName, label, key, color, order)
 	button.Text = ""
 	button.Size = UDim2.new(0, 84, 0, 84)
@@ -1275,8 +1276,13 @@ local function sideTile(button, iconName, label, key, color, order)
 	stroke.Color = INK
 	stroke.Parent = t
 	t.Parent = button
-	if hasKeys and key then
+	if key then -- key hint only with keyboard and mouse
 		local k = Instance.new("TextLabel")
+		k.Name = "KeyHint"
+		k.Visible = Screen.showKeys
+		Screen.changed:Connect(function()
+			k.Visible = Screen.showKeys
+		end)
 		k.Size = UDim2.new(0, 26, 0, 26)
 		k.Position = UDim2.new(0, -8, 0, -8)
 		k.BackgroundColor3 = CREAM
@@ -1309,25 +1315,20 @@ rebirthButton.Activated:Connect(function()
 	end
 end)
 
--- One scale for the whole HUD, from the screen size (1280x760 = 1).
-local scaled = { topLeft, topRight, side, bagFrame, toast, alertPill, guidePill }
-local scales = {}
-for _, obj in ipairs(scaled) do
-	local s = Instance.new("UIScale")
-	s.Name = "Responsive"
-	s.Parent = obj
-	table.insert(scales, s)
+-- Scales come from the Screen module (layout mode x the UI Scale setting).
+-- Notifications (toast, alert) use the smaller notice scale on phones.
+for _, obj in ipairs({ topLeft, topRight, side, bagFrame, guidePill }) do
+	Screen.bind(obj, "hud")
+end
+for _, obj in ipairs({ toast, alertPill }) do
+	Screen.bind(obj, "notice")
 end
 -- Phones (short screens): the side grid moves up under the money pills so
 -- the bottom-left stays free for the thumbstick, and tiles get smaller.
 -- Tablets and PCs: the grid sits in the middle of the left edge.
+-- (The full four-layout HUD comes with the redesign.)
 local function rescale()
-	local v = camera.ViewportSize
-	local s = math.clamp(math.min(v.X / 1280, v.Y / 760), 0.55, 1.15)
-	for _, sc in ipairs(scales) do
-		sc.Scale = s
-	end
-	local compact = v.Y < 560
+	local compact = Screen.isPhone
 	sideGrid.CellSize = compact and UDim2.new(0, 76, 0, 76) or UDim2.new(0, 84, 0, 84)
 	sideGrid.CellPadding = compact and UDim2.new(0, 8, 0, 8) or UDim2.new(0, 12, 0, 12)
 	if compact then
@@ -1339,5 +1340,5 @@ local function rescale()
 	end
 end
 rescale()
-camera:GetPropertyChangedSignal("ViewportSize"):Connect(rescale)
+Screen.changed:Connect(rescale)
 topLeft:GetPropertyChangedSignal("AbsoluteSize"):Connect(rescale)

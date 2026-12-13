@@ -8,6 +8,7 @@ local ReplicatedStorage = game:GetService("ReplicatedStorage")
 local RunService = game:GetService("RunService")
 local TweenService = game:GetService("TweenService")
 local UserInputService = game:GetService("UserInputService")
+local Screen = require(script.Parent:WaitForChild("Screen"))
 
 local Shared = ReplicatedStorage:WaitForChild("Shared")
 local Config = require(Shared.Config)
@@ -117,8 +118,9 @@ local function showArea(name, sub)
 		l.Size = UDim2.fromOffset(0, 3)
 		TweenService:Create(l, TweenInfo.new(0.6, Enum.EasingStyle.Quint), { Size = UDim2.fromOffset((600 - width) / 2 - 16, 3) }):Play()
 	end
-	areaScale.Scale = 1.15
-	TweenService:Create(areaScale, TweenInfo.new(0.6, Enum.EasingStyle.Quint), { Scale = 1 }):Play()
+	local n = Screen.noticeScale -- smaller on phones
+	areaScale.Scale = 1.15 * n
+	TweenService:Create(areaScale, TweenInfo.new(0.6, Enum.EasingStyle.Quint), { Scale = n }):Play()
 	local alpha = Instance.new("NumberValue")
 	alpha.Value = 1
 	alpha.Changed:Connect(function(v)

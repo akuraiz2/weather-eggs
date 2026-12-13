@@ -402,6 +402,23 @@ Config.Settings = {
 	reducedMotion = { kind = "bool", default = false }, -- no flashes, slams or panel springs
 	popups = { kind = "bool", default = true }, -- floating "+25" numbers
 }
+-- Screen layouts (HUD). One HUD, four arrangements picked from the screen
+-- size in pixels: PhonePortrait (taller than wide), PhoneLandscape (short),
+-- Tablet (squarish), Desktop. design = the size where scale is 1.
+-- notice = extra size for toasts, banners and cards (smaller on phones).
+-- MinTouch = smallest scale that keeps an 84 px tile >= 44 px to tap.
+Config.Screen = {
+	PhoneHeight = 600, -- landscape screens shorter than this are phones
+	TabletRatio = 1.45, -- width / height below this is a tablet
+	Modes = {
+		Desktop = { design = { 1280, 760 }, min = 0.7, max = 1.15, notice = 1 },
+		Tablet = { design = { 1180, 820 }, min = 0.65, max = 1.05, notice = 0.9 },
+		PhoneLandscape = { design = { 1280, 700 }, min = 0.55, max = 0.8, notice = 0.72 },
+		PhonePortrait = { design = { 700, 1280 }, min = 0.55, max = 0.8, notice = 0.72 },
+	},
+	MinTouch = 0.53,
+}
+
 -- How many particles each Effects level spawns (Auto keeps the old device guess).
 Config.EffectsQuality = { Low = 0.35, Medium = 0.7, High = 1 }
 
