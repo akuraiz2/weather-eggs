@@ -20,7 +20,7 @@ Config.Map = {
 -- up, seen only by you (MyIsland.client).
 Config.MyIsland = {
 	Color = { 91, 227, 176 },
-	Height = 9, -- studs
+	Height = 22, -- studs
 	Strength = 0.8, -- 0 = invisible, 1 = solid at the bottom
 	Pulse = 2.5, -- seconds per gentle breath (off with Reduced motion)
 }
