@@ -75,6 +75,7 @@ function PlayerData.push(player)
 		multiplier = math.floor(Income.multiplier(d) * 100 + 0.5) / 100,
 		index = copy(d.index or {}),
 		rebirths = d.rebirths or 0,
+		upgrades = (d.bagLevel or 0) + (d.nestLevel or 0) + #(d.clouds or {}),
 		pets = #d.pets,
 		maxPets = Config.MaxPets,
 		hatching = #d.nest,

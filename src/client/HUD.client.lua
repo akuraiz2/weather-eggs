@@ -295,6 +295,7 @@ UserInputService.InputBegan:Connect(function(input, processed)
 end)
 
 local onIndex -- set by the index panel below
+local onGuide -- set by the new-player guide below
 stateEvent.OnClientEvent:Connect(function(state)
 	coins = state.coins
 	coinsText.Text = "Coins: " .. tostring(state.coins)
@@ -309,6 +310,9 @@ stateEvent.OnClientEvent:Connect(function(state)
 	rateText.Text = "+" .. tostring(state.rate or 0) .. "/sec" .. (mult > 1 and ("  x" .. mult) or "")
 	if onIndex then
 		onIndex(state)
+	end
+	if onGuide then
+		onGuide(state)
 	end
 	alertPill.Visible = (state.alert or "") ~= ""
 	alertText.Text = state.alert or ""
@@ -566,5 +570,66 @@ onIndex = function(state)
 	lastIndex = state.index or {}
 	if indexPanel.Visible and #lastIndex ~= before then
 		drawIndex()
+	end
+end
+
+-- New-player guide: one step at a time, with a glowing line pointing the way.
+-- Players who already have pets and an upgrade never see it.
+local guidePill = pill("Guide", UDim2.new(0.5, -230, 1, -160), UDim2.new(0, 460, 0, 48), MINT)
+guidePill.Visible = false
+local guideText = text(guidePill, "", 20)
+guideText.TextXAlignment = Enum.TextXAlignment.Center
+guideText.TextScaled = true
+local guideSize = Instance.new("UITextSizeConstraint")
+guideSize.MaxTextSize = 20
+guideSize.Parent = guideText
+
+local beam = Instance.new("Beam")
+beam.Color = ColorSequence.new(Color3.fromRGB(91, 227, 176))
+beam.Width0 = 0.6
+beam.Width1 = 0.6
+beam.FaceCamera = true
+beam.LightEmission = 1
+beam.Segments = 1
+beam.TextureSpeed = 1
+beam.Parent = workspace.Terrain
+local targetAttach = Instance.new("Attachment")
+targetAttach.Parent = workspace.Terrain
+beam.Attachment1 = targetAttach
+
+local map = workspace:WaitForChild("Map")
+local function guideStep(state)
+	if (state.rebirths or 0) > 0 or ((state.pets or 0) > 0 and (state.upgrades or 0) > 0) then
+		return nil
+	end
+	if (state.pets or 0) > 0 then
+		return "Open the SHOP (Q) and buy an upgrade", nil
+	end
+	if (state.hatching or 0) > 0 then
+		return "Your eggs are hatching! Catch more while you wait", nil
+	end
+	if #(state.bag or {}) > 0 then
+		local island = map:FindFirstChild("Islands") and map.Islands:FindFirstChild("Island" .. tostring(state.island))
+		local nest = island and island:FindFirstChild("Nest")
+		return "Take your eggs home: press E at your nest", nest and nest.Position
+	end
+	local field = map:FindFirstChild("FieldSpawn")
+	return "Go to the Storm Field and catch falling eggs (E)", field and field.Position
+end
+
+onGuide = function(state)
+	local message, target = guideStep(state)
+	guidePill.Visible = message ~= nil
+	guideText.Text = message or ""
+	local root = player.Character and player.Character:FindFirstChild("HumanoidRootPart")
+	if target and root then
+		local a0 = root:FindFirstChild("GuideAttach") or Instance.new("Attachment")
+		a0.Name = "GuideAttach"
+		a0.Parent = root
+		beam.Attachment0 = a0
+		targetAttach.WorldPosition = target + Vector3.new(0, 3, 0)
+		beam.Enabled = true
+	else
+		beam.Enabled = false
 	end
 end
