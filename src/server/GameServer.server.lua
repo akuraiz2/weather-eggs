@@ -312,6 +312,9 @@ local function tick()
 		for i = #d.nest, 1, -1 do
 			local slot = d.nest[i]
 			if t >= slot.ends then
+				local eggsFolder = d.island and d.island:FindFirstChild("NestEggs")
+				local eggPart = eggsFolder and eggsFolder:FindFirstChild("Egg" .. i)
+				local hatchPos = eggPart and eggPart.Position
 				table.remove(d.nest, i)
 				hatched = true
 				local shiny = Collection.rollShiny(hatchRng:NextNumber(), RunService:IsStudio())
@@ -322,7 +325,20 @@ local function tick()
 					PlayerData.toast(player, "New in your index: " .. id .. "! +" .. found .. " coins, +"
 						.. math.floor(Config.Collection.EntryBonus * 100) .. "% coins forever")
 				end
-				local kept, replaced = Hatch.placePet(d.pets, id, Config.MaxPets)
+				local kept, replaced, petIndex = Hatch.placePet(d.pets, id, Config.MaxPets)
+				if hatchPos then
+					PlayerData.fxAll("hatch", {
+						pos = hatchPos,
+						egg = slot.egg,
+						id = id,
+						shiny = shiny,
+						owner = player.UserId,
+						island = d.island.Name,
+						petIndex = kept and petIndex or nil,
+						newEntry = found > 0,
+						rate = Hatch.petRate(id),
+					})
+				end
 				local sellFor = function(petId)
 					return sellPetCoins(d, petId)
 				end

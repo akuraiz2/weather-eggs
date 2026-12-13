@@ -278,4 +278,158 @@ function Fx.near(pos, range)
 	return camera and (camera.CFrame.Position - pos).Magnitude <= (range or 150)
 end
 
+-- Big text that slams onto the screen, holds, then fades (SHINY!, NEW!).
+function Fx.banner(title, color, sub)
+	local gui = player:FindFirstChild("PlayerGui") and player.PlayerGui:FindFirstChild("WeatherEggsHUD")
+	if not gui then
+		return
+	end
+	local frame = Instance.new("Frame")
+	frame.AnchorPoint = Vector2.new(0.5, 0.5)
+	frame.Position = UDim2.new(0.5, 0, 0.32, 0)
+	frame.Size = UDim2.new(0, 520, 0, sub and 120 or 90)
+	frame.BackgroundTransparency = 1
+	frame.ZIndex = 40
+	frame.Parent = gui
+	local scale = Instance.new("UIScale")
+	scale.Scale = 2.4
+	scale.Parent = frame
+	local function line(textValue, y, h, size, c)
+		local t = Instance.new("TextLabel")
+		t.BackgroundTransparency = 1
+		t.Position = UDim2.new(0, 0, 0, y)
+		t.Size = UDim2.new(1, 0, 0, h)
+		t.Font = Enum.Font.FredokaOne
+		t.TextSize = size
+		t.Text = textValue
+		t.TextColor3 = c
+		t.TextStrokeColor3 = INK
+		t.TextStrokeTransparency = 0
+		t.ZIndex = 41
+		t.Parent = frame
+		local stroke = Instance.new("UIStroke")
+		stroke.Thickness = 4
+		stroke.Color = INK
+		stroke.Parent = t
+		return t
+	end
+	local a = line(title, 0, 80, 72, color)
+	local b = sub and line(sub, 80, 36, 28, Color3.new(1, 1, 1))
+	TweenService:Create(scale, TweenInfo.new(0.35, Enum.EasingStyle.Back, Enum.EasingDirection.Out), { Scale = 1 }):Play()
+	task.delay(1.6, function()
+		for _, t in ipairs({ a, b }) do
+			if t then
+				TweenService:Create(t, TweenInfo.new(0.4), { TextTransparency = 1, TextStrokeTransparency = 1 }):Play()
+				TweenService:Create(t.UIStroke, TweenInfo.new(0.4), { Transparency = 1 }):Play()
+			end
+		end
+		TweenService:Create(scale, TweenInfo.new(0.4), { Scale = 0.8 }):Play()
+		task.wait(0.45)
+		frame:Destroy()
+	end)
+end
+
+-- A full-screen colour flash.
+function Fx.screenFlash(color, strength)
+	local gui = player:FindFirstChild("PlayerGui") and player.PlayerGui:FindFirstChild("WeatherEggsHUD")
+	if not gui then
+		return
+	end
+	local f = Instance.new("Frame")
+	f.Size = UDim2.new(1, 0, 1, 0)
+	f.BackgroundColor3 = color
+	f.BackgroundTransparency = 1 - (strength or 0.5)
+	f.BorderSizePixel = 0
+	f.ZIndex = 35
+	f.Parent = gui
+	TweenService:Create(f, TweenInfo.new(0.5), { BackgroundTransparency = 1 }):Play()
+	Debris:AddItem(f, 0.6)
+end
+
+-- Shell pieces fly out of a cracked egg.
+function Fx.shell(pos, color, count)
+	for _ = 1, math.max(3, math.floor((count or 8) * Fx.quality())) do
+		local piece = Instance.new("Part")
+		piece.Anchored = true
+		piece.CanCollide = false
+		piece.CanQuery = false
+		piece.CanTouch = false
+		piece.Size = Vector3.new(0.7, 0.5, 0.25)
+		piece.Color = color
+		piece.Material = Enum.Material.SmoothPlastic
+		piece.CFrame = CFrame.new(pos) * CFrame.Angles(math.random() * 6, math.random() * 6, math.random() * 6)
+		piece.Parent = folder
+		local dir = Vector3.new(math.random(-100, 100), math.random(40, 120), math.random(-100, 100)).Unit
+		TweenService:Create(piece, TweenInfo.new(0.7, Enum.EasingStyle.Quad, Enum.EasingDirection.Out), {
+			CFrame = CFrame.new(pos + dir * 5 + Vector3.new(0, -1, 0)) * CFrame.Angles(math.random() * 9, math.random() * 9, 0),
+			Transparency = 1,
+		}):Play()
+		Debris:AddItem(piece, 0.8)
+	end
+end
+
+-- A quick light flash at a point.
+function Fx.light(pos, color, brightness, range, time)
+	local p = anchor(pos, (time or 0.5) + 0.1)
+	local l = Instance.new("PointLight")
+	l.Color = color
+	l.Brightness = brightness or 6
+	l.Range = range or 18
+	l.Parent = p
+	TweenService:Create(l, TweenInfo.new(time or 0.5), { Brightness = 0 }):Play()
+end
+
+-- A vertical beam of light that fades (shiny hatch, rebirth).
+function Fx.pillar(pos, color, height, time)
+	local b = Instance.new("Part")
+	b.Shape = Enum.PartType.Cylinder
+	b.Anchored = true
+	b.CanCollide = false
+	b.CanQuery = false
+	b.CanTouch = false
+	b.Material = Enum.Material.Neon
+	b.Color = color
+	b.Transparency = 0.2
+	b.Size = Vector3.new(height or 60, 3, 3)
+	b.CFrame = CFrame.new(pos + Vector3.new(0, (height or 60) / 2, 0)) * CFrame.Angles(0, 0, math.rad(90))
+	b.Parent = folder
+	TweenService:Create(b, TweenInfo.new(time or 1.2, Enum.EasingStyle.Quad, Enum.EasingDirection.In), {
+		Size = Vector3.new(height or 60, 0.2, 0.2),
+		Transparency = 1,
+	}):Play()
+	Debris:AddItem(b, (time or 1.2) + 0.1)
+end
+
+-- Pop a model in: grows from small with an overshoot and a little hop.
+function Fx.popModel(model)
+	if not model or not model.PrimaryPart then
+		return
+	end
+	local base = model:GetPivot()
+	local ok = pcall(function()
+		model:ScaleTo(0.2)
+	end)
+	local start = os.clock()
+	local conn
+	conn = RunService.RenderStepped:Connect(function()
+		if not model.Parent then
+			conn:Disconnect()
+			return
+		end
+		local a = math.min(1, (os.clock() - start) / 0.45)
+		-- overshoot: 0.2 -> 1.15 -> 1
+		local s = a < 0.6 and (0.2 + (1.15 - 0.2) * (a / 0.6)) or (1.15 - 0.15 * ((a - 0.6) / 0.4))
+		if ok then
+			pcall(function()
+				model:ScaleTo(s)
+			end)
+		end
+		model:PivotTo(base + Vector3.new(0, math.sin(a * math.pi) * 2.5, 0))
+		if a >= 1 then
+			conn:Disconnect()
+			model:PivotTo(base)
+		end
+	end)
+end
+
 return Fx

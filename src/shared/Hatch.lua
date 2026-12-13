@@ -52,11 +52,12 @@ function Hatch.petSellValue(id)
 end
 
 -- Put a new pet on the island. If the island is full, it replaces the
--- weakest pet when it earns more. Returns kept (bool), replaced id or nil.
+-- weakest pet when it earns more. Returns kept (bool), replaced id or nil,
+-- and the slot the new pet took.
 function Hatch.placePet(pets, id, max)
 	if #pets < max then
 		table.insert(pets, id)
-		return true, nil
+		return true, nil, #pets
 	end
 	local weakest, weakestRate = nil, math.huge
 	for i, pet in ipairs(pets) do
@@ -68,7 +69,7 @@ function Hatch.placePet(pets, id, max)
 	if weakest and Hatch.petRate(id) > weakestRate then
 		local old = pets[weakest]
 		pets[weakest] = id
-		return true, old
+		return true, old, weakest
 	end
 	return false, nil
 end

@@ -54,8 +54,10 @@ function IslandVisuals.nest(island, nest, now)
 		local angle = (i - 1) / math.max(count, 1) * 2 * math.pi
 		local r = count > 1 and 3.2 or 0
 		local pos = nestPart.Position + Vector3.new(math.cos(angle) * r, 2.4, math.sin(angle) * r)
-		local part = Models.egg(slot.egg, CFrame.new(pos), 1, true)
+		-- Details are welded (not anchored) so the client can wobble the whole egg.
+		local part = Models.egg(slot.egg, CFrame.new(pos), 1, false)
 		part.Name = "Egg" .. i
+		part:SetAttribute("Ends", slot.ends) -- server time it hatches (client builds up to it)
 		part.Parent = folder
 
 		-- Anyone but the owner can hold E to steal it (the server checks who).
@@ -103,6 +105,9 @@ function IslandVisuals.nestTimers(island, nest, now)
 	for i, slot in ipairs(nest) do
 		local part = folder:FindFirstChild("Egg" .. i)
 		local label = part and part:FindFirstChild("Timer") and part.Timer:FindFirstChild("Label")
+		if part then
+			part:SetAttribute("Ends", slot.ends)
+		end
 		if label then
 			label.Text = formatTime(slot.ends - now)
 		end

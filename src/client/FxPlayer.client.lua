@@ -59,6 +59,120 @@ function handlers.drop(info)
 	end
 end
 
+
+-- Hatching: shell bursts, confetti, flash, the pet pops out.
+-- Shiny = gold beam + SHINY! banner. Rainbow = rainbow rings.
+local GOLD = Color3.fromRGB(255, 214, 80)
+local RAINBOW = {
+	Color3.fromRGB(255, 99, 99), Color3.fromRGB(255, 170, 60), Color3.fromRGB(255, 230, 80),
+	Color3.fromRGB(110, 230, 140), Color3.fromRGB(90, 170, 255), Color3.fromRGB(180, 120, 255),
+}
+
+local function findPet(islandName, id, index)
+	local islands = workspace:FindFirstChild("Map") and workspace.Map:FindFirstChild("Islands")
+	local island = islands and islands:FindFirstChild(islandName)
+	local pets = island and island:FindFirstChild("Pets")
+	return pets and pets:FindFirstChild(id .. "Pet" .. index)
+end
+
+function handlers.hatch(info)
+	local mine = info.owner == player.UserId
+	if not mine and not Fx.near(info.pos, 200) then
+		return
+	end
+	local main, accent, rarity = Fx.eggColors(info.egg)
+	local big = RARITY_SIZE[rarity] or 1
+	Fx.shell(info.pos, main, 8)
+	Fx.burst(info.pos, main, 18 * big, 18, 1)
+	Fx.burst(info.pos, accent, 14 * big, 22, 0.8)
+	Fx.light(info.pos, main, 8, 20, 0.6)
+	Fx.ring(info.pos - Vector3.new(0, 1.5, 0), accent, 2, 14 * big, 0.5, 0.2)
+
+	if rarity == "Event" then
+		for i, c in ipairs(RAINBOW) do
+			task.delay(i * 0.07, function()
+				Fx.ring(info.pos - Vector3.new(0, 1.5, 0), c, 2, 26 + i * 3, 0.7, 0.25)
+			end)
+		end
+	end
+	if info.shiny then
+		Fx.pillar(info.pos, GOLD, 80, 1.6)
+		Fx.burst(info.pos, GOLD, 50, 26, 1.3)
+		Fx.ring(info.pos - Vector3.new(0, 1.5, 0), GOLD, 2, 34, 0.8, 0.1)
+		Fx.float(info.pos + Vector3.new(0, 5, 0), "SHINY!", GOLD, true)
+	end
+
+	if mine then
+		Fx.float(info.pos + Vector3.new(0, 3.5, 0), info.id .. " +" .. tostring(info.rate) .. "/s", main, true)
+		if info.shiny then
+			Fx.screenFlash(GOLD, 0.45)
+			Fx.shake(0.35, 0.4)
+			Fx.banner("SHINY!", GOLD, info.id .. " pet  x3 coins")
+		elseif info.newEntry then
+			Fx.banner("NEW PET!", main, info.id .. " added to your index")
+		elseif rarity then
+			Fx.shake(0.2, 0.25)
+		end
+	end
+
+	if info.petIndex then
+		task.spawn(function()
+			for _ = 1, 20 do -- the redrawn pet arrives a moment after this event
+				local pet = findPet(info.island, info.id, info.petIndex)
+				if pet then
+					Fx.popModel(pet)
+					return
+				end
+				task.wait(0.05)
+			end
+		end)
+	end
+end
+
+-- Build-up: nest eggs wobble harder and glow in their last seconds.
+local RunService = game:GetService("RunService")
+local baseCFrames = setmetatable({}, { __mode = "k" })
+local glows = setmetatable({}, { __mode = "k" })
+local BUILD = 5 -- seconds of build-up
+RunService.RenderStepped:Connect(function()
+	local islands = workspace:FindFirstChild("Map") and workspace.Map:FindFirstChild("Islands")
+	if not islands then
+		return
+	end
+	local now = workspace:GetServerTimeNow()
+	local clock = os.clock()
+	for _, island in ipairs(islands:GetChildren()) do
+		local eggs = island:FindFirstChild("NestEggs")
+		if eggs then
+			for _, egg in ipairs(eggs:GetChildren()) do
+				local ends = egg:GetAttribute("Ends")
+				local left = ends and ends - now
+				if left and left < BUILD and left > -1 and Fx.near(egg.Position, 160) then
+					local base = baseCFrames[egg]
+					if not base then
+						base = egg.CFrame
+						baseCFrames[egg] = base
+					end
+					local k = math.clamp(1 - left / BUILD, 0, 1)
+					local speed = 10 + 30 * k
+					local angle = math.rad(4 + 16 * k) * math.sin(clock * speed)
+					local hop = (k > 0.6) and math.abs(math.sin(clock * speed * 0.5)) * 0.35 * k or 0
+					egg.CFrame = base * CFrame.new(0, hop, 0) * CFrame.Angles(angle * 0.6, 0, angle)
+					local light = glows[egg]
+					if not light then
+						light = Instance.new("PointLight")
+						light.Color = egg.Color
+						light.Range = 10
+						light.Parent = egg
+						glows[egg] = light
+					end
+					light.Brightness = 3 * k * k
+				end
+			end
+		end
+	end
+end)
+
 fxEvent.OnClientEvent:Connect(function(kind, info)
 	local handler = handlers[kind]
 	if handler and type(info) == "table" then
