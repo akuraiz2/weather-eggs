@@ -42,9 +42,9 @@ function Collection.entries()
 	return list
 end
 
--- Is this hatch shiny? roll is in [0, 1).
-function Collection.rollShiny(roll, studio)
-	return roll < (studio and C.StudioShinyChance or C.ShinyChance)
+-- Is this hatch shiny? roll is in [0, 1). bonus = extra chance (Lucky Charm).
+function Collection.rollShiny(roll, studio, bonus)
+	return roll < (studio and C.StudioShinyChance or C.ShinyChance) + (bonus or 0)
 end
 
 local function has(index, id)

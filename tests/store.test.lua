@@ -30,12 +30,12 @@ check("clean drops old boosts", d.boosts.coins2x == nil)
 d.passes.vip = true
 check("VIP x1.5", Store.coinMult(d, 0) == 1.5)
 d.passes.turbo = true
-check("turbo adds walk speed", Store.walkBonus(d, 0) == 4)
+check("turbo adds walk speed", Store.walkBonus(d, 0) == 6)
 check("turbo doubles stamina", Store.staminaMult(d) == 2)
 d.passes.bag = true
 check("mega bag adds 5", Store.bagExtra(d) == 5)
 
-local pouch = Store.find("pouch")
+local pouch = Store.find("sack")
 check("pack gives at least its minimum", Store.packCoins(pouch, 0) == pouch.min)
 check("pack scales with income", Store.packCoins(pouch, 1000) == 1000 * pouch.minutes * 60)
 
@@ -59,6 +59,29 @@ if SaveShape.write then
 	end
 	check("Studio test grants are not saved", ok and saved.passes and saved.passes.vip == nil and saved.passes.slots == true and saved.boosts.coins2x == nil)
 end
+
+-- Bundles: once-only, limited by date, and what they give.
+local starter = Store.find("starter")
+local b = { coins = 0, boosts = {}, islandTier = 0 }
+check("starter can be bought", Store.canBuy(b, starter, 0))
+local got = Store.applyBundle(b, starter, 10, 0)
+check("starter gives coins", got == math.max(starter.coinMin, 10 * starter.coinMinutes * 60) and b.coins == got)
+check("starter gives boosts", Store.left(b, "coins2x", 0) == 60 * 60 and Store.left(b, "hatch2x", 0) == 60 * 60)
+check("starter gives an island tier", b.islandTier == 1)
+check("starter only once", not Store.canBuy(b, starter, 0))
+local lord = Store.find("stormlord")
+check("limited offer ends", Store.canBuy({}, lord, lord.ends - 1) and not Store.canBuy({}, lord, lord.ends))
+local top = { coins = 0, islandTier = Config.Shop.Island.MaxLevel, luckLevel = Config.Shop.Luck.MaxLevel }
+Store.applyBundle(top, { key = "x", islandTier = 1, luck = 1 }, 0, 0)
+check("bundles never pass max levels", top.islandTier == Config.Shop.Island.MaxLevel and top.luckLevel == Config.Shop.Luck.MaxLevel)
+-- No cheap Robux items: everything costs at least 59.
+local cheapest = math.huge
+for _, list in ipairs({ Config.Store.Boosts, Config.Store.Coins, Config.Store.Bundles, Config.Store.Passes }) do
+	for _, it in ipairs(list) do
+		cheapest = math.min(cheapest, it.robux)
+	end
+end
+check("no tiny Robux items", cheapest >= 59)
 
 if failures > 0 then
 	error(failures .. " store check(s) failed")

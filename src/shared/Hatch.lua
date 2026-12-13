@@ -102,48 +102,69 @@ function Hatch.upgradeCost(kind, level)
 end
 
 -- Everything the shop shows for one player, in display order.
+-- One levelled upgrade row. cat = which shop section it shows in.
+local function upgrade(list, d, id, kind, field, name, cat, describe)
+	local level = d[field] or 0
+	local max = S[kind].MaxLevel
+	table.insert(list, {
+		id = id,
+		name = name,
+		cat = cat,
+		level = level,
+		max = max,
+		desc = level >= max and "Fully upgraded" or describe(level),
+		price = Hatch.upgradeCost(kind, math.min(level, max - 1)),
+		blocked = level >= max and "Maxed" or nil,
+	})
+end
+
+-- Extra shiny chance from the Lucky Charm.
+function Hatch.luckBonus(d)
+	return (d.luckLevel or 0) * S.Luck.Step
+end
+
+-- Extra nest seconds per real second from the Warm Nest (0.1 = 10% faster).
+function Hatch.warmExtra(d)
+	return (d.warmLevel or 0) * S.Warm.Step
+end
+
+local function pct(x)
+	return math.floor(x * 100 + 0.5) .. "%"
+end
+
 function Hatch.shopList(d)
 	local list = {}
-	local bagMax = d.bagLevel >= S.Bag.MaxLevel
-	table.insert(list, {
-		id = "bag",
-		name = "Bigger Bag",
-		desc = bagMax and "Fully upgraded" or ("Carry " .. (d.bagSize + 1) .. " eggs at once (now " .. d.bagSize .. ")"),
-		price = Hatch.upgradeCost("Bag", d.bagLevel),
-		blocked = bagMax and "Maxed" or nil,
-	})
-	local nestMax = d.nestLevel >= S.Nest.MaxLevel
-	table.insert(list, {
-		id = "nest",
-		name = "Bigger Nest",
-		desc = nestMax and "Fully upgraded" or ("Hatch " .. (d.nestSize + 1) .. " eggs at once (now " .. d.nestSize .. ")"),
-		price = Hatch.upgradeCost("Nest", d.nestLevel),
-		blocked = nestMax and "Maxed" or nil,
-	})
 	local M = Config.Move
-	local speedLevel, staminaLevel = d.speedLevel or 0, d.staminaLevel or 0
-	local speedMax = speedLevel >= S.Speed.MaxLevel
-	table.insert(list, {
-		id = "speed",
-		name = "Faster Shoes",
-		desc = speedMax and "Fully upgraded" or ("Walk speed " .. (M.WalkSpeed + speedLevel * M.SpeedStep) .. " -> " .. (M.WalkSpeed + (speedLevel + 1) * M.SpeedStep)),
-		price = Hatch.upgradeCost("Speed", speedLevel),
-		blocked = speedMax and "Maxed" or nil,
-	})
-	local staminaMax = staminaLevel >= S.Stamina.MaxLevel
-	table.insert(list, {
-		id = "stamina",
-		name = "Bigger Lungs",
-		desc = staminaMax and "Fully upgraded" or ("Stamina " .. (M.Stamina + staminaLevel * M.StaminaStep) .. " -> " .. (M.Stamina + (staminaLevel + 1) * M.StaminaStep) .. " (Shift runs)"),
-		price = Hatch.upgradeCost("Stamina", staminaLevel),
-		blocked = staminaMax and "Maxed" or nil,
-	})
+	upgrade(list, d, "bag", "Bag", "bagLevel", "Bigger Bag", "Gear", function()
+		return "Carry " .. (d.bagSize + 1) .. " eggs at once (now " .. d.bagSize .. ")"
+	end)
+	upgrade(list, d, "speed", "Speed", "speedLevel", "Faster Shoes", "Gear", function(l)
+		return "Walk speed " .. (M.WalkSpeed + l * M.SpeedStep) .. " -> " .. (M.WalkSpeed + (l + 1) * M.SpeedStep)
+	end)
+	upgrade(list, d, "stamina", "Stamina", "staminaLevel", "Bigger Lungs", "Gear", function(l)
+		return "Stamina " .. (M.Stamina + l * M.StaminaStep) .. " -> " .. (M.Stamina + (l + 1) * M.StaminaStep) .. " (Shift runs)"
+	end)
+	upgrade(list, d, "nest", "Nest", "nestLevel", "Bigger Nest", "Nest", function()
+		return "Hatch " .. (d.nestSize + 1) .. " eggs at once (now " .. d.nestSize .. ")"
+	end)
+	upgrade(list, d, "warm", "Warm", "warmLevel", "Warm Nest", "Nest", function(l)
+		return "Eggs hatch " .. pct(l * S.Warm.Step) .. " -> " .. pct((l + 1) * S.Warm.Step) .. " faster"
+	end)
+	upgrade(list, d, "island", "Island", "islandTier", "Island Upgrade", "Island", function(l)
+		local spots = Config.BasePets + l * S.Island.PetsPerTier
+		return "Pet spots " .. spots .. " -> " .. (spots + S.Island.PetsPerTier) .. " + new decorations. Kept on rebirth"
+	end)
+	upgrade(list, d, "luck", "Luck", "luckLevel", "Lucky Charm", "Island", function(l)
+		local base = Config.Collection.ShinyChance
+		return "Shiny chance " .. pct(base + l * S.Luck.Step) .. " -> " .. pct(base + (l + 1) * S.Luck.Step) .. ". Kept on rebirth"
+	end)
 	local full = #d.clouds >= Config.CloudSlotsPerIsland
 	for _, weather in ipairs(S.CloudOrder) do
 		local owned = Hatch.hasCloud(d.clouds, weather)
 		table.insert(list, {
 			id = "cloud_" .. weather,
 			name = weather .. " Cloud",
+			cat = "Clouds",
 			desc = weather .. " eggs hatch " .. H.MatchSpeed .. "x faster",
 			price = S.Clouds[weather],
 			blocked = owned and "Owned" or (full and "Slots full" or nil),
@@ -153,7 +174,8 @@ function Hatch.shopList(d)
 	table.insert(list, {
 		id = "rebirth",
 		name = "Rebirth " .. (rebirths + 1),
-		desc = "Reset coins, upgrades, clouds and pets for x"
+		cat = "Rebirth",
+		desc = "Reset coins, gear, clouds and pets for x"
 			.. Rebirth.multiplier(rebirths + 1) .. " coins forever",
 		price = Rebirth.cost(rebirths),
 		confirm = true, -- the HUD asks twice
@@ -194,6 +216,12 @@ function Hatch.apply(d, id, price)
 		d.speedLevel = (d.speedLevel or 0) + 1
 	elseif id == "stamina" then
 		d.staminaLevel = (d.staminaLevel or 0) + 1
+	elseif id == "warm" then
+		d.warmLevel = (d.warmLevel or 0) + 1
+	elseif id == "island" then
+		d.islandTier = (d.islandTier or 0) + 1
+	elseif id == "luck" then
+		d.luckLevel = (d.luckLevel or 0) + 1
 	else
 		local weather = string.sub(id, 7) -- after "cloud_"
 		table.insert(d.clouds, weather)

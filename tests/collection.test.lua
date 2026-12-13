@@ -51,12 +51,29 @@ check("set bonus added", math.abs(Collection.multiplier(index) - (1 + (KINDS + 1
 -- Rebirth.
 check("rebirth cost grows", Rebirth.cost(1) == Rebirth.cost(0) * Config.Rebirth.Growth)
 check("rebirth mult", Rebirth.multiplier(2) == 2)
-local d = SaveShape.toPlayer({ coins = 30000, bagLevel = 3, nestLevel = 2, pets = { "Thunder" }, clouds = { "Sun" }, index = { "Thunder" }, streak = 4 })
+local d = SaveShape.toPlayer({ coins = 30000, bagLevel = 3, nestLevel = 2, warmLevel = 2, islandTier = 2, luckLevel = 1, pets = { "Thunder" }, clouds = { "Sun" }, index = { "Thunder" }, streak = 4 })
 d.bag = { "Rain" }
 check("rebirth in shop", Hatch.canBuy(d, "rebirth"))
 Hatch.apply(d, "rebirth", Rebirth.cost(0))
 check("rebirth resets", d.coins == 0 and d.bagLevel == 0 and d.bagSize == Config.StartBagSize and #d.pets == 0 and #d.clouds == 0 and #d.bag == 0)
 check("rebirth keeps index and streak", #d.index == 1 and d.streak == 4 and d.rebirths == 1)
+check("rebirth resets warm nest", d.warmLevel == 0)
+check("rebirth keeps island and luck", d.islandTier == 2 and d.luckLevel == 1)
+-- New coin upgrades.
+local u = SaveShape.toPlayer({ coins = 10 ^ 9 })
+check("island upgrade in shop", Hatch.canBuy(u, "island"))
+Hatch.apply(u, "island", Hatch.upgradeCost("Island", 0))
+Hatch.apply(u, "luck", Hatch.upgradeCost("Luck", 0))
+Hatch.apply(u, "warm", Hatch.upgradeCost("Warm", 0))
+check("upgrades level up", u.islandTier == 1 and u.luckLevel == 1 and u.warmLevel == 1)
+check("luck raises shiny chance", Collection.rollShiny(Config.Collection.ShinyChance + 0.005, false, Hatch.luckBonus(u)))
+check("warm nest speeds hatching", Hatch.warmExtra(u) == Config.Shop.Warm.Step)
+local saved = {}
+SaveShape.write(u, saved)
+local back = SaveShape.toPlayer(saved)
+check("new upgrades save", back.islandTier == 1 and back.luckLevel == 1 and back.warmLevel == 1)
+u.islandTier = Config.Shop.Island.MaxLevel
+check("island upgrade maxes out", not Hatch.canBuy(u, "island"))
 local poor = SaveShape.toPlayer({ coins = 10 })
 check("rebirth needs coins", not Hatch.canBuy(poor, "rebirth"))
 

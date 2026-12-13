@@ -20,6 +20,7 @@ function Rebirth.apply(d)
 	d.bagLevel = 0
 	d.speedLevel = 0
 	d.staminaLevel = 0
+	d.warmLevel = 0 -- islandTier and luckLevel are kept
 	d.bagSize = Config.StartBagSize
 	d.nestLevel = 0
 	d.nestSize = Config.StartNestSize

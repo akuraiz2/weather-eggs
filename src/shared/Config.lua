@@ -112,7 +112,8 @@ Config.Field = {
 Config.StartingCoins = 0
 Config.StartBagSize = 5
 Config.StartNestSize = 3 -- eggs that can hatch at the same time
-Config.MaxPets = 8 -- pedestals on an island (your best unequipped pets stand there)
+Config.BasePets = 8 -- pet spots on a new island (your best unequipped pets stand there)
+Config.MaxPets = 16 -- pedestals built per island; Island upgrades unlock the extra ones
 
 -- Pet inventory and equipping. Equipped pets follow you and give a bonus
 -- by rarity: coins = extra coin share (0.05 = +5%), speed = extra walk speed,
@@ -149,6 +150,11 @@ Config.Shop = {
 	Nest = { Base = 250, Growth = 1.8, MaxLevel = 6 },
 	Speed = { Base = 200, Growth = 1.7, MaxLevel = 8 }, -- faster walking
 	Stamina = { Base = 150, Growth = 1.6, MaxLevel = 8 }, -- longer sprints
+	-- Kept through rebirth:
+	Island = { Base = 20000, Growth = 4, MaxLevel = 4, PetsPerTier = 2 }, -- +2 pet spots and a prettier island
+	Luck = { Base = 5000, Growth = 2.5, MaxLevel = 5, Step = 0.01 }, -- +1% shiny chance each
+	-- Reset by rebirth:
+	Warm = { Base = 600, Growth = 1.9, MaxLevel = 5, Step = 0.1 }, -- nests hatch +10% faster each
 	Clouds = { Rain = 150, Snow = 150, Fog = 250, Sun = 400, Wind = 700, Thunder = 1200, Hail = 2500, Tornado = 5000, Aurora = 9000 },
 	CloudOrder = { "Rain", "Snow", "Fog", "Sun", "Wind", "Thunder", "Hail", "Tornado", "Aurora" },
 }
@@ -281,22 +287,39 @@ Config.Icons = {
 -- No luck or random-reward items here: paid random items need extra rules.
 Config.Store = {
 	StudioFreeTest = true,
+	-- Boosts last an hour and stack (buying again adds another hour).
 	Boosts = {
-		{ key = "coins2x", id = 0, robux = 49, name = "2x Coins", desc = "Double coins from everything", minutes = 15, color = { 255, 201, 60 } },
-		{ key = "hatch2x", id = 0, robux = 39, name = "2x Hatch Speed", desc = "Nests hatch twice as fast", minutes = 15, color = { 255, 150, 190 } },
-		{ key = "speed", id = 0, robux = 19, name = "Speed Boost", desc = "+6 walk speed", minutes = 15, color = { 91, 227, 176 }, walk = 6 },
+		{ key = "coins2x", id = 0, robux = 79, name = "2x Coins", desc = "Double coins from everything", minutes = 60, color = { 255, 201, 60 } },
+		{ key = "hatch2x", id = 0, robux = 59, name = "2x Hatch Speed", desc = "Every nest hatches twice as fast", minutes = 60, color = { 255, 150, 190 } },
 	},
 	Coins = {
 		-- coins = this many minutes of your current income, but at least `min`.
-		{ key = "pouch", id = 0, robux = 25, name = "Coin Pouch", minutes = 10, min = 5000 },
-		{ key = "sack", id = 0, robux = 79, name = "Coin Sack", minutes = 45, min = 25000 },
-		{ key = "vault", id = 0, robux = 199, name = "Coin Vault", minutes = 180, min = 120000 },
+		{ key = "sack", id = 0, robux = 99, name = "Coin Sack", minutes = 60, min = 50000 },
+		{ key = "vault", id = 0, robux = 249, name = "Coin Vault", minutes = 240, min = 250000, tag = "BEST VALUE" },
+		{ key = "treasury", id = 0, robux = 499, name = "Storm Treasury", minutes = 720, min = 1000000 },
+	},
+	-- Bundles: several things in one product. once = one per player.
+	-- ends = unix time the offer leaves the store (limited items).
+	Bundles = {
+		{
+			key = "starter", id = 0, robux = 149, once = true, name = "Starter Pack",
+			desc = "1 hour 2x coins + 2x hatch, 2 hours of coins, +1 Island tier",
+			boosts = { coins2x = 60, hatch2x = 60 }, coinMinutes = 120, coinMin = 60000, islandTier = 1,
+			color = { 91, 227, 176 },
+		},
+		{
+			key = "stormlord", id = 0, robux = 399, once = true, name = "Storm Lord Pack",
+			desc = "A Shiny Rainbow pet (earns x3), 2 hours 2x coins, +1 Lucky Charm",
+			pet = "Shiny Rainbow", boosts = { coins2x = 120 }, luck = 1,
+			ends = 1801440000, -- 1 Feb 2027 00:00 UTC
+			color = { 170, 120, 250 },
+		},
 	},
 	Passes = {
-		{ key = "vip", id = 0, robux = 199, name = "VIP", desc = "x1.5 coins forever + VIP tag", coinMult = 1.5 },
-		{ key = "slots", id = 0, robux = 149, name = "+2 Pet Slots", desc = "Equip 5 pets instead of 3" },
-		{ key = "bag", id = 0, robux = 99, name = "Mega Bag", desc = "+5 bag space forever", bag = 5 },
-		{ key = "turbo", id = 0, robux = 79, name = "Turbo Shoes", desc = "+4 walk speed, 2x stamina", walk = 4, stamina = 2 },
+		{ key = "vip", id = 0, robux = 249, name = "VIP", desc = "x1.5 coins forever + gold VIP tag", coinMult = 1.5 },
+		{ key = "slots", id = 0, robux = 199, name = "+2 Pet Slots", desc = "Equip 5 pets instead of 3" },
+		{ key = "bag", id = 0, robux = 149, name = "Mega Bag", desc = "+5 bag space forever", bag = 5 },
+		{ key = "turbo", id = 0, robux = 129, name = "Turbo Shoes", desc = "+6 walk speed and 2x stamina forever", walk = 6, stamina = 2 },
 	},
 }
 
@@ -304,30 +327,29 @@ Config.Store = {
 -- Pro Sound Effects, Daily Sounds). Swap an id here to change a sound.
 -- volume is per sound; pitch > 1 plays it higher and faster.
 Config.Sound = {
-	MusicVolume = 0.32,
-	SfxVolume = 0.8,
-	Music = { 9043824232, 1836405813, 1837615177, 1844624473 }, -- shuffled playlist
-	EventMusicDuck = 0.5, -- music volume share during weather events
+	MusicVolume = 0.25,
+	SfxVolume = 0.6,
+	-- Alternates: calm Grieg "Morning Mood" (APM) with cheerful library tracks.
+	Music = { 1839900634, 9043824232, 1846088038, 1839243254 },
+	EventMusicDuck = 0.7, -- music volume share during weather events
 	Sfx = {
-		catch = { id = 106984966606682, volume = 0.9 },
-		coins = { id = 130378474223829, volume = 0.55 },
-		drop = { id = 86074928120719, volume = 0.7 },
-		crack = { id = 9113959343, volume = 0.8 },
-		rare = { id = 1840076509, volume = 0.6 },
-		legendary = { id = 9047103106, volume = 0.7 },
-		riser = { id = 94077390731779, volume = 0.6 },
-		rebirth = { id = 1839982934, volume = 0.8 },
-		purchase = { id = 9047214582, volume = 0.7 },
-		thunder = { id = 91289467382888, volume = 0.9 },
-		rumble = { id = 72113341430811, volume = 0.35 },
-		error = { id = 91501650514390, volume = 0.5 },
-		click = { id = 106984966606682, volume = 0.35, pitch = 1.6 },
-		gust = { id = 119573908217733, volume = 0.7 },
-		warn = { id = 80890994815283, volume = 0.5 },
+		catch = { id = 106984966606682, volume = 0.6 }, -- cartoon pop
+		coins = { id = 130378474223829, volume = 0.4 },
+		drop = { id = 86074928120719, volume = 0.45 },
+		crack = { id = 9113959343, volume = 0.5 },
+		rare = { id = 1840076509, volume = 0.45 }, -- short sting
+		legendary = { id = 9047103106, volume = 0.5 },
+		rebirth = { id = 1839982934, volume = 0.6 },
+		purchase = { id = 9047214582, volume = 0.5 },
+		thunder = { id = 91289467382888, volume = 0.5 },
+		error = { id = 91501650514390, volume = 0.3 },
+		click = { id = 122966251252708, volume = 0.5 }, -- UI tap
+		open = { id = 111764646352235, volume = 0.45 }, -- UI toggle: panels open/close
+		gust = { id = 119573908217733, volume = 0.45 },
+		warn = { id = 80890994815283, volume = 0.35 },
 	},
 	Loops = {
-		rain = { id = 9112856553, volume = 0.45 }, -- under the storm cloud
-		wind = { id = 9125742262, volume = 0.5 }, -- out on Storm's Edge
+		wind = { id = 9125742262, volume = 0.3 }, -- only out on Storm's Edge
 	},
 }
 

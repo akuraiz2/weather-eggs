@@ -70,12 +70,18 @@ function Pets.unequipped(d)
 	return rest
 end
 
+-- How many pets stand on your island (Island upgrades add spots).
+function Pets.capacity(d)
+	local tier = math.min(d.islandTier or 0, Config.Shop.Island.MaxLevel)
+	return math.min(Config.MaxPets, Config.BasePets + tier * Config.Shop.Island.PetsPerTier)
+end
+
 -- The pets standing on your island: your best unequipped pets.
 function Pets.island(d)
 	local rest = Pets.unequipped(d)
 	table.sort(rest, byRate)
 	local out = {}
-	for i = 1, math.min(Config.MaxPets, #rest) do
+	for i = 1, math.min(Pets.capacity(d), #rest) do
 		out[i] = rest[i]
 	end
 	return out

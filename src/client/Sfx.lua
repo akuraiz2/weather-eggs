@@ -149,7 +149,7 @@ function Sfx.loop(name, part)
 	return p
 end
 
--- Music playlist: shuffled, each track fades in and out.
+-- Music playlist: plays Config.Sound.Music in order, looping; each track fades in and out.
 local musicPlayer = Instance.new("AudioPlayer")
 musicPlayer.Name = "MusicPlayer"
 musicPlayer.Parent = root
@@ -165,14 +165,8 @@ end
 
 function Sfx.startMusic()
 	task.spawn(function()
-		local order = table.clone(S.Music)
-		local rng = Random.new()
 		while true do
-			for i = #order, 2, -1 do
-				local j = rng:NextInteger(1, i)
-				order[i], order[j] = order[j], order[i]
-			end
-			for _, id in ipairs(order) do
+			for _, id in ipairs(S.Music) do
 				musicPlayer.Asset = asset(id)
 				local waited = 0
 				while not musicPlayer.IsReady and waited < 5 do

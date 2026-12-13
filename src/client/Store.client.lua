@@ -1,5 +1,6 @@
--- Robux store panel (display only; the server grants). Three sections:
--- timed boosts, coin packs (sized to your income) and forever passes.
+-- Robux store panel (display only; the server grants). Sections: special
+-- offers (one-time and limited bundles), timed boosts, coin packs (sized to
+-- your income) and forever passes.
 -- Opens with the STORE side button or the B key.
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
 local UserInputService = game:GetService("UserInputService")
@@ -16,7 +17,7 @@ local buyEvent = remotes:WaitForChild("StoreBuy")
 
 local W, H = 660, 520
 local panel = Ui.panel("Store", W, H, "STORE", Ui.YOLK)
-panel.sub.Text = "Boosts stack time  ·  Coin packs grow with your income  ·  Passes last forever"
+panel.sub.Text = "Offers are one per player  ·  Boosts stack time  ·  Passes last forever"
 
 local list = Instance.new("ScrollingFrame")
 list.BackgroundTransparency = 1
@@ -101,6 +102,57 @@ local function row(parent, item, color, iconName)
 	return card, desc, buy
 end
 
+-- A small coloured ribbon in a card's top-right corner.
+local function ribbon(card, text, color)
+	local r = Ui.label(card, text, 12, Ui.INK, Enum.Font.GothamBlack)
+	r.AutomaticSize = Enum.AutomaticSize.X
+	r.Size = UDim2.fromOffset(0, 20)
+	r.AnchorPoint = Vector2.new(1, 0)
+	r.Position = UDim2.new(1, -10, 0, -10)
+	r.BackgroundTransparency = 0
+	r.BackgroundColor3 = color
+	r.ZIndex = 36
+	local p = Instance.new("UIPadding")
+	p.PaddingLeft = UDim.new(0, 8)
+	p.PaddingRight = UDim.new(0, 8)
+	p.Parent = r
+	Ui.round(r, UDim.new(0.5, 0), 2)
+	return r
+end
+
+local function timeLeft(seconds)
+	seconds = math.max(0, math.floor(seconds))
+	local d, h, m = seconds // 86400, (seconds % 86400) // 3600, (seconds % 3600) // 60
+	if d > 0 then
+		return d .. "d " .. h .. "h"
+	end
+	return h .. "h " .. m .. "m"
+end
+
+-- Special offers: one-time and limited bundles, big cards on top.
+header("SPECIAL OFFERS")
+local bundleIcons = { starter = "icon_daily", stormlord = "pet_rainbow" }
+for _, item in ipairs(Config.Store.Bundles) do
+	local card, desc, buy = row(list, item, rgb(item.color), bundleIcons[item.key] or "sparkle")
+	card.Size = UDim2.new(1, 0, 0, 96)
+	card.BackgroundColor3 = rgb(item.color):Lerp(Color3.new(1, 1, 1), 0.82)
+	card.LayoutOrder = nextOrder()
+	desc.Size = UDim2.new(1, -200, 0, 50)
+	local tag = ribbon(card, item.ends and "LIMITED" or "ONE TIME", item.ends and Ui.CORAL or Ui.YOLK)
+	table.insert(refreshers, function()
+		local bought = state.store.bought and state.store.bought[item.key]
+		local ended = item.ends and workspace:GetServerTimeNow() >= item.ends
+		if item.ends and not ended then
+			tag.Text = "LIMITED  ·  ends in " .. timeLeft(item.ends - workspace:GetServerTimeNow())
+		elseif ended then
+			tag.Text = "ENDED"
+		end
+		buy.Text = bought and "OWNED" or ended and "ENDED" or ("R$ " .. item.robux)
+		buy.BackgroundColor3 = (bought or ended) and Ui.CREAM or Ui.MINT
+		buy.Active = not (bought or ended)
+	end)
+end
+
 -- Timed boosts.
 header("BOOSTS")
 local boostIcons = { coins2x = "coin", hatch2x = "icon_eggs", speed = "icon_upgrade" }
@@ -143,6 +195,9 @@ for i, item in ipairs(Config.Store.Coins) do
 	if icon then
 		icon.ZIndex = 34
 		icon.Parent = card
+	end
+	if item.tag then
+		ribbon(card, item.tag, Ui.CORAL)
 	end
 	local name = Ui.label(card, item.name, 17)
 	name.Position = UDim2.fromOffset(0, 66)
@@ -201,6 +256,15 @@ stateEvent.OnClientEvent:Connect(function(s)
 	end
 end)
 panel.onOpen = refresh
+-- Countdowns tick while the store is open.
+task.spawn(function()
+	while true do
+		task.wait(1)
+		if panel.isOpen() then
+			refresh()
+		end
+	end
+end)
 
 Ui.sideTile("StoreButton", "coin", "STORE", "B", Ui.YOLK, 4, function()
 	panel.toggle()

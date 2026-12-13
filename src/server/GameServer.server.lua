@@ -55,10 +55,12 @@ end
 local function redraw(d)
 	if d.island then
 		IslandVisuals.nest(d.island, d.nest, now())
-		IslandVisuals.pets(d.island, Pets.island(d))
+		IslandVisuals.pets(d.island, Pets.island(d), Pets.capacity(d))
 		IslandVisuals.clouds(d.island, d.clouds)
+		IslandVisuals.tier(d.island, d.islandTier or 0)
 	end
 end
+PlayerData.redraw = redraw -- the store redraws after giving pets or island tiers
 
 Stealing.init({ redraw = redraw, now = now })
 IslandVisuals.onSteal = Stealing.tryTake
@@ -308,7 +310,7 @@ local function tick()
 		d.boostMult = Store.coinMult(d, t)
 		d.bagSize = Config.StartBagSize + (d.bagLevel or 0) + Store.bagExtra(d)
 		Income.add(d, Income.rate(d))
-		local nestExtra = extra + Store.hatchExtra(d, t)
+		local nestExtra = extra + Store.hatchExtra(d, t) + Hatch.warmExtra(d)
 		if nestExtra > 0 then
 			for _, slot in ipairs(d.nest) do
 				slot.ends -= nestExtra
@@ -323,7 +325,7 @@ local function tick()
 				local hatchPos = eggPart and eggPart.Position
 				table.remove(d.nest, i)
 				hatched = true
-				local shiny = Collection.rollShiny(hatchRng:NextNumber(), RunService:IsStudio())
+				local shiny = Collection.rollShiny(hatchRng:NextNumber(), RunService:IsStudio(), Hatch.luckBonus(d))
 				local id = Collection.id(slot.egg, shiny)
 				local found = Collection.discover(d.index, id)
 				if found > 0 then

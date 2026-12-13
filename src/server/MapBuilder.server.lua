@@ -317,10 +317,12 @@ for i = 1, M.IslandCount do
 	local pedestals = Instance.new("Folder")
 	pedestals.Name = "Pedestals"
 	pedestals.Parent = island
+	-- Spots 1-8 are the inner rows; 9-16 (unlocked by Island upgrades) the outer ones.
 	for k = 1, Config.MaxPets do
 		local side = (k % 2 == 1) and -1 or 1
-		local row = math.floor((k - 1) / 2)
-		local at = top * CFrame.new(side * 13, 0, -8 + row * 6)
+		local outer = k > 8
+		local row = math.floor(((outer and k - 8 or k) - 1) / 2)
+		local at = top * CFrame.new(side * (outer and 19 or 13), 0, -8 + row * 6)
 		local pedestal = part({
 			Name = "Pedestal" .. k,
 			Size = Vector3.new(4, 1.2, 4),

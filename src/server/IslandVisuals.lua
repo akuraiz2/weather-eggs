@@ -153,7 +153,8 @@ local function nameplate(model, id)
 	gui.Parent = model.PrimaryPart
 end
 
-function IslandVisuals.pets(island, pets)
+function IslandVisuals.pets(island, pets, capacity)
+	capacity = capacity or Config.BasePets
 	local folder = folderIn(island, "Pets")
 	clear(folder)
 	local ground = island:FindFirstChild("Ground")
@@ -165,6 +166,17 @@ function IslandVisuals.pets(island, pets)
 		local pedestal = pedestals:FindFirstChild("Pedestal" .. i)
 		local trim = pedestal and pedestal:FindFirstChild("Trim")
 		local id = pets[i]
+		-- Spots past your capacity are locked until an Island upgrade.
+		local locked = i > capacity
+		if pedestal then
+			pedestal.Transparency = locked and 0.75 or 0
+			pedestal.CanCollide = not locked
+			for _, piece in ipairs(pedestal:GetChildren()) do
+				if piece:IsA("BasePart") then
+					piece.Transparency = locked and 0.8 or 0
+				end
+			end
+		end
 		if trim then
 			local c = id and Rarity.color(Rarity.ofEgg(id))
 			trim.Color = c and Color3.fromRGB(c[1], c[2], c[3]) or EMPTY_TRIM
@@ -223,6 +235,80 @@ function IslandVisuals.clouds(island, clouds)
 	end
 end
 
+-- Island upgrade decorations. Each tier adds to the last:
+-- 1 flower beds, 2 crystal lamps, 3 floating crystals, 4 golden rim and arch.
+local Decor = require(script.Parent.MapDecor)
+local GOLD = Color3.fromRGB(255, 205, 70)
+local CRYSTAL = { Color3.fromRGB(120, 220, 255), Color3.fromRGB(190, 140, 255), Color3.fromRGB(255, 150, 210) }
+function IslandVisuals.tier(island, tier)
+	local folder = folderIn(island, "TierDecor")
+	if folder:GetAttribute("Tier") == tier then
+		return
+	end
+	folder:SetAttribute("Tier", tier)
+	clear(folder)
+	local ground = island:FindFirstChild("Ground")
+	if not ground or tier <= 0 then
+		return
+	end
+	local top = ground.CFrame * CFrame.new(0, ground.Size.Y / 2, 0)
+	local R = Config.Map.IslandRadius
+	local rng = Random.new(island.Name:len() * 31 + tier)
+	local function box(name, size, cf, color, neon)
+		return Decor.part({
+			Name = name, Size = size, CFrame = cf, Color = color, CanCollide = false,
+			Material = neon and Enum.Material.Neon or Enum.Material.SmoothPlastic, Parent = folder,
+		})
+	end
+	-- 1: flower beds along both sides.
+	for _, side in ipairs({ -1, 1 }) do
+		for _, z in ipairs({ -4, 5 }) do
+			local bed = top * CFrame.new(side * (R - 4), 0, z)
+			box("Bed", Vector3.new(4, 0.6, 7), bed * CFrame.new(0, 0.3, 0), Color3.fromRGB(122, 84, 56))
+			box("Soil", Vector3.new(3.4, 0.2, 6.4), bed * CFrame.new(0, 0.65, 0), Color3.fromRGB(92, 62, 42))
+			for k = -1, 1 do
+				for j = -1, 1, 2 do
+					Decor.flower(folder, bed * CFrame.new(j * 0.8, 0.7, k * 2), rng)
+				end
+			end
+		end
+	end
+	if tier >= 2 then
+		-- 2: glowing crystal lamps on the four corners.
+		for _, sx in ipairs({ -1, 1 }) do
+			for _, sz in ipairs({ -1, 1 }) do
+				local base = top * CFrame.new(sx * (R - 3), 0, sz * (R - 3))
+				box("LampPost", Vector3.new(1, 5, 1), base * CFrame.new(0, 2.5, 0), Color3.fromRGB(70, 66, 90))
+				local c = CRYSTAL[(sx + sz) % 3 + 1]
+				local gem = box("Crystal", Vector3.new(1.6, 2.4, 1.6), base * CFrame.new(0, 6.2, 0) * CFrame.Angles(0, math.rad(45), 0), c, true)
+				local light = Instance.new("PointLight")
+				light.Color = c
+				light.Range = 14
+				light.Brightness = 0.8
+				light.Parent = gem
+			end
+		end
+	end
+	if tier >= 3 then
+		-- 3: big crystals floating over the island.
+		for k = 1, 4 do
+			local a = (k - 0.5) / 4 * math.pi * 2
+			local c = CRYSTAL[k % 3 + 1]
+			local cf = top * CFrame.new(math.cos(a) * (R - 6), 16 + k % 2 * 3, math.sin(a) * (R - 6)) * CFrame.Angles(math.rad(20), a, math.rad(15))
+			box("FloatCrystal", Vector3.new(2.4, 4.5, 2.4), cf, c, true)
+			box("FloatRock", Vector3.new(3.2, 1.4, 3.2), cf * CFrame.new(0, -2.8, 0), Color3.fromRGB(120, 112, 140))
+		end
+	end
+	if tier >= 4 then
+		-- 4: a golden rim round the island and a golden arch at the entrance.
+		local w = R * 2 + 0.6
+		for _, info in ipairs({ { 0, R, w, 0.6 }, { 0, -R, w, 0.6 }, { R, 0, 0.6, w }, { -R, 0, 0.6, w } }) do
+			box("GoldRim", Vector3.new(info[3], 0.5, info[4]), top * CFrame.new(info[1], 0.1, info[2]), GOLD, true)
+		end
+		Decor.arch(folder, top * CFrame.new(0, 0, R - 1), 10, "GOLDEN ISLAND", "GOLDEN ISLAND", GOLD)
+	end
+end
+
 function IslandVisuals.clearAll(island)
 	for _, name in ipairs({ "NestEggs", "Pets" }) do
 		local f = island:FindFirstChild(name)
@@ -231,6 +317,8 @@ function IslandVisuals.clearAll(island)
 		end
 	end
 	IslandVisuals.clouds(island, {})
+	IslandVisuals.pets(island, {}, Config.BasePets)
+	IslandVisuals.tier(island, 0)
 end
 
 return IslandVisuals

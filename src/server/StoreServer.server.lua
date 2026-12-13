@@ -11,6 +11,7 @@ local Shared = ReplicatedStorage:WaitForChild("Shared")
 local Config = require(Shared.Config)
 local Store = require(Shared.Store)
 local Income = require(Shared.Income)
+local Pets = require(Shared.Pets)
 local PlayerData = require(script.Parent.PlayerData)
 
 local buyEvent = Instance.new("RemoteEvent")
@@ -68,6 +69,15 @@ local function grant(player, item, kind, test)
 		local coins = Store.packCoins(item, Income.rate(d))
 		d.coins += coins
 		PlayerData.toast(player, item.name .. ": +" .. coins .. " coins!")
+	elseif kind == "bundle" then
+		local coins = Store.applyBundle(d, item, Income.rate(d), now())
+		if item.pet then
+			Pets.add(d, item.pet)
+		end
+		if PlayerData.redraw then
+			PlayerData.redraw(d)
+		end
+		PlayerData.toast(player, item.name .. " unlocked!" .. (coins > 0 and (" +" .. coins .. " coins") or ""))
 	elseif kind == "pass" then
 		d.passes = d.passes or {}
 		d.passes[item.key] = true
@@ -176,6 +186,13 @@ buyEvent.OnServerEvent:Connect(function(player, key)
 	if kind == "pass" and d and Store.hasPass(d, key) then
 		PlayerData.toast(player, "You already own " .. item.name)
 		return
+	end
+	if d then
+		local ok, why = Store.canBuy(d, item, os.time())
+		if not ok then
+			PlayerData.toast(player, why)
+			return
+		end
 	end
 	if item.id == 0 then
 		if RunService:IsStudio() and Config.Store.StudioFreeTest then

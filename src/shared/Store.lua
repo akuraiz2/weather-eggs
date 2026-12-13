@@ -7,9 +7,9 @@ local Store = {}
 local S = Config.Store
 
 -- Find an item by key ("coins2x") or id. Returns item, kind
--- ("boost" | "coins" | "pass").
+-- ("boost" | "coins" | "bundle" | "pass").
 function Store.find(keyOrId)
-	for kind, list in pairs({ boost = S.Boosts, coins = S.Coins, pass = S.Passes }) do
+	for kind, list in pairs({ boost = S.Boosts, coins = S.Coins, bundle = S.Bundles, pass = S.Passes }) do
 		for _, item in ipairs(list) do
 			if item.key == keyOrId or (type(keyOrId) == "number" and item.id ~= 0 and item.id == keyOrId) then
 				return item, kind
@@ -69,9 +69,6 @@ end
 -- Extra walk speed from the speed boost and the Turbo pass.
 function Store.walkBonus(d, now)
 	local w = 0
-	if Store.left(d, "speed", now) > 0 then
-		w += pass("speed").walk
-	end
 	if Store.hasPass(d, "turbo") then
 		w += pass("turbo").walk
 	end
@@ -89,6 +86,42 @@ end
 -- Coins a pack gives: minutes of current income, at least its minimum.
 function Store.packCoins(item, ratePerSecond)
 	return math.max(item.min, math.floor((ratePerSecond or 0) * item.minutes * 60))
+end
+
+-- Can this player buy this item right now? Returns ok, reason.
+-- Limited items leave the store at item.ends; once-items sell once.
+function Store.canBuy(d, item, now)
+	if item.ends and now >= item.ends then
+		return false, "This offer has ended"
+	end
+	if item.once and d.bought and d.bought[item.key] then
+		return false, "You already have the " .. item.name
+	end
+	return true, nil
+end
+
+-- What a bundle gives, applied to d (pure; the server adds pets and toasts).
+-- Returns the coins it added.
+function Store.applyBundle(d, item, ratePerSecond, now)
+	for key, minutes in pairs(item.boosts or {}) do
+		Store.addBoost(d, key, minutes, now)
+	end
+	local coins = 0
+	if item.coinMinutes then
+		coins = math.max(item.coinMin or 0, math.floor((ratePerSecond or 0) * item.coinMinutes * 60))
+		d.coins += coins
+	end
+	if item.islandTier then
+		d.islandTier = math.min(Config.Shop.Island.MaxLevel, (d.islandTier or 0) + item.islandTier)
+	end
+	if item.luck then
+		d.luckLevel = math.min(Config.Shop.Luck.MaxLevel, (d.luckLevel or 0) + item.luck)
+	end
+	if item.once then
+		d.bought = d.bought or {}
+		d.bought[item.key] = true
+	end
+	return coins
 end
 
 -- Was this purchase already granted? (receipts keeps the last 200 ids)

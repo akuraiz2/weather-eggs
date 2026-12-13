@@ -79,11 +79,12 @@ function PlayerData.push(player)
 		multiplier = math.floor(Income.multiplier(d) * 100 + 0.5) / 100,
 		index = copy(d.index or {}),
 		rebirths = d.rebirths or 0,
-		upgrades = (d.bagLevel or 0) + (d.nestLevel or 0) + (d.speedLevel or 0) + (d.staminaLevel or 0) + #(d.clouds or {}),
+		upgrades = (d.bagLevel or 0) + (d.nestLevel or 0) + (d.speedLevel or 0) + (d.staminaLevel or 0) + (d.warmLevel or 0) + #(d.clouds or {}),
 		speedLevel = d.speedLevel or 0,
 		staminaLevel = d.staminaLevel or 0,
 		pets = #Pets.island(d),
-		maxPets = Config.MaxPets,
+		maxPets = Pets.capacity(d),
+		islandTier = d.islandTier or 0,
 		inventory = copy(d.pets),
 		inventorySize = Config.Pets.InventorySize,
 		equipped = copy(d.equipped or {}),
@@ -102,7 +103,11 @@ function PlayerData.push(player)
 			for k, v in pairs(d.passes or {}) do
 				passes[k] = v
 			end
-			return { boosts = boosts, passes = passes, walk = Store.walkBonus(d, t), stamina = Store.staminaMult(d) }
+			local bought = {}
+			for k, v in pairs(d.bought or {}) do
+				bought[k] = v
+			end
+			return { boosts = boosts, passes = passes, bought = bought, walk = Store.walkBonus(d, t), stamina = Store.staminaMult(d) }
 		end)(),
 		hatching = #d.nest,
 		-- Each nest slot for the HUD: egg, when it hatches (server clock) and

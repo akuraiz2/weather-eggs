@@ -37,7 +37,12 @@ local many = { pets = {}, equipped = {} }
 for i = 1, Config.MaxPets + 3 do
 	many.pets[i] = i == 1 and "Aurora" or "Rain"
 end
-check("island capped", #Pets.island(many) == Config.MaxPets)
+check("island capped", #Pets.island(many) == Config.BasePets)
+many.islandTier = 2
+check("island upgrades add spots", #Pets.island(many) == Config.BasePets + 2 * Config.Shop.Island.PetsPerTier)
+many.islandTier = 99
+check("spots never pass the pedestals", #Pets.island(many) == Config.MaxPets)
+many.islandTier = 0
 check("island best first", Pets.island(many)[1] == "Aurora")
 
 -- Full inventory: a better pet replaces the weakest, a worse one doesn't fit.

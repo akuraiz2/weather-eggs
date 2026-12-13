@@ -306,39 +306,103 @@ iconLeft(shopButton, nil, "icon_shop", 34)
 round(shopButton)
 shopButton.Parent = gui
 
+-- The coin shop: a header with your coins, section tabs, and item cards
+-- with level pips. Items come from the server (Hatch.shopList).
+local SHOP_W, SHOP_H = 600, 540
+local SECTIONS = {
+	{ key = "Gear", label = "GEAR", color = Color3.fromRGB(120, 200, 255) },
+	{ key = "Nest", label = "NEST", color = Color3.fromRGB(255, 170, 120) },
+	{ key = "Island", label = "ISLAND", color = Color3.fromRGB(91, 227, 176) },
+	{ key = "Clouds", label = "CLOUDS", color = Color3.fromRGB(190, 160, 255) },
+	{ key = "Rebirth", label = "REBIRTH", color = Color3.fromRGB(255, 120, 150) },
+}
+local SECTION_NOTE = {
+	Gear = "Carry more, walk faster, run longer. Reset on rebirth.",
+	Nest = "Hatch more eggs at once, and faster. Reset on rebirth.",
+	Island = "Permanent: kept when you rebirth. More pet spots, prettier island, more shinies.",
+	Clouds = "Put clouds over your island: matching eggs hatch 2x faster.",
+	Rebirth = "Start over for a bigger coin multiplier forever.",
+}
+local ITEM_ICON = {
+	bag = "icon_bag", speed = "icon_upgrade", stamina = "icon_upgrade", nest = "icon_eggs",
+	warm = "egg_sun", island = "icon_pets", luck = "sparkle", rebirth = "icon_upgrade",
+}
+local shopSection = "Gear"
+
 local panel = Instance.new("Frame")
 panel.Name = "Shop"
 panel.AnchorPoint = Vector2.new(0.5, 0.5)
 panel.Position = UDim2.new(0.5, 0, 0.5, 0)
-panel.Size = UDim2.new(0, 460, 0, 470)
+panel.Size = UDim2.new(0, SHOP_W, 0, SHOP_H)
 panel.BackgroundColor3 = CREAM
 panel.Visible = false
-round(panel, UDim.new(0, 24))
+round(panel, UDim.new(0, 26))
 panel.Parent = gui
-local sizeLimit = Instance.new("UISizeConstraint")
-sizeLimit.MaxSize = Vector2.new(460, 470)
-sizeLimit.Parent = panel
 local scale = Instance.new("UIScale")
 scale.Parent = panel
 
-local title = text(panel, "SHOP", 34)
-title.Size = UDim2.new(1, -90, 0, 56)
-title.Position = UDim2.new(0, 20, 0, 6)
+-- Header band.
+local header = Instance.new("Frame")
+header.Size = UDim2.new(1, 0, 0, 70)
+header.BackgroundColor3 = YOLK
+round(header, UDim.new(0, 26))
+header.Parent = panel
+local headerIcon = Icons.make("icon_shop", UDim2.new(0, 52, 0, 52), UDim2.new(0, 14, 0.5, -26))
+if headerIcon then
+	headerIcon.Parent = header
+end
+local title = text(header, "SHOP", 34)
+title.Size = UDim2.new(0, 200, 1, 0)
+title.Position = UDim2.new(0, headerIcon and 74 or 20, 0, 0)
+
+local wallet = Instance.new("Frame")
+wallet.Size = UDim2.new(0, 170, 0, 42)
+wallet.Position = UDim2.new(1, -240, 0.5, -21)
+wallet.BackgroundColor3 = CREAM
+round(wallet)
+wallet.Parent = header
+local walletIcon = Icons.make("coin", UDim2.new(0, 30, 0, 30), UDim2.new(0, 8, 0.5, -15))
+if walletIcon then
+	walletIcon.Parent = wallet
+end
+local walletText = text(wallet, "0", 22)
+walletText.Position = UDim2.new(0, 44, 0, 0)
+walletText.Size = UDim2.new(1, -52, 1, 0)
 
 local close = Instance.new("TextButton")
-close.Size = UDim2.new(0, 44, 0, 44)
-close.Position = UDim2.new(1, -58, 0, 12)
+close.Size = UDim2.new(0, 46, 0, 46)
+close.Position = UDim2.new(1, -60, 0.5, -23)
 close.BackgroundColor3 = Color3.fromRGB(255, 107, 107)
 close.Font = Enum.Font.FredokaOne
 close.TextSize = 24
 close.TextColor3 = INK
 close.Text = "X"
 round(close)
-close.Parent = panel
+close.Parent = header
+
+-- Section tabs.
+local tabs = Instance.new("Frame")
+tabs.BackgroundTransparency = 1
+tabs.Position = UDim2.new(0, 16, 0, 82)
+tabs.Size = UDim2.new(1, -32, 0, 40)
+tabs.Parent = panel
+local tabLayout = Instance.new("UIListLayout")
+tabLayout.FillDirection = Enum.FillDirection.Horizontal
+tabLayout.HorizontalAlignment = Enum.HorizontalAlignment.Center
+tabLayout.Padding = UDim.new(0, 8)
+tabLayout.Parent = tabs
+local tabButtons = {}
+
+local note = text(panel, "", 15)
+note.Font = Enum.Font.GothamMedium
+note.TextColor3 = Color3.fromRGB(74, 63, 107)
+note.TextXAlignment = Enum.TextXAlignment.Center
+note.Position = UDim2.new(0, 16, 0, 126)
+note.Size = UDim2.new(1, -32, 0, 22)
 
 local list = Instance.new("ScrollingFrame")
-list.Position = UDim2.new(0, 16, 0, 70)
-list.Size = UDim2.new(1, -32, 1, -86)
+list.Position = UDim2.new(0, 16, 0, 154)
+list.Size = UDim2.new(1, -32, 1, -170)
 list.BackgroundTransparency = 1
 list.BorderSizePixel = 0
 list.ScrollBarThickness = 6
@@ -346,89 +410,177 @@ list.AutomaticCanvasSize = Enum.AutomaticSize.Y
 list.CanvasSize = UDim2.new(0, 0, 0, 0)
 list.Parent = panel
 local listLayout = Instance.new("UIListLayout")
-listLayout.Padding = UDim.new(0, 8)
+listLayout.Padding = UDim.new(0, 10)
 listLayout.SortOrder = Enum.SortOrder.LayoutOrder
+listLayout.HorizontalAlignment = Enum.HorizontalAlignment.Center
 listLayout.Parent = list
+local listPad = Instance.new("UIPadding")
+listPad.PaddingTop = UDim.new(0, 4)
+listPad.PaddingBottom = UDim.new(0, 8)
+listPad.Parent = list
 
 local lastShop = {}
 local coins = 0
 local shownSignature = ""
+local drawShop
 
-local function drawShop()
+local function sectionColor(key)
+	for _, s in ipairs(SECTIONS) do
+		if s.key == key then
+			return s.color
+		end
+	end
+	return YOLK
+end
+
+for i, s in ipairs(SECTIONS) do
+	local b = Instance.new("TextButton")
+	b.Size = UDim2.new(0, 98, 1, 0)
+	b.LayoutOrder = i
+	b.Font = Enum.Font.FredokaOne
+	b.TextSize = 17
+	b.TextColor3 = INK
+	b.Text = s.label
+	round(b)
+	b.Parent = tabs
+	tabButtons[s.key] = b
+	b.Activated:Connect(function()
+		shopSection = s.key
+		list.CanvasPosition = Vector2.zero
+		drawShop()
+	end)
+end
+
+-- A row of small squares: filled = levels bought.
+local function pips(parent, level, max, color, pos)
+	local row = Instance.new("Frame")
+	row.BackgroundTransparency = 1
+	row.Position = pos
+	row.Size = UDim2.new(0, max * 16, 0, 12)
+	row.Parent = parent
+	local l = Instance.new("UIListLayout")
+	l.FillDirection = Enum.FillDirection.Horizontal
+	l.Padding = UDim.new(0, 4)
+	l.Parent = row
+	for k = 1, max do
+		local p = Instance.new("Frame")
+		p.Size = UDim2.new(0, 12, 0, 12)
+		p.BackgroundColor3 = k <= level and color or Color3.fromRGB(225, 220, 232)
+		local c = Instance.new("UICorner")
+		c.CornerRadius = UDim.new(0, 3)
+		c.Parent = p
+		local st = Instance.new("UIStroke")
+		st.Thickness = 1.5
+		st.Color = INK
+		st.Parent = p
+		p.Parent = row
+	end
+end
+
+drawShop = function()
+	walletText.Text = short(coins)
+	for key, b in pairs(tabButtons) do
+		local on = key == shopSection
+		b.BackgroundColor3 = on and sectionColor(key) or Color3.fromRGB(235, 228, 214)
+		b.TextTransparency = on and 0 or 0.35
+	end
+	note.Text = SECTION_NOTE[shopSection] or ""
 	for _, child in ipairs(list:GetChildren()) do
 		if child:IsA("Frame") then
 			child:Destroy()
 		end
 	end
-	for i, item in ipairs(lastShop) do
-		local row = Instance.new("Frame")
-		row.Size = UDim2.new(1, -10, 0, 64)
-		row.BackgroundColor3 = Color3.fromRGB(255, 255, 255)
-		row.LayoutOrder = i
-		round(row, UDim.new(0, 16))
-		row.Parent = list
+	local color = sectionColor(shopSection)
+	local order = 0
+	for _, item in ipairs(lastShop) do
+		if (item.cat or "Gear") == shopSection then
+			order += 1
+			local card = Instance.new("Frame")
+			card.Size = UDim2.new(1, -12, 0, 84)
+			card.BackgroundColor3 = Color3.fromRGB(255, 255, 255)
+			card.LayoutOrder = order
+			round(card, UDim.new(0, 18))
+			card.Parent = list
 
-		local iconName = item.id == "bag" and "icon_bag" or item.id == "nest" and "icon_eggs"
-			or (item.id == "speed" or item.id == "stamina") and "icon_upgrade"
-			or item.id == "rebirth" and "icon_upgrade"
-			or (string.sub(item.id, 1, 6) == "cloud_" and ("cloud_" .. string.lower(string.sub(item.id, 7))))
-		local rowIcon = iconName and Icons.make(iconName, UDim2.new(0, 48, 0, 48), UDim2.new(0, 8, 0.5, -24))
-		local left = 12
-		if rowIcon then
-			rowIcon.Parent = row
-			left = 62
-		end
-		local name = text(row, item.name, 20)
-		name.Size = UDim2.new(1, -150 - left + 12, 0, 30)
-		name.Position = UDim2.new(0, left, 0, 4)
-		local desc = text(row, item.desc, 15)
-		desc.Font = Enum.Font.GothamMedium
-		desc.TextScaled = true -- long lines shrink instead of hiding under the button
-		local descSize = Instance.new("UITextSizeConstraint")
-		descSize.MaxTextSize = 15
-		descSize.MinTextSize = 10
-		descSize.Parent = desc
-		desc.Size = UDim2.new(1, -150 - left + 12, 0, 24)
-		desc.Position = UDim2.new(0, left, 0, 34)
-		desc.TextColor3 = Color3.fromRGB(74, 63, 107)
+			-- Coloured icon tile.
+			local tile = Instance.new("Frame")
+			tile.Size = UDim2.new(0, 64, 0, 64)
+			tile.Position = UDim2.new(0, 10, 0.5, -32)
+			tile.BackgroundColor3 = color
+			round(tile, UDim.new(0, 14))
+			tile.Parent = card
+			local iconName = ITEM_ICON[item.id]
+				or (string.sub(item.id, 1, 6) == "cloud_" and ("cloud_" .. string.lower(string.sub(item.id, 7))))
+			local icon = iconName and Icons.make(iconName, UDim2.new(0, 52, 0, 52), UDim2.new(0.5, -26, 0.5, -26))
+			if icon then
+				icon.Parent = tile
+			end
 
-		local canAfford = coins >= item.price
-		local button = Instance.new("TextButton")
-		button.Size = UDim2.new(0, 120, 0, 44)
-		button.Position = UDim2.new(1, -130, 0.5, -22)
-		button.Font = Enum.Font.FredokaOne
-		button.TextSize = 20
-		button.TextColor3 = INK
-		if item.blocked then
-			button.Text = item.blocked
-			button.BackgroundColor3 = Color3.fromRGB(200, 196, 210)
-			button.AutoButtonColor = false
-		else
-			button.Text = short(item.price)
-			button.BackgroundColor3 = canAfford and YOLK or Color3.fromRGB(230, 220, 200)
+			local left = 86
+			local name = text(card, item.name, 21)
+			name.Size = UDim2.new(1, -left - 150, 0, 28)
+			name.Position = UDim2.new(0, left, 0, 6)
+			if item.max then
+				local lv = text(card, "Lv " .. item.level .. "/" .. item.max, 14, Color3.fromRGB(120, 110, 150))
+				lv.Size = UDim2.new(0, 70, 0, 16)
+				lv.Position = UDim2.new(0, left, 0, 36)
+				pips(card, item.level, item.max, color, UDim2.new(0, left + 66, 0, 38))
+			end
+			local desc = text(card, item.desc, 14)
+			desc.Font = Enum.Font.GothamMedium
+			desc.TextWrapped = true
+			desc.TextColor3 = Color3.fromRGB(74, 63, 107)
+			desc.TextYAlignment = Enum.TextYAlignment.Top
+			desc.Size = UDim2.new(1, -left - 150, 0, 30)
+			desc.Position = UDim2.new(0, left, 0, item.max and 54 or 36)
+
+			local canAfford = coins >= item.price
+			local button = Instance.new("TextButton")
+			button.Size = UDim2.new(0, 128, 0, 50)
+			button.Position = UDim2.new(1, -140, 0.5, -25)
+			button.Font = Enum.Font.FredokaOne
+			button.TextSize = 21
+			button.TextColor3 = INK
+			local function idle()
+				if item.blocked then
+					button.Text = string.upper(item.blocked)
+					button.BackgroundColor3 = Color3.fromRGB(200, 196, 210)
+					button.AutoButtonColor = false
+				else
+					button.Text = "   " .. short(item.price)
+					button.BackgroundColor3 = canAfford and YOLK or Color3.fromRGB(230, 220, 200)
+					button.TextTransparency = canAfford and 0 or 0.35
+				end
+			end
+			idle()
+			round(button)
+			button.Parent = card
+			if not item.blocked then
+				local coinIcon = Icons.make("coin", UDim2.new(0, 26, 0, 26), UDim2.new(0, 10, 0.5, -13))
+				if coinIcon then
+					coinIcon.Parent = button
+				end
+			end
+			button.Activated:Connect(function()
+				if item.blocked then
+					return
+				end
+				-- Big choices (rebirth) need a second tap within 3 seconds.
+				if item.confirm and button:GetAttribute("Armed") ~= true then
+					button:SetAttribute("Armed", true)
+					button.Text = "Sure?"
+					button.BackgroundColor3 = Color3.fromRGB(255, 107, 107)
+					task.delay(3, function()
+						if button.Parent then
+							button:SetAttribute("Armed", false)
+							idle()
+						end
+					end)
+					return
+				end
+				buyEvent:FireServer(item.id)
+			end)
 		end
-		round(button)
-		button.Parent = row
-		button.Activated:Connect(function()
-			if item.blocked then
-				return
-			end
-			-- Big choices (rebirth) need a second tap within 3 seconds.
-			if item.confirm and button:GetAttribute("Armed") ~= true then
-				button:SetAttribute("Armed", true)
-				button.Text = "Sure?"
-				button.BackgroundColor3 = Color3.fromRGB(255, 107, 107)
-				task.delay(3, function()
-					if button.Parent then
-						button:SetAttribute("Armed", false)
-						button.Text = short(item.price)
-						button.BackgroundColor3 = coins >= item.price and YOLK or Color3.fromRGB(230, 220, 200)
-					end
-				end)
-				return
-			end
-			buyEvent:FireServer(item.id)
-		end)
 	end
 end
 
@@ -454,7 +606,7 @@ end
 local shopOpen = false
 local function toggleShop()
 	shopOpen = not shopOpen
-	animatePanel(panel, scale, shopOpen, 460, 470)
+	animatePanel(panel, scale, shopOpen, SHOP_W, SHOP_H)
 	if shopOpen then
 		drawShop()
 	end
@@ -540,6 +692,7 @@ local onIndex -- set by the index panel below
 local onGuide -- set by the new-player guide below
 stateEvent.OnClientEvent:Connect(function(state)
 	coins = state.coins
+	walletText.Text = short(coins)
 	setCoins(state.coins)
 	if state.island and state.island > 0 then
 		islandText.Text = "Island " .. tostring(state.island)

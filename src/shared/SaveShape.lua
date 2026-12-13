@@ -13,6 +13,10 @@ SaveShape.TEMPLATE = {
 	bagLevel = 0,
 	speedLevel = 0,
 	staminaLevel = 0,
+	warmLevel = 0,
+	islandTier = 0, -- kept through rebirth
+	luckLevel = 0, -- kept through rebirth
+	bought = {}, -- one-per-player store bundles already bought
 	nestLevel = 0,
 	pets = {}, -- every pet owned (pet ids)
 	equipped = {}, -- pet ids following you (a subset of pets)
@@ -116,6 +120,14 @@ function SaveShape.toPlayer(saved)
 			end
 		end
 	end
+	local bought = {}
+	if type(saved.bought) == "table" then
+		for k, v in pairs(saved.bought) do
+			if type(k) == "string" and v == true then
+				bought[k] = true
+			end
+		end
+	end
 	local result = {
 		equipped = equipped,
 		passes = passes,
@@ -127,6 +139,10 @@ function SaveShape.toPlayer(saved)
 		bagLevel = bagLevel,
 		speedLevel = clampInt(saved.speedLevel, 0, Config.Shop.Speed.MaxLevel),
 		staminaLevel = clampInt(saved.staminaLevel, 0, Config.Shop.Stamina.MaxLevel),
+		warmLevel = clampInt(saved.warmLevel, 0, Config.Shop.Warm.MaxLevel),
+		islandTier = clampInt(saved.islandTier, 0, Config.Shop.Island.MaxLevel),
+		luckLevel = clampInt(saved.luckLevel, 0, Config.Shop.Luck.MaxLevel),
+		bought = bought,
 		bagSize = Config.StartBagSize + bagLevel,
 		nestLevel = nestLevel,
 		nestSize = nestSize,
@@ -147,6 +163,16 @@ function SaveShape.write(d, target)
 	target.bagLevel = d.bagLevel
 	target.speedLevel = d.speedLevel or 0
 	target.staminaLevel = d.staminaLevel or 0
+	target.warmLevel = d.warmLevel or 0
+	target.islandTier = d.islandTier or 0
+	target.luckLevel = d.luckLevel or 0
+	local bought = {}
+	for k, v in pairs(d.bought or {}) do
+		if v and not (d.testGrants or {})[k] then
+			bought[k] = true
+		end
+	end
+	target.bought = bought
 	target.nestLevel = d.nestLevel
 	local pets, clouds, nest = {}, {}, {}
 	for i, v in ipairs(d.pets) do
