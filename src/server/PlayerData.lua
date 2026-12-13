@@ -20,6 +20,7 @@ end
 local stateEvent = remote("State")
 local toastEvent = remote("Toast")
 PlayerData.BuyEvent = remote("Buy") -- client asks to buy; server decides
+PlayerData.RewardEvent = remote("Reward") -- server shows the come-back card
 remotes.Parent = ReplicatedStorage
 
 function PlayerData.create(player, fields)
@@ -77,6 +78,7 @@ function PlayerData.push(player)
 		clouds = copy(d.clouds),
 		shop = Hatch.shopList(d),
 		alert = PlayerData.alert(d),
+		streak = d.streak or 0,
 		shield = math.max(0, math.ceil((d.shieldUntil or 0) - workspace:GetServerTimeNow())),
 	})
 end

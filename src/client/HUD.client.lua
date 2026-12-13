@@ -284,6 +284,7 @@ stateEvent.OnClientEvent:Connect(function(state)
 	coinsText.Text = "Coins: " .. tostring(state.coins)
 	if state.island and state.island > 0 then
 		islandText.Text = "Island " .. tostring(state.island)
+			.. ((state.streak or 0) > 0 and (" · Day " .. state.streak) or "")
 	else
 		islandText.Text = "No free island"
 	end
@@ -353,4 +354,69 @@ task.spawn(function()
 		end
 		task.wait(0.25)
 	end
+end)
+
+-- Come-back card: what pets earned while you were away and today's gift.
+local rewardEvent = remotes:WaitForChild("Reward")
+
+local card = Instance.new("Frame")
+card.Name = "Reward"
+card.AnchorPoint = Vector2.new(0.5, 0.5)
+card.Position = UDim2.new(0.5, 0, 0.5, 0)
+card.Size = UDim2.new(0, 420, 0, 300)
+card.BackgroundColor3 = CREAM
+card.Visible = false
+card.ZIndex = 20
+round(card, UDim.new(0, 24))
+card.Parent = gui
+
+local cardScale = Instance.new("UIScale")
+cardScale.Parent = card
+
+local function cardLine(y, height, size, color)
+	local t = text(card, "", size, color)
+	t.Position = UDim2.new(0, 20, 0, y)
+	t.Size = UDim2.new(1, -40, 0, height)
+	t.TextXAlignment = Enum.TextXAlignment.Center
+	t.TextWrapped = true
+	t.ZIndex = 21
+	return t
+end
+
+local cardTitle = cardLine(16, 40, 30)
+local cardAway = cardLine(64, 56, 20)
+local cardGift = cardLine(124, 56, 20)
+local cardNext = cardLine(184, 30, 16, Color3.fromRGB(110, 100, 140))
+
+local okButton = Instance.new("TextButton")
+okButton.Size = UDim2.new(0, 180, 0, 48)
+okButton.Position = UDim2.new(0.5, -90, 1, -66)
+okButton.BackgroundColor3 = YOLK
+okButton.Font = Enum.Font.FredokaOne
+okButton.TextSize = 24
+okButton.TextColor3 = INK
+okButton.Text = "Collect!"
+okButton.ZIndex = 21
+round(okButton)
+okButton.Parent = card
+okButton.Activated:Connect(function()
+	card.Visible = false
+end)
+
+rewardEvent.OnClientEvent:Connect(function(r)
+	cardTitle.Text = (r.offlineCoins or 0) > 0 and "Welcome back!" or "Daily gift!"
+	if (r.offlineCoins or 0) > 0 then
+		cardAway.Text = "Your pets earned " .. r.offlineCoins .. " coins while you were away (" .. r.offlineTime .. ")"
+	else
+		cardAway.Text = "Pets keep earning while you're away (up to " .. r.maxHours .. "h)"
+	end
+	if r.gift then
+		cardGift.Text = "Day " .. r.streak .. " streak gift: " .. r.gift
+	else
+		cardGift.Text = "Day " .. r.streak .. " streak. Today's gift is already claimed"
+	end
+	cardNext.Text = "Come back tomorrow for " .. r.tomorrow .. ". Miss a day and the streak resets."
+	card.Visible = true
+	cardScale.Scale = 0.6
+	TweenService:Create(cardScale, TweenInfo.new(0.3, Enum.EasingStyle.Back), { Scale = 1 }):Play()
 end)

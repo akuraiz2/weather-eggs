@@ -131,4 +131,24 @@ Config.Events = {
 	},
 }
 
+-- Come-back rewards: pets keep earning while you're away (capped), and a
+-- daily gift that grows with your streak. Miss a day and the streak resets.
+Config.Comeback = {
+	OfflineMaxHours = 4, -- pets earn for at most this long while you're away
+	OfflineShare = 0.5, -- offline pets earn this share of their normal rate
+	OfflineMinSeconds = 60, -- shorter breaks don't show a reward
+	StudioNewDayEachJoin = true, -- in Studio, every join counts as the next day (to test streaks)
+	-- One gift per day, cycling every 7 days. Coin gifts pay at least `coins`,
+	-- or `minutes` of your pets' earnings if that is more.
+	Daily = {
+		{ coins = 100, minutes = 5 },
+		{ coins = 200, minutes = 10 },
+		{ egg = "Sun" },
+		{ coins = 400, minutes = 20 },
+		{ egg = "Thunder" },
+		{ coins = 800, minutes = 40 },
+		{ egg = "Rainbow" },
+	},
+}
+
 return Config

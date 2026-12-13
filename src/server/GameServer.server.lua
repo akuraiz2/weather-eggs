@@ -16,6 +16,8 @@ local SaveShape = require(Shared.SaveShape)
 local Stealing = require(script.Parent.Stealing)
 local WeatherEvents = require(script.Parent.WeatherEvents)
 local Events = require(Shared.Events)
+local Comeback = require(Shared.Comeback)
+local RunService = game:GetService("RunService")
 
 local function now()
 	return workspace:GetServerTimeNow()
@@ -91,6 +93,59 @@ end
 
 local loading = {} -- players whose save is still loading
 
+-- Come-back rewards on join: offline pet coins and the daily streak gift.
+local function grantComeback(player, d)
+	local t = now()
+	local rate = Hatch.totalRate(d.pets)
+	local offlineCoins, offlineSeconds = Comeback.offline(rate, d.lastSeen, t)
+	d.coins += offlineCoins
+
+	local today = Comeback.dayOf(t)
+	local lastDay = d.lastGiftDay
+	if RunService:IsStudio() and Config.Comeback.StudioNewDayEachJoin and lastDay >= 0 then
+		lastDay = today - 1 -- test streaks in Studio without waiting a day
+	end
+	local streak, newDay = Comeback.streak(d.streak, lastDay, today)
+	d.streak = streak
+	local giftText
+	if newDay then
+		d.lastGiftDay = today
+		local gift = Comeback.gift(streak)
+		if gift.egg then
+			if #d.nest < d.nestSize then
+				table.insert(d.nest, { egg = gift.egg, ends = t + Hatch.seconds(gift.egg, d.clouds) })
+				giftText = "A " .. gift.egg .. " egg, already in your nest"
+			else
+				local egg = Eggs.byName(gift.egg)
+				local coins = (egg and egg.value or 0) * Config.Hatch.FullSellMultiplier
+				d.coins += coins
+				giftText = "A " .. gift.egg .. " egg (nest full: " .. coins .. " coins)"
+			end
+		else
+			local coins = Comeback.giftCoins(gift, rate)
+			d.coins += coins
+			giftText = coins .. " coins"
+		end
+	end
+	d.lastSeen = t
+
+	if offlineCoins > 0 or giftText then
+		task.delay(2, function()
+			if player.Parent then
+				PlayerData.RewardEvent:FireClient(player, {
+					offlineCoins = offlineCoins,
+					offlineTime = offlineCoins > 0 and Comeback.duration(offlineSeconds) or nil,
+					streak = streak,
+					gift = giftText,
+					tomorrow = Comeback.describe(Comeback.gift(streak + 1), rate),
+					maxHours = Config.Comeback.OfflineMaxHours,
+				})
+			end
+		end)
+	end
+	return offlineCoins > 0 or giftText ~= nil
+end
+
 local function onPlayerAdded(player)
 	if PlayerData.get(player) or loading[player] then
 		return
@@ -111,6 +166,7 @@ local function onPlayerAdded(player)
 	d.profile = profile
 	d.island = claimIsland(player)
 	PlayerData.create(player, d)
+	local rewarded = grantComeback(player, d)
 	redraw(d)
 
 	-- Another server took this save (player joined somewhere else): stop here.
@@ -123,7 +179,7 @@ local function onPlayerAdded(player)
 
 	if SaveData.isOffline() then
 		task.delay(3, PlayerData.toast, player, "Saving is off in Studio: turn on API access to keep progress")
-	elseif #d.pets > 0 or d.coins > 0 then
+	elseif not rewarded and (#d.pets > 0 or d.coins > 0) then
 		task.delay(3, PlayerData.toast, player, "Welcome back! Progress loaded")
 	end
 
@@ -234,6 +290,7 @@ local function tick()
 				IslandVisuals.nestTimers(d.island, d.nest, t)
 			end
 		end
+		d.lastSeen = t
 		SaveData.write(d.profile, d) -- copy into the save; ProfileStore uploads it
 		PlayerData.push(player)
 	end

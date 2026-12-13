@@ -13,6 +13,9 @@ SaveShape.TEMPLATE = {
 	pets = {}, -- egg names
 	clouds = {}, -- weather names
 	nest = {}, -- { egg = name, ends = unix time it hatches }
+	lastSeen = 0, -- unix time of the last save (for offline earnings)
+	streak = 0, -- daily gift streak
+	lastGiftDay = -1, -- UTC day number of the last daily gift
 }
 
 local function clampInt(n, lo, hi)
@@ -72,6 +75,9 @@ function SaveShape.toPlayer(saved)
 		pets = pets,
 		clouds = clouds,
 		nest = nest,
+		lastSeen = type(saved.lastSeen) == "number" and saved.lastSeen == saved.lastSeen and saved.lastSeen or 0,
+		streak = clampInt(saved.streak, 0, 100000),
+		lastGiftDay = type(saved.lastGiftDay) == "number" and math.floor(saved.lastGiftDay) or -1,
 	}
 end
 
@@ -93,6 +99,9 @@ function SaveShape.write(d, target)
 	target.pets = pets
 	target.clouds = clouds
 	target.nest = nest
+	target.lastSeen = d.lastSeen or 0
+	target.streak = d.streak or 0
+	target.lastGiftDay = d.lastGiftDay or -1
 end
 
 return SaveShape
