@@ -161,7 +161,8 @@ local function drawBag(bag, bagSize)
 	-- Widen the bar to fit bigger bags later.
 	local width = 116 + bagSize * 36
 	bagFrame.Size = UDim2.new(0, width, 0, 64)
-	bagFrame.Position = UDim2.new(0.5, -width / 2, 1, -96)
+	bagFrame.AnchorPoint = Vector2.new(0.5, 1)
+	bagFrame.Position = UDim2.new(0.5, 0, 1, -20)
 end
 
 -- Toast: a short message that pops up, then fades.
@@ -180,8 +181,8 @@ toastEvent.OnClientEvent:Connect(function(message)
 	local myId = toastId
 	toastText.Text = message
 	toast.Visible = true
-	toast.Position = UDim2.new(0.5, -220, 0, 70)
-	TweenService:Create(toast, TweenInfo.new(0.2, Enum.EasingStyle.Back), { Position = UDim2.new(0.5, -220, 0, 90) }):Play()
+	toast.Position = UDim2.new(0.5, 0, 0, 70)
+	TweenService:Create(toast, TweenInfo.new(0.2, Enum.EasingStyle.Back), { Position = UDim2.new(0.5, 0, 0, 90) }):Play()
 	task.delay(2.2, function()
 		if toastId == myId then
 			toast.Visible = false
@@ -806,3 +807,140 @@ gui.DescendantAdded:Connect(function(d)
 		juiceButton(d)
 	end
 end)
+
+-- Layout: grouped like a Roblox simulator HUD and scaled to the screen.
+--  * top-left: your money (coins, income, shield)
+--  * top-right: the world (event timer, island + streak, nest)
+--  * left side: big square buttons with icons (Shop, Index, Rebirth)
+--  * centre top: alerts and messages; bottom centre: your bag
+-- Every group scales with the screen, so phones and big monitors both fit.
+local camera = workspace.CurrentCamera
+
+local function stack(name, anchor, pos, align, padding)
+	local f = Instance.new("Frame")
+	f.Name = name
+	f.BackgroundTransparency = 1
+	f.AnchorPoint = anchor
+	f.Position = pos
+	f.Size = UDim2.new(0, 0, 0, 0)
+	f.AutomaticSize = Enum.AutomaticSize.XY
+	local l = Instance.new("UIListLayout")
+	l.Padding = UDim.new(0, padding or 10)
+	l.HorizontalAlignment = align
+	l.SortOrder = Enum.SortOrder.LayoutOrder
+	l.Parent = f
+	f.Parent = gui
+	return f
+end
+
+local topLeft = stack("TopLeft", Vector2.new(0, 0), UDim2.new(0, 14, 0, 10), Enum.HorizontalAlignment.Left, 8)
+local topRight = stack("TopRight", Vector2.new(1, 0), UDim2.new(1, -14, 0, 10), Enum.HorizontalAlignment.Right, 8)
+local side = stack("Side", Vector2.new(0, 0.5), UDim2.new(0, 14, 0.5, 20), Enum.HorizontalAlignment.Left, 12)
+
+local function put(obj, parent, order, size)
+	obj.Parent = parent
+	obj.LayoutOrder = order
+	if size then
+		obj.Size = size
+	end
+end
+put(coinsPill, topLeft, 1, UDim2.new(0, 250, 0, 60))
+put(ratePill, topLeft, 2, UDim2.new(0, 210, 0, 40))
+put(shieldPill, topLeft, 3)
+put(eventPill, topRight, 1, UDim2.new(0, 300, 0, 52))
+put(islandPill, topRight, 2, UDim2.new(0, 210, 0, 40))
+put(nestPill, topRight, 3, UDim2.new(0, 210, 0, 40))
+coinsText.TextSize = 30
+
+-- Centre-top and bottom pieces scale around their own anchor.
+alertPill.AnchorPoint = Vector2.new(0.5, 0)
+alertPill.Position = UDim2.new(0.5, 0, 0, 10)
+toast.AnchorPoint = Vector2.new(0.5, 0)
+toast.Position = UDim2.new(0.5, 0, 0, 90)
+guidePill.AnchorPoint = Vector2.new(0.5, 1)
+guidePill.Position = UDim2.new(0.5, 0, 1, -104)
+
+-- Square side buttons: big icon, short label, key hint on PC.
+local hasKeys = UserInputService.KeyboardEnabled
+local function sideTile(button, iconName, label, key, color, order)
+	button.Text = ""
+	button.Size = UDim2.new(0, 84, 0, 84)
+	button.BackgroundColor3 = color
+	for _, c in ipairs(button:GetChildren()) do
+		if c.Name == "Icon" or c:IsA("UIPadding") then
+			c:Destroy()
+		elseif c:IsA("UICorner") then
+			c.CornerRadius = UDim.new(0, 20)
+		end
+	end
+	local icon = Icons.make(iconName, UDim2.new(0, 56, 0, 56), UDim2.new(0.5, -28, 0, 4))
+	if icon then
+		icon.ZIndex = button.ZIndex + 1
+		icon.Parent = button
+	end
+	local t = Instance.new("TextLabel")
+	t.BackgroundTransparency = 1
+	t.Size = UDim2.new(1, 0, 0, icon and 24 or 84)
+	t.Position = icon and UDim2.new(0, 0, 1, -26) or UDim2.new(0, 0, 0, 0)
+	t.Font = Enum.Font.FredokaOne
+	t.TextSize = icon and 18 or 20
+	t.Text = label
+	t.TextColor3 = Color3.new(1, 1, 1)
+	t.ZIndex = button.ZIndex + 2
+	local stroke = Instance.new("UIStroke")
+	stroke.Thickness = 2.5
+	stroke.Color = INK
+	stroke.Parent = t
+	t.Parent = button
+	if hasKeys and key then
+		local k = Instance.new("TextLabel")
+		k.Size = UDim2.new(0, 26, 0, 26)
+		k.Position = UDim2.new(0, -8, 0, -8)
+		k.BackgroundColor3 = CREAM
+		k.Font = Enum.Font.FredokaOne
+		k.TextSize = 16
+		k.TextColor3 = INK
+		k.Text = key
+		k.ZIndex = button.ZIndex + 3
+		round(k)
+		k.Parent = button
+	end
+	put(button, side, order)
+end
+
+sideTile(shopButton, "icon_shop", "SHOP", "Q", YOLK, 1)
+sideTile(indexButton, "icon_pets", "INDEX", "I", Color3.fromRGB(190, 160, 255), 2)
+
+local rebirthButton = Instance.new("TextButton")
+rebirthButton.Name = "RebirthButton"
+rebirthButton.AutoButtonColor = true
+round(rebirthButton)
+rebirthButton.Parent = gui
+sideTile(rebirthButton, "icon_upgrade", "REBIRTH", nil, Color3.fromRGB(255, 150, 190), 3)
+rebirthButton.Activated:Connect(function()
+	if not panel.Visible then
+		toggleShop()
+	end
+	task.defer(function()
+		list.CanvasPosition = Vector2.new(0, list.AbsoluteCanvasSize.Y) -- rebirth is the last row
+	end)
+end)
+
+-- One scale for the whole HUD, from the screen size (1280x760 = 1).
+local scaled = { topLeft, topRight, side, bagFrame, toast, alertPill, guidePill }
+local scales = {}
+for _, obj in ipairs(scaled) do
+	local s = Instance.new("UIScale")
+	s.Name = "Responsive"
+	s.Parent = obj
+	table.insert(scales, s)
+end
+local function rescale()
+	local v = camera.ViewportSize
+	local s = math.clamp(math.min(v.X / 1280, v.Y / 760), 0.55, 1.15)
+	for _, sc in ipairs(scales) do
+		sc.Scale = s
+	end
+end
+rescale()
+camera:GetPropertyChangedSignal("ViewportSize"):Connect(rescale)
