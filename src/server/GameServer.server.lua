@@ -8,7 +8,13 @@ Players.CharacterAutoLoads = false -- we spawn players ourselves, on their islan
 local Shared = ReplicatedStorage:WaitForChild("Shared")
 local Config = require(Shared.Config)
 local Eggs = require(Shared.Eggs)
+local Hatch = require(Shared.Hatch)
 local PlayerData = require(script.Parent.PlayerData)
+local IslandVisuals = require(script.Parent.IslandVisuals)
+
+local function now()
+	return workspace:GetServerTimeNow()
+end
 
 local islands = workspace:WaitForChild("Map"):WaitForChild("Islands")
 
@@ -28,6 +34,16 @@ local function releaseIsland(island)
 	if island then
 		island:SetAttribute("OwnerId", 0)
 		island.OwnerSign.Label.Text = "Free island"
+		IslandVisuals.clearAll(island)
+	end
+end
+
+-- Redraw everything the player owns on their island.
+local function redraw(d)
+	if d.island then
+		IslandVisuals.nest(d.island, d.nest, now())
+		IslandVisuals.pets(d.island, d.pets)
+		IslandVisuals.clouds(d.island, d.clouds)
 	end
 end
 
@@ -70,8 +86,14 @@ local function onPlayerAdded(player)
 	end
 	PlayerData.create(player, {
 		coins = Config.StartingCoins,
-		bag = {},
+		bag = {}, -- egg names being carried
 		bagSize = Config.StartBagSize,
+		bagLevel = 0,
+		nest = {}, -- { egg = name, ends = server time it hatches }
+		nestSize = Config.StartNestSize,
+		nestLevel = 0,
+		pets = {}, -- egg names of hatched pets
+		clouds = {}, -- weather names of bought clouds
 		island = claimIsland(player),
 	})
 	player.CharacterAdded:Connect(function(character)
@@ -113,14 +135,79 @@ local function setUpNest(island)
 			PlayerData.toast(player, "Your bag is empty. Catch eggs in the Storm Field!")
 			return
 		end
-		local gained = Eggs.bagValue(d.bag)
-		local count = #d.bag
+		-- Best eggs go into free nest slots to hatch; the rest sell now.
+		local toNest, toSell = Hatch.split(d.bag, d.nestSize - #d.nest)
+		local t = now()
+		for _, name in ipairs(toNest) do
+			table.insert(d.nest, { egg = name, ends = t + Hatch.seconds(name, d.clouds) })
+		end
+		local gained = Eggs.bagValue(toSell)
 		d.coins += gained
 		d.bag = {}
+		IslandVisuals.nest(island, d.nest, t)
 		PlayerData.push(player)
-		PlayerData.toast(player, string.format("+%d coins for %d egg%s", gained, count, count == 1 and "" or "s"))
+		local parts = {}
+		if #toNest > 0 then
+			table.insert(parts, #toNest .. " hatching")
+		end
+		if #toSell > 0 then
+			table.insert(parts, "+" .. gained .. " coins")
+		end
+		PlayerData.toast(player, table.concat(parts, ", "))
 	end)
 end
+
+-- Every second: pets pay coins, timers tick, ready eggs hatch.
+local function tick()
+	local t = now()
+	for player, d in pairs(PlayerData.all()) do
+		d.coins += Hatch.totalRate(d.pets)
+		local hatched = false
+		for i = #d.nest, 1, -1 do
+			local slot = d.nest[i]
+			if t >= slot.ends then
+				table.remove(d.nest, i)
+				hatched = true
+				if #d.pets < Config.MaxPets then
+					table.insert(d.pets, slot.egg)
+					PlayerData.toast(player, "Your " .. slot.egg .. " egg hatched!")
+				else
+					local egg = Eggs.byName(slot.egg)
+					local coins = (egg and egg.value or 0) * Config.Hatch.FullSellMultiplier
+					d.coins += coins
+					PlayerData.toast(player, "Island full of pets: sold a " .. slot.egg .. " egg for " .. coins)
+				end
+			end
+		end
+		if d.island then
+			if hatched then
+				redraw(d)
+			else
+				IslandVisuals.nestTimers(d.island, d.nest, t)
+			end
+		end
+		PlayerData.push(player)
+	end
+end
+
+-- Shop: the client only asks; prices and rules are checked here.
+PlayerData.BuyEvent.OnServerEvent:Connect(function(player, id)
+	local d = PlayerData.get(player)
+	if not d or type(id) ~= "string" then
+		return
+	end
+	local ok, result = Hatch.canBuy(d, id)
+	if not ok then
+		PlayerData.toast(player, result)
+		return
+	end
+	Hatch.apply(d, id, result)
+	if d.island then
+		IslandVisuals.clouds(d.island, d.clouds)
+	end
+	PlayerData.push(player)
+	PlayerData.toast(player, "Bought!")
+end)
 
 for _, island in ipairs(islands:GetChildren()) do
 	setUpNest(island)
@@ -138,3 +225,8 @@ Players.PlayerRemoving:Connect(function(player)
 	end
 	PlayerData.remove(player)
 end)
+
+while true do
+	task.wait(1)
+	tick()
+end

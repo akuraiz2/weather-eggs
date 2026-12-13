@@ -63,6 +63,13 @@ local coinsText = text(coinsPill, "Coins: ...", 28)
 local islandPill = pill("Island", UDim2.new(0, 16, 0, 78), UDim2.new(0, 200, 0, 40), CREAM)
 local islandText = text(islandPill, "Island: ...", 20)
 
+local MINT = Color3.fromRGB(91, 227, 176)
+local ratePill = pill("Rate", UDim2.new(0, 16, 0, 128), UDim2.new(0, 200, 0, 40), MINT)
+local rateText = text(ratePill, "+0 coins/sec", 20)
+
+local nestPill = pill("NestInfo", UDim2.new(0, 16, 0, 178), UDim2.new(0, 200, 0, 40), CREAM)
+local nestText = text(nestPill, "Nest 0/3 · Pets 0/8", 18)
+
 -- Bag: one egg-shaped slot per space, filled with the egg's colour.
 local bagFrame = pill("Bag", UDim2.new(0.5, -170, 1, -96), UDim2.new(0, 340, 0, 64), INK)
 local bagLabel = text(bagFrame, "Bag", 18, CREAM)
@@ -128,7 +135,137 @@ toastEvent.OnClientEvent:Connect(function(message)
 	end)
 end)
 
+-- Shop: a button (or Q) opens a panel; each row asks the server to buy.
+local UserInputService = game:GetService("UserInputService")
+local buyEvent = remotes:WaitForChild("Buy")
+
+local shopButton = Instance.new("TextButton")
+shopButton.Name = "ShopButton"
+shopButton.Position = UDim2.new(0, 16, 0, 228)
+shopButton.Size = UDim2.new(0, 200, 0, 48)
+shopButton.BackgroundColor3 = YOLK
+shopButton.Font = Enum.Font.FredokaOne
+shopButton.TextSize = 24
+shopButton.TextColor3 = INK
+shopButton.Text = "SHOP (Q)"
+round(shopButton)
+shopButton.Parent = gui
+
+local panel = Instance.new("Frame")
+panel.Name = "Shop"
+panel.AnchorPoint = Vector2.new(0.5, 0.5)
+panel.Position = UDim2.new(0.5, 0, 0.5, 0)
+panel.Size = UDim2.new(0, 460, 0, 470)
+panel.BackgroundColor3 = CREAM
+panel.Visible = false
+round(panel, UDim.new(0, 24))
+panel.Parent = gui
+local sizeLimit = Instance.new("UISizeConstraint")
+sizeLimit.MaxSize = Vector2.new(460, 470)
+sizeLimit.Parent = panel
+local scale = Instance.new("UIScale")
+scale.Parent = panel
+
+local title = text(panel, "SHOP", 34)
+title.Size = UDim2.new(1, -90, 0, 56)
+title.Position = UDim2.new(0, 20, 0, 6)
+
+local close = Instance.new("TextButton")
+close.Size = UDim2.new(0, 44, 0, 44)
+close.Position = UDim2.new(1, -58, 0, 12)
+close.BackgroundColor3 = Color3.fromRGB(255, 107, 107)
+close.Font = Enum.Font.FredokaOne
+close.TextSize = 24
+close.TextColor3 = INK
+close.Text = "X"
+round(close)
+close.Parent = panel
+
+local list = Instance.new("ScrollingFrame")
+list.Position = UDim2.new(0, 16, 0, 70)
+list.Size = UDim2.new(1, -32, 1, -86)
+list.BackgroundTransparency = 1
+list.BorderSizePixel = 0
+list.ScrollBarThickness = 6
+list.AutomaticCanvasSize = Enum.AutomaticSize.Y
+list.CanvasSize = UDim2.new(0, 0, 0, 0)
+list.Parent = panel
+local listLayout = Instance.new("UIListLayout")
+listLayout.Padding = UDim.new(0, 8)
+listLayout.SortOrder = Enum.SortOrder.LayoutOrder
+listLayout.Parent = list
+
+local lastShop = {}
+local coins = 0
+local shownSignature = ""
+
+local function drawShop()
+	for _, child in ipairs(list:GetChildren()) do
+		if child:IsA("Frame") then
+			child:Destroy()
+		end
+	end
+	for i, item in ipairs(lastShop) do
+		local row = Instance.new("Frame")
+		row.Size = UDim2.new(1, -10, 0, 64)
+		row.BackgroundColor3 = Color3.fromRGB(255, 255, 255)
+		row.LayoutOrder = i
+		round(row, UDim.new(0, 16))
+		row.Parent = list
+
+		local name = text(row, item.name, 20)
+		name.Size = UDim2.new(1, -150, 0, 30)
+		name.Position = UDim2.new(0, 12, 0, 4)
+		local desc = text(row, item.desc, 15)
+		desc.Font = Enum.Font.GothamMedium
+		desc.Size = UDim2.new(1, -150, 0, 24)
+		desc.Position = UDim2.new(0, 12, 0, 34)
+		desc.TextColor3 = Color3.fromRGB(74, 63, 107)
+
+		local canAfford = coins >= item.price
+		local button = Instance.new("TextButton")
+		button.Size = UDim2.new(0, 120, 0, 44)
+		button.Position = UDim2.new(1, -130, 0.5, -22)
+		button.Font = Enum.Font.FredokaOne
+		button.TextSize = 20
+		button.TextColor3 = INK
+		if item.blocked then
+			button.Text = item.blocked
+			button.BackgroundColor3 = Color3.fromRGB(200, 196, 210)
+			button.AutoButtonColor = false
+		else
+			button.Text = tostring(item.price)
+			button.BackgroundColor3 = canAfford and YOLK or Color3.fromRGB(230, 220, 200)
+		end
+		round(button)
+		button.Parent = row
+		button.Activated:Connect(function()
+			if not item.blocked then
+				buyEvent:FireServer(item.id)
+			end
+		end)
+	end
+end
+
+local function toggleShop()
+	panel.Visible = not panel.Visible
+	if panel.Visible then
+		local view = workspace.CurrentCamera.ViewportSize
+		scale.Scale = math.min(1, (view.X - 32) / 460, (view.Y - 40) / 470)
+		drawShop()
+	end
+end
+
+shopButton.Activated:Connect(toggleShop)
+close.Activated:Connect(toggleShop)
+UserInputService.InputBegan:Connect(function(input, processed)
+	if not processed and input.KeyCode == Enum.KeyCode.Q then
+		toggleShop()
+	end
+end)
+
 stateEvent.OnClientEvent:Connect(function(state)
+	coins = state.coins
 	coinsText.Text = "Coins: " .. tostring(state.coins)
 	if state.island and state.island > 0 then
 		islandText.Text = "Island " .. tostring(state.island)
@@ -136,4 +273,18 @@ stateEvent.OnClientEvent:Connect(function(state)
 		islandText.Text = "No free island"
 	end
 	drawBag(state.bag or {}, state.bagSize or 0)
+	rateText.Text = "+" .. tostring(state.rate or 0) .. " coins/sec"
+	nestText.Text = string.format("Nest %d/%d · Pets %d/%d", state.hatching or 0, state.nestSize or 0, state.pets or 0, state.maxPets or 0)
+	-- Redraw the shop only when something on it changed, so buttons
+	-- aren't rebuilt under your finger every second.
+	lastShop = state.shop or {}
+	local sig = {}
+	for _, item in ipairs(lastShop) do
+		table.insert(sig, item.id .. item.price .. (item.blocked or "") .. tostring(coins >= item.price))
+	end
+	local signature = table.concat(sig, "|")
+	if panel.Visible and signature ~= shownSignature then
+		shownSignature = signature
+		drawShop()
+	end
 end)

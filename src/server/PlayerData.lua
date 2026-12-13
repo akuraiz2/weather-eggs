@@ -1,19 +1,25 @@
--- Shared server state for every player: coins, bag, island.
--- Both GameServer and EggSpawner use this module, so there is one copy of the data.
+-- Shared server state for every player: coins, bag, nest, pets, clouds, island.
+-- Every server script uses this module, so there is one copy of the data.
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
+local Shared = ReplicatedStorage:WaitForChild("Shared")
+local Hatch = require(Shared.Hatch)
+local Config = require(Shared.Config)
 
 local PlayerData = {}
 
-local data = {} -- [player] = { coins, bag = {egg names}, bagSize, island }
+local data = {} -- [player] = see GameServer onPlayerAdded for the fields
 
 local remotes = Instance.new("Folder")
 remotes.Name = "Remotes"
-local stateEvent = Instance.new("RemoteEvent")
-stateEvent.Name = "State"
-stateEvent.Parent = remotes
-local toastEvent = Instance.new("RemoteEvent")
-toastEvent.Name = "Toast"
-toastEvent.Parent = remotes
+local function remote(name)
+	local r = Instance.new("RemoteEvent")
+	r.Name = name
+	r.Parent = remotes
+	return r
+end
+local stateEvent = remote("State")
+local toastEvent = remote("Toast")
+PlayerData.BuyEvent = remote("Buy") -- client asks to buy; server decides
 remotes.Parent = ReplicatedStorage
 
 function PlayerData.create(player, fields)
@@ -25,8 +31,20 @@ function PlayerData.get(player)
 	return data[player]
 end
 
+function PlayerData.all()
+	return data
+end
+
 function PlayerData.remove(player)
 	data[player] = nil
+end
+
+local function copy(list)
+	local out = {}
+	for i, v in ipairs(list) do
+		out[i] = v
+	end
+	return out
 end
 
 -- Send the player's current state to their HUD.
@@ -35,15 +53,18 @@ function PlayerData.push(player)
 	if not d then
 		return
 	end
-	local bag = {}
-	for i, name in ipairs(d.bag) do
-		bag[i] = name
-	end
 	stateEvent:FireClient(player, {
 		coins = d.coins,
-		bag = bag,
+		bag = copy(d.bag),
 		bagSize = d.bagSize,
 		island = d.island and d.island:GetAttribute("Index") or 0,
+		rate = Hatch.totalRate(d.pets),
+		pets = #d.pets,
+		maxPets = Config.MaxPets,
+		hatching = #d.nest,
+		nestSize = d.nestSize,
+		clouds = copy(d.clouds),
+		shop = Hatch.shopList(d),
 	})
 end
 

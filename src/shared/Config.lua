@@ -52,6 +52,32 @@ Config.Field = {
 
 Config.StartingCoins = 0
 Config.StartBagSize = 5
+Config.StartNestSize = 3 -- eggs that can hatch at the same time
+Config.MaxPets = 8 -- pets that fit on an island
+
+-- Hatching: seconds to hatch, sped up by a matching cloud on your island.
+-- PetRate = coins per second each hatched pet earns.
+Config.Hatch = {
+	Seconds = { Rain = 30, Snow = 30, Sun = 60, Thunder = 120, Rainbow = 90 },
+	MatchSpeed = 2, -- a matching cloud makes hatching this many times faster
+	PetRate = { Rain = 1, Snow = 1, Sun = 3, Thunder = 8, Rainbow = 25 },
+	FullSellMultiplier = 2, -- island full of pets: a hatched egg sells for value x this
+}
+
+-- Shop prices. Upgrades cost Base x Growth^level.
+Config.Shop = {
+	Bag = { Base = 100, Growth = 1.6, MaxLevel = 10 },
+	Nest = { Base = 250, Growth = 1.8, MaxLevel = 6 },
+	Clouds = { Rain = 150, Snow = 150, Sun = 400, Thunder = 1200 },
+	CloudOrder = { "Rain", "Snow", "Sun", "Thunder" },
+}
+
+Config.CloudColors = {
+	Rain = { 90, 120, 170 },
+	Snow = { 250, 250, 255 },
+	Sun = { 255, 228, 140 },
+	Thunder = { 95, 65, 140 },
+}
 Config.CloudSlotsPerIsland = 3
 
 return Config
