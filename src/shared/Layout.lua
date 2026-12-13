@@ -43,11 +43,18 @@ function Layout.cloudSlotPoint(i, k)
 	}
 end
 
+-- How far the square Storm Field reaches from its centre at angle a
+-- (60 straight out, about 85 towards a corner).
+function Layout.fieldEdge(a)
+	return M.FieldRadius / math.max(math.abs(math.cos(a)), math.abs(math.sin(a)))
+end
+
 -- Bridge from the field edge to the island edge, along the island's angle.
--- Returns its middle point, length and the two end points.
+-- It starts exactly where the square field ends, so the two never overlap
+-- (overlapping flat tops flicker). Returns its middle point, length and ends.
 function Layout.bridge(i)
 	local a = Layout.islandAngle(i)
-	local r1 = M.FieldRadius
+	local r1 = Layout.fieldEdge(a)
 	local r2 = M.RingRadius - M.IslandRadius
 	local y = M.BaseY + M.FieldHeight / 2 - M.BridgeThickness / 2
 	local from = { x = math.cos(a) * r1, y = y, z = math.sin(a) * r1 }

@@ -17,9 +17,13 @@ Config.Map = {
 
 -- Colours as {r, g, b} so this file stays plain data.
 Config.Colors = {
-	Field = { 120, 132, 150 },
-	Island = { 136, 170, 140 },
-	Bridge = { 245, 245, 250 },
+	Field = { 104, 138, 112 }, -- storm grass, a bit darker than the islands
+	FieldEdge = { 132, 128, 140 }, -- stone border
+	Island = { 126, 196, 120 },
+	IslandGrassDark = { 98, 168, 96 },
+	Dirt = { 150, 110, 80 },
+	Bridge = { 186, 132, 84 }, -- wooden planks
+	BridgeRope = { 112, 78, 50 },
 	Nest = { 200, 135, 77 }, -- rim
 	NestInside = { 139, 90, 43 },
 	CloudSlot = { 235, 240, 250 },
@@ -31,8 +35,12 @@ Config.Colors = {
 Config.Eggs = {
 	{ name = "Rain", weight = 40, value = 10, color = { 135, 216, 255 }, accent = { 43, 130, 246 }, rarity = "Common" },
 	{ name = "Snow", weight = 30, value = 10, color = { 255, 255, 255 }, accent = { 191, 230, 255 }, rarity = "Common" },
+	{ name = "Fog", weight = 25, value = 14, color = { 206, 210, 224 }, accent = { 132, 140, 168 }, rarity = "Common" },
 	{ name = "Sun", weight = 20, value = 25, color = { 255, 215, 90 }, accent = { 255, 138, 0 }, rarity = "Uncommon" },
+	{ name = "Wind", weight = 14, value = 35, color = { 160, 240, 200 }, accent = { 36, 168, 128 }, rarity = "Uncommon" },
 	{ name = "Thunder", weight = 10, value = 60, color = { 142, 92, 255 }, accent = { 255, 225, 77 }, rarity = "Rare" },
+	{ name = "Hail", weight = 6, value = 90, color = { 196, 236, 255 }, accent = { 70, 140, 220 }, rarity = "Rare" },
+	{ name = "Aurora", weight = 1.5, value = 400, color = { 70, 225, 190 }, accent = { 190, 110, 255 }, rarity = "Legendary" },
 }
 
 -- Rainbow eggs only drop during the Rainbow event.
@@ -59,9 +67,9 @@ Config.MaxPets = 8 -- pets that fit on an island
 -- Hatching: seconds to hatch, sped up by a matching cloud on your island.
 -- PetRate = coins per second each hatched pet earns.
 Config.Hatch = {
-	Seconds = { Rain = 30, Snow = 30, Sun = 60, Thunder = 120, Rainbow = 90 },
+	Seconds = { Rain = 30, Snow = 30, Fog = 40, Sun = 60, Wind = 80, Thunder = 120, Hail = 150, Aurora = 240, Rainbow = 90 },
 	MatchSpeed = 2, -- a matching cloud makes hatching this many times faster
-	PetRate = { Rain = 1, Snow = 1, Sun = 3, Thunder = 8, Rainbow = 25 },
+	PetRate = { Rain = 1, Snow = 1, Fog = 2, Sun = 3, Wind = 5, Thunder = 8, Hail = 12, Aurora = 40, Rainbow = 25 },
 	FullSellMultiplier = 2, -- island full of pets: a hatched egg sells for value x this
 }
 
@@ -71,8 +79,8 @@ Config.Shop = {
 	Nest = { Base = 250, Growth = 1.8, MaxLevel = 6 },
 	Speed = { Base = 200, Growth = 1.7, MaxLevel = 8 }, -- faster walking
 	Stamina = { Base = 150, Growth = 1.6, MaxLevel = 8 }, -- longer sprints
-	Clouds = { Rain = 150, Snow = 150, Sun = 400, Thunder = 1200 },
-	CloudOrder = { "Rain", "Snow", "Sun", "Thunder" },
+	Clouds = { Rain = 150, Snow = 150, Fog = 250, Sun = 400, Wind = 700, Thunder = 1200, Hail = 2500, Aurora = 9000 },
+	CloudOrder = { "Rain", "Snow", "Fog", "Sun", "Wind", "Thunder", "Hail", "Aurora" },
 }
 
 -- Colours from the reference sheet (main = top puffs, shade = lower puffs).
@@ -81,6 +89,10 @@ Config.CloudColors = {
 	Snow = { main = { 255, 255, 255 }, shade = { 230, 243, 255 } },
 	Sun = { main = { 255, 247, 194 }, shade = { 255, 229, 122 } },
 	Thunder = { main = { 106, 75, 168 }, shade = { 68, 47, 117 } },
+	Fog = { main = { 222, 226, 236 }, shade = { 176, 182, 200 } },
+	Wind = { main = { 200, 250, 225 }, shade = { 120, 210, 170 } },
+	Hail = { main = { 220, 244, 255 }, shade = { 140, 190, 235 } },
+	Aurora = { main = { 140, 245, 215 }, shade = { 170, 120, 250 } },
 }
 Config.CloudSlotsPerIsland = 3
 
@@ -190,6 +202,13 @@ Config.Move = {
 -- Empty = the HUD uses plain coloured shapes instead.
 Config.Icons = {
 	Atlas = "rbxassetid://132123286992668",
+}
+
+-- Cinematic touches: a short fly-over when you join, and area titles.
+Config.Cinematic = {
+	IntroSeconds = 7, -- the join fly-over (any key or click skips it)
+	IntroInStudio = true, -- set false to skip the intro while testing in Studio
+	AreaTitles = true, -- "STORM FIELD" / "YOUR ISLAND" when you walk in
 }
 
 return Config

@@ -7,7 +7,7 @@ local remotes = ReplicatedStorage:WaitForChild("Remotes")
 local fxEvent = remotes:WaitForChild("Fx")
 local player = Players.LocalPlayer
 
-local RARITY_SIZE = { Uncommon = 1.2, Rare = 1.5, Event = 2.2 }
+local RARITY_SIZE = { Uncommon = 1.2, Rare = 1.5, Legendary = 2, Event = 2.2 }
 
 local handlers = {}
 

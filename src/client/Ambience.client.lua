@@ -275,7 +275,7 @@ end)
 
 ---------------------------------------------------------------------------
 -- Cloud sea far below: big blocky clouds scroll slowly and wrap around.
-local SEA_Y = M.BaseY - 60
+local SEA_Y = M.BaseY - 78 -- far enough down that falling feels like falling
 local SEA_R = 420
 local seaDrift = Vector3.new(3, 0, 1)
 local sea = {}
@@ -308,6 +308,46 @@ table.insert(updaters, function(t, dt)
 end)
 
 ---------------------------------------------------------------------------
+-- Floating rock chunks bob gently, each on its own beat.
+local floaters = {} -- model -> { base, phase, amp }
+table.insert(updaters, function(t)
+	for m, f in pairs(floaters) do
+		m:PivotTo(f.base + Vector3.new(0, math.sin(t * 0.5 + f.phase) * f.amp, 0))
+	end
+end)
+
+-- Birds: small flocks of blocky birds circling the map, wings flapping.
+local birds = {}
+local BIRD = Color3.fromRGB(250, 250, 255)
+for flock = 1, (Q > 0.5 and 3 or 1) do
+	local centre = Vector3.new(math.random(-120, 120), M.BaseY + 40 + flock * 12, math.random(-120, 120))
+	local radius = 120 + flock * 50
+	local speed = (0.05 + flock * 0.012) * (flock % 2 == 0 and -1 or 1)
+	for k = 1, 4 do
+		local body = block({ Name = "Bird", Size = Vector3.new(0.7, 0.5, 1.4), Color = BIRD })
+		local wingL = block({ Name = "Wing", Size = Vector3.new(1.6, 0.15, 0.8), Color = BIRD })
+		local wingR = block({ Name = "Wing", Size = Vector3.new(1.6, 0.15, 0.8), Color = BIRD })
+		table.insert(birds, {
+			body = body, wingL = wingL, wingR = wingR,
+			centre = centre, radius = radius + k * 4, speed = speed,
+			phase = k * 0.06, flap = math.random() * 6, lift = k * 1.5,
+		})
+	end
+end
+table.insert(updaters, function(t)
+	for _, b in ipairs(birds) do
+		local a = t * b.speed + b.phase
+		local pos = b.centre + Vector3.new(math.cos(a) * b.radius, b.lift + math.sin(t * 0.7 + b.flap) * 2, math.sin(a) * b.radius)
+		local ahead = b.centre + Vector3.new(math.cos(a + 0.01 * math.sign(b.speed)) * b.radius, pos.Y - b.centre.Y, math.sin(a + 0.01 * math.sign(b.speed)) * b.radius)
+		local cf = CFrame.lookAt(pos, ahead)
+		local flap = math.sin(t * 9 + b.flap) * 0.6
+		b.body.CFrame = cf
+		b.wingL.CFrame = cf * CFrame.Angles(0, 0, flap) * CFrame.new(-0.9, 0, 0)
+		b.wingR.CFrame = cf * CFrame.Angles(0, 0, -flap) * CFrame.new(0.9, 0, 0)
+	end
+end)
+
+---------------------------------------------------------------------------
 -- Pick up map parts as they stream in; forget the ones that streamed out.
 local function scan()
 	local function forget(list)
@@ -320,6 +360,13 @@ local function scan()
 	forget(puffs)
 	forget(bobbers)
 	forget(bridges)
+	forget(floaters)
+	local floatFolder = map:FindFirstChild("Floaters")
+	for _, m in ipairs(floatFolder and floatFolder:GetChildren() or {}) do
+		if m:IsA("Model") and not floaters[m] then
+			floaters[m] = { base = m:GetPivot(), phase = math.random() * 6, amp = 0.6 + math.random() }
+		end
+	end
 
 	local storm = map:FindFirstChild("StormCloud")
 	if storm then

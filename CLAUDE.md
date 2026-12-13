@@ -3,7 +3,7 @@
 Owner: Reaksa (rksaa), first Roblox game, learning as we go. Answer in plain, short, verb-first words. Say "untested" when something wasn't checked in Studio.
 
 ## What this is
-A blocky low-fi Roblox simulator: catch weather eggs in the Storm Field, hatch them into pets on your island, earn coins, upgrade, steal, rebirth. Gameplay (Phases 0–8) is done. The current focus is **VFX, animation and feel**: follow `docs/VFX-PLAN.md` (steps 1–8 are done, next is step 9).
+A blocky low-fi Roblox simulator: catch weather eggs in the Storm Field, hatch them into pets on your island, earn coins, upgrade, steal, rebirth. Gameplay (Phases 0–8) is done. The current focus is **VFX, animation and feel**: follow `docs/VFX-PLAN.md` (steps 1–9 are done, plus a polish pass: decorated map, wooden bridges, far islands, 8 egg types, new pet look, cinematic intro and area titles; next is step 10: sounds, then a phone performance pass).
 
 ## Style rules
 - Everything is made of **boxes** (blocky low-fi), not spheres or cylinders.
@@ -14,7 +14,8 @@ A blocky low-fi Roblox simulator: catch weather eggs in the Storm Field, hatch t
 ## Code map
 - `src/shared/`: pure rules (no Roblox services), tested by `npm test`. Config, Eggs, Hatch, Steal, Events, Comeback, Collection, Rebirth, Income, SaveShape, Models, Icons.
 - `src/server/`: GameServer (loop, joins, nest, shop), PlayerData (state, remotes, `fx`/`fxAll`), Field, EggSpawner, WeatherEvents, Stealing, IslandVisuals, BackStack, SaveData (ProfileStore), MapBuilder.
-- `src/client/`: HUD, Fx (effects library), FxPlayer (server-triggered effects), PetLife, EventFx, Movement.
+- `src/client/`: HUD, Fx (effects library), FxPlayer (server-triggered effects), PetLife, EventFx, Movement, Ambience (world motion: cloud, wind, bridges, birds, cloud sea), Cinematic (join intro, area titles, vignette).
+- `src/server/MapDecor.lua`: the box-built decorations (trees, lamps, fences, bridges, arches, far islands) that MapBuilder places.
 - The server decides everything; clients only display. Effects go through the `Fx` remote.
 
 ## How to work

@@ -24,7 +24,8 @@ check("parse normal", n == "Rain" and not s)
 check("id round trip", Collection.id("Sun", true) == "Shiny Sun")
 check("shiny is a pet", Collection.isPet("Shiny Rainbow"))
 check("junk is not a pet", not Collection.isPet("Shiny Banana") and not Collection.isPet(5))
-check("10 entries", #Collection.entries() == 10)
+local KINDS = #Config.Eggs + #Config.EventEggs
+check("one normal and one shiny entry per egg", #Collection.entries() == KINDS * 2)
 check("shiny rate x3", Hatch.petRate("Shiny Thunder") == Hatch.petRate("Thunder") * Config.Collection.ShinyRate)
 check("shiny roll low", Collection.rollShiny(0.001))
 check("shiny roll high", not Collection.rollShiny(0.5))
@@ -38,12 +39,14 @@ check("first find pays", reward == 10 * Config.Collection.FirstFind.Normal)
 check("second find pays nothing", Collection.discover(index, "Rain") == 0)
 check("shiny first find pays more", Collection.discover(index, "Shiny Rain") == 10 * Config.Collection.FirstFind.Shiny)
 check("2 entries bonus", math.abs(Collection.multiplier(index) - (1 + 2 * Config.Collection.EntryBonus)) < 1e-9)
-for _, id in ipairs({ "Snow", "Sun", "Thunder", "Rainbow" }) do
-	Collection.discover(index, id)
+for _, list in ipairs({ Config.Eggs, Config.EventEggs }) do
+	for _, egg in ipairs(list) do
+		Collection.discover(index, egg.name)
+	end
 end
 local found, total, normalDone, shinyDone = Collection.progress(index)
-check("normal set done", found == 6 and total == 10 and normalDone and not shinyDone)
-check("set bonus added", math.abs(Collection.multiplier(index) - (1 + 6 * 0.05 + 0.25)) < 1e-9)
+check("normal set done", found == KINDS + 1 and total == KINDS * 2 and normalDone and not shinyDone)
+check("set bonus added", math.abs(Collection.multiplier(index) - (1 + (KINDS + 1) * 0.05 + 0.25)) < 1e-9)
 
 -- Rebirth.
 check("rebirth cost grows", Rebirth.cost(1) == Rebirth.cost(0) * Config.Rebirth.Growth)

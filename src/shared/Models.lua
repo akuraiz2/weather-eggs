@@ -141,6 +141,39 @@ function Models.egg(name, cframe, s, anchored)
 		light.Range = 10
 		light.Brightness = 1.5
 		light.Parent = body
+	elseif name == "Fog" then
+		-- Two soft grey bands wrapped around, like mist.
+		attach(body, box("Mist", Vector3.new(w * 1.05, 0.07 * h, w * 1.05), accent, bodyCf * CFrame.new(0, 0.12 * h, 0)), anchored)
+		attach(body, box("Mist", Vector3.new(w * 0.86, 0.07 * h, w * 0.86), accent, cframe * CFrame.new(0, 0.25 * h, 0)), anchored)
+		attach(body, box("Mist", Vector3.new(w * 0.78, 0.06 * h, w * 0.78), accent, cframe * CFrame.new(0, -0.39 * h, 0)), anchored)
+	elseif name == "Wind" then
+		-- Slanted gust stripes on each side.
+		for side = 1, 4 do
+			for k = -1, 1, 2 do
+				local c = faceSpot(bodyCf, half, side, k * 0.3, k * 0.06 * h) * CFrame.Angles(0, 0, math.rad(-20))
+				attach(body, box("Gust", Vector3.new(0.95 * s, 0.16 * s, 0.12 * s), accent, c), anchored)
+			end
+		end
+	elseif name == "Hail" then
+		-- Little ice cubes sticking out, and a frosty cap.
+		for side = 1, 4 do
+			attach(body, box("Ice", Vector3.new(0.4 * s, 0.4 * s, 0.25 * s), accent, faceSpot(bodyCf, half, side, -0.45, 0.12 * h) * CFrame.Angles(0, 0, math.rad(45))), anchored)
+			attach(body, box("Ice", Vector3.new(0.3 * s, 0.3 * s, 0.25 * s), accent, faceSpot(bodyCf, half, side, 0.5, -0.12 * h) * CFrame.Angles(0, 0, math.rad(45))), anchored)
+		end
+		attach(body, box("Cap", Vector3.new(0.56 * w, 0.06 * h, 0.56 * w), Color3.new(1, 1, 1), cframe * CFrame.new(0, 0.5 * h, 0)), anchored)
+	elseif name == "Aurora" then
+		-- Glowing purple and mint ribbons, and a soft light.
+		attach(body, box("Ribbon", Vector3.new(w * 1.05, 0.08 * h, w * 1.05), accent, bodyCf * CFrame.new(0, 0.08 * h, 0), true), anchored)
+		attach(body, box("Ribbon", Vector3.new(w * 0.86, 0.06 * h, w * 0.86), Color3.fromRGB(255, 255, 255), cframe * CFrame.new(0, 0.3 * h, 0), true), anchored)
+		attach(body, box("Ribbon", Vector3.new(w * 0.78, 0.06 * h, w * 0.78), accent, cframe * CFrame.new(0, -0.36 * h, 0), true), anchored)
+		local light = Instance.new("PointLight")
+		light.Color = accent
+		light.Range = 14
+		light.Brightness = 2
+		light.Parent = body
+		local sparkles = Instance.new("Sparkles")
+		sparkles.SparkleColor = main
+		sparkles.Parent = body
 	elseif egg and egg.rarity == "Event" then
 		body.Material = Enum.Material.Neon
 		local sparkles = Instance.new("Sparkles")
@@ -150,14 +183,24 @@ function Models.egg(name, cframe, s, anchored)
 	return body
 end
 
--- A pet: a box body with box feet and eyes, and its weather piece on top.
+-- A pet: a chunky box critter with a lighter belly and cap, big shiny eyes,
+-- rosy cheeks, ears, a tail, and its weather piece on top.
 -- id is an egg name or "Shiny <name>": shiny pets get a gold halo and sparkles.
--- Static, so all anchored.
+-- Static, so all anchored. Eyes are named "Eye"/"EyeShine" (PetLife blinks them).
+local WHITE = Color3.new(1, 1, 1)
+local CHEEK = Color3.fromRGB(255, 140, 170)
+local MOUTH = Color3.fromRGB(70, 40, 70)
+
 function Models.pet(id, cframe)
 	local name, shiny = Collection.parse(id)
 	local egg = Eggs.byName(name)
 	local main = egg and rgb(egg.color) or Color3.new(1, 1, 1)
 	local accent = egg and egg.accent and rgb(egg.accent) or INK
+	local light = main:Lerp(WHITE, 0.45)
+	local dark = main:Lerp(Color3.new(0, 0, 0), 0.22)
+	if name == "Snow" or name == "Fog" or name == "Hail" then
+		dark = main:Lerp(accent, 0.55) -- pale pets get coloured feet so they don't look grey
+	end
 
 	local model = Instance.new("Model")
 	model.Name = name .. "Pet"
@@ -171,50 +214,105 @@ function Models.pet(id, cframe)
 		part.Parent = model
 		return part
 	end
+	local function at(x, y, z)
+		return cframe * CFrame.new(x, y, z)
+	end
 
-	-- Feet, eyes and a little top block (front of the pet is its -Z side).
-	add(box("Foot", Vector3.new(0.9, 0.6, 1), main, cframe * CFrame.new(-0.85, -1.5, -0.5)))
-	add(box("Foot", Vector3.new(0.9, 0.6, 1), main, cframe * CFrame.new(0.85, -1.5, -0.5)))
-	add(box("Eye", Vector3.new(0.5, 0.7, 0.2), INK, cframe * CFrame.new(-0.65, 0.25, -1.55)))
-	add(box("Eye", Vector3.new(0.5, 0.7, 0.2), INK, cframe * CFrame.new(0.65, 0.25, -1.55)))
-	add(box("Head", Vector3.new(2.4, 0.4, 2.2), main, cframe * CFrame.new(0, 1.5, 0)))
+	-- Body shape: a lighter cap on top and a belly patch on the front (-Z).
+	add(box("Cap", Vector3.new(2.8, 0.35, 2.6), light, at(0, 1.45, 0)))
+	add(box("Belly", Vector3.new(1.9, 1.2, 0.2), light, at(0, -0.55, -1.55)))
+	-- Feet, ears, tail.
+	add(box("Foot", Vector3.new(1, 0.6, 1.2), dark, at(-0.9, -1.5, -0.35)))
+	add(box("Foot", Vector3.new(1, 0.6, 1.2), dark, at(0.9, -1.5, -0.35)))
+	add(box("Ear", Vector3.new(0.7, 0.7, 0.5), dark, at(-1.15, 1.8, 0.4) * CFrame.Angles(0, 0, math.rad(15))))
+	add(box("Ear", Vector3.new(0.7, 0.7, 0.5), dark, at(1.15, 1.8, 0.4) * CFrame.Angles(0, 0, math.rad(-15))))
+	add(box("Tail", Vector3.new(0.6, 0.6, 0.8), dark, at(0, -0.6, 1.75) * CFrame.Angles(math.rad(30), 0, 0)))
+	-- Face: big eyes with a white shine, cheeks and a small smile.
+	for _, x in ipairs({ -0.7, 0.7 }) do
+		add(box("Eye", Vector3.new(0.6, 0.75, 0.2), INK, at(x, 0.4, -1.55)))
+		add(box("EyeShine", Vector3.new(0.22, 0.22, 0.1), WHITE, at(x + 0.13, 0.56, -1.66)))
+		add(box("Cheek", Vector3.new(0.5, 0.25, 0.12), CHEEK, at(x * 1.55, 0.0, -1.53)))
+	end
+	add(box("Mouth", Vector3.new(0.5, 0.14, 0.1), MOUTH, at(0, 0.02, -1.55)))
 
-	local topY = 1.7
+	local topY = 1.65
 	if name == "Rain" then
-		add(box("Drop", Vector3.new(0.9, 0.9, 0.9), accent, cframe * CFrame.new(0, topY + 0.65, 0) * CFrame.Angles(0, 0, math.rad(45))))
-		add(box("Drop", Vector3.new(0.45, 0.45, 0.45), accent, cframe * CFrame.new(0, topY + 1.35, 0)))
+		add(box("Drop", Vector3.new(0.9, 0.9, 0.9), accent, at(0, topY + 0.65, 0) * CFrame.Angles(0, 0, math.rad(45))))
+		add(box("Drop", Vector3.new(0.45, 0.45, 0.45), accent, at(0, topY + 1.35, 0)))
 	elseif name == "Snow" then
 		for _, deg in ipairs({ 0, 60, 120 }) do
-			add(box("Flake", Vector3.new(0.25, 1.5, 0.25), accent, cframe * CFrame.new(0, topY + 0.8, 0) * CFrame.Angles(0, 0, math.rad(deg))))
+			add(box("Flake", Vector3.new(0.25, 1.5, 0.25), accent, at(0, topY + 0.8, 0) * CFrame.Angles(0, 0, math.rad(deg))))
 		end
-		add(box("Flake", Vector3.new(0.45, 0.45, 0.45), accent, cframe * CFrame.new(0, topY + 0.8, 0)))
+		add(box("Flake", Vector3.new(0.45, 0.45, 0.45), accent, at(0, topY + 0.8, 0)))
+	elseif name == "Fog" then
+		-- A little cloud hat.
+		add(box("Puff", Vector3.new(1.4, 0.6, 1.1), WHITE, at(0, topY + 0.45, 0)))
+		add(box("Puff", Vector3.new(0.8, 0.55, 0.8), WHITE, at(-0.5, topY + 0.85, 0)))
+		add(box("Puff", Vector3.new(0.7, 0.5, 0.7), accent:Lerp(WHITE, 0.5), at(0.45, topY + 0.8, 0.1)))
 	elseif name == "Sun" then
-		add(box("Sun", Vector3.new(0.9, 0.9, 0.9), main, cframe * CFrame.new(0, topY + 0.8, 0), true))
+		add(box("Sun", Vector3.new(0.9, 0.9, 0.9), main, at(0, topY + 0.8, 0), true))
 		for k = 1, 8 do
 			local a = k / 8 * 2 * math.pi
-			add(box("Ray", Vector3.new(0.3, 0.3, 0.3), accent, cframe * CFrame.new(math.cos(a) * 0.85, topY + 0.8 + math.sin(a) * 0.85, 0)))
+			add(box("Ray", Vector3.new(0.3, 0.3, 0.3), accent, at(math.cos(a) * 0.85, topY + 0.8 + math.sin(a) * 0.85, 0)))
+		end
+	elseif name == "Wind" then
+		-- A pinwheel on a stick.
+		add(box("Stick", Vector3.new(0.15, 1, 0.15), MOUTH, at(0, topY + 0.5, 0)))
+		for k = 0, 3 do
+			add(box("Blade", Vector3.new(0.55, 0.2, 0.12), k % 2 == 0 and accent or WHITE,
+				at(0, topY + 1.05, -0.1) * CFrame.Angles(0, 0, math.rad(k * 90)) * CFrame.new(0.3, 0, 0)))
 		end
 	elseif name == "Thunder" then
 		local bolt = { { 0.25, 1.4, 25 }, { -0.05, 0.9, -35 }, { 0.15, 0.4, 25 } }
 		for _, b in ipairs(bolt) do
-			add(box("Bolt", Vector3.new(0.35, 0.75, 0.3), accent, cframe * CFrame.new(b[1], topY + b[2], 0) * CFrame.Angles(0, 0, math.rad(b[3])), true))
+			add(box("Bolt", Vector3.new(0.35, 0.75, 0.3), accent, at(b[1], topY + b[2], 0) * CFrame.Angles(0, 0, math.rad(b[3])), true))
 		end
-		local light = Instance.new("PointLight")
-		light.Color = main
-		light.Range = 10
-		light.Parent = body
+		local glow = Instance.new("PointLight")
+		glow.Color = main
+		glow.Range = 10
+		glow.Parent = body
+	elseif name == "Hail" then
+		-- A crown of ice cubes.
+		for k = 0, 3 do
+			local a = k / 4 * 2 * math.pi + math.pi / 4
+			add(box("Ice", Vector3.new(0.5, 0.5, 0.5), accent, at(math.cos(a) * 0.7, topY + 0.35, math.sin(a) * 0.7) * CFrame.Angles(math.rad(45), math.rad(45), 0)))
+		end
+		add(box("Ice", Vector3.new(0.6, 0.6, 0.6), WHITE, at(0, topY + 0.75, 0) * CFrame.Angles(math.rad(45), math.rad(45), 0)))
+	elseif name == "Aurora" then
+		-- A glowing ribbon arch and a star; the body shimmers.
+		for k = -2, 2 do
+			add(box("Ribbon", Vector3.new(0.4, 0.4, 0.4), k % 2 == 0 and accent or main,
+				at(k * 0.45, topY + 0.6 + (2 - math.abs(k)) * 0.25, 0), true))
+		end
+		add(box("Star", Vector3.new(0.5, 0.5, 0.5), WHITE, at(0, topY + 1.45, 0) * CFrame.Angles(0, 0, math.rad(45)), true))
+		local glow = Instance.new("PointLight")
+		glow.Color = accent
+		glow.Range = 12
+		glow.Brightness = 1.5
+		glow.Parent = body
 	else
-		add(box("Gem", Vector3.new(1, 1, 1), accent, cframe * CFrame.new(0, topY + 0.7, 0) * CFrame.Angles(0, math.rad(45), 0), true))
-		body.Material = Enum.Material.Neon
+		-- Rainbow (and any event pet): rainbow stripes on the back and a gem.
+		local stripes = {
+			Color3.fromRGB(255, 99, 99), Color3.fromRGB(255, 170, 60), Color3.fromRGB(255, 230, 80),
+			Color3.fromRGB(110, 230, 140), Color3.fromRGB(90, 170, 255), Color3.fromRGB(180, 120, 255),
+		}
+		for k, c in ipairs(stripes) do
+			add(box("Stripe", Vector3.new(3.25, 0.22, 0.4), c, at(0, 1.1 - k * 0.3, 1.36), true))
+		end
+		add(box("Gem", Vector3.new(1, 1, 1), accent, at(0, topY + 0.7, 0) * CFrame.Angles(0, math.rad(45), 0), true))
+		local glow = Instance.new("PointLight")
+		glow.Color = main
+		glow.Range = 10
+		glow.Parent = body
 	end
 	if shiny then
 		-- A square gold halo made of four bars.
 		local gold = Color3.fromRGB(255, 214, 80)
 		local y = topY + 2
-		add(box("Halo", Vector3.new(2.2, 0.2, 0.25), gold, cframe * CFrame.new(0, y, -1), true))
-		add(box("Halo", Vector3.new(2.2, 0.2, 0.25), gold, cframe * CFrame.new(0, y, 1), true))
-		add(box("Halo", Vector3.new(0.25, 0.2, 2.2), gold, cframe * CFrame.new(-1, y, 0), true))
-		add(box("Halo", Vector3.new(0.25, 0.2, 2.2), gold, cframe * CFrame.new(1, y, 0), true))
+		add(box("Halo", Vector3.new(2.2, 0.2, 0.25), gold, at(0, y, -1), true))
+		add(box("Halo", Vector3.new(2.2, 0.2, 0.25), gold, at(0, y, 1), true))
+		add(box("Halo", Vector3.new(0.25, 0.2, 2.2), gold, at(-1, y, 0), true))
+		add(box("Halo", Vector3.new(0.25, 0.2, 2.2), gold, at(1, y, 0), true))
 		local sparkles = Instance.new("Sparkles")
 		sparkles.SparkleColor = gold
 		sparkles.Parent = body

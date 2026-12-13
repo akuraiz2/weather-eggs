@@ -43,7 +43,7 @@ local function addCatchPrompt(egg, eggType)
 			return
 		end
 		PlayerData.fx(player, "catch", { pos = egg.Position, egg = eggType.name })
-		if eggType.rarity == "Event" then
+		if eggType.rarity == "Event" or eggType.rarity == "Legendary" then
 			for _, other in ipairs(game:GetService("Players"):GetPlayers()) do
 				PlayerData.toast(other, player.DisplayName .. " caught a " .. eggType.name .. " egg!")
 			end
@@ -60,8 +60,8 @@ function Field.drop(eggType, x, z, startY, fallSeconds, life)
 	-- Patterns are welded to the body, so tweening the body moves the whole egg.
 	local egg = Models.egg(eggType.name, CFrame.new(x, startY or Field.cloudY, z), 1, false)
 	egg.Parent = Field.folder
-	-- Event eggs (Rainbow) shine a beam into the sky so everyone can race to them.
-	if eggType.rarity == "Event" then
+	-- Event and Legendary eggs shine a beam into the sky so everyone can race to them.
+	if eggType.rarity == "Event" or eggType.rarity == "Legendary" then
 		local c = eggType.color
 		local beam = Instance.new("Part")
 		beam.Name = "SkyBeam"

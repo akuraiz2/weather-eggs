@@ -72,7 +72,7 @@ check("can't buy the same cloud twice", not okC2 and whyC2 == "Owned")
 Hatch.apply(rich, "cloud_Snow", select(2, Hatch.canBuy(rich, "cloud_Snow")))
 Hatch.apply(rich, "cloud_Sun", select(2, Hatch.canBuy(rich, "cloud_Sun")))
 local okC3, whyC3 = Hatch.canBuy(rich, "cloud_Thunder")
-check("no 4th cloud with 3 slots", not okC3 and whyC3 == "No cloud slots")
+check("no 4th cloud with 3 slots", not okC3 and whyC3 == "Slots full")
 
 local okX, whyX = Hatch.canBuy(rich, "free_money")
 check("unknown items are refused", not okX and whyX == "Unknown item")

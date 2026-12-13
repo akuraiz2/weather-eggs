@@ -107,16 +107,16 @@ function Hatch.shopList(d)
 	local bagMax = d.bagLevel >= S.Bag.MaxLevel
 	table.insert(list, {
 		id = "bag",
-		name = "Bigger bag",
-		desc = bagMax and "Bag is as big as it gets" or ("Carry " .. (d.bagSize + 1) .. " eggs"),
+		name = "Bigger Bag",
+		desc = bagMax and "Fully upgraded" or ("Carry " .. (d.bagSize + 1) .. " eggs at once (now " .. d.bagSize .. ")"),
 		price = Hatch.upgradeCost("Bag", d.bagLevel),
 		blocked = bagMax and "Maxed" or nil,
 	})
 	local nestMax = d.nestLevel >= S.Nest.MaxLevel
 	table.insert(list, {
 		id = "nest",
-		name = "Bigger nest",
-		desc = nestMax and "Nest is as big as it gets" or ("Hatch " .. (d.nestSize + 1) .. " eggs at once"),
+		name = "Bigger Nest",
+		desc = nestMax and "Fully upgraded" or ("Hatch " .. (d.nestSize + 1) .. " eggs at once (now " .. d.nestSize .. ")"),
 		price = Hatch.upgradeCost("Nest", d.nestLevel),
 		blocked = nestMax and "Maxed" or nil,
 	})
@@ -125,16 +125,16 @@ function Hatch.shopList(d)
 	local speedMax = speedLevel >= S.Speed.MaxLevel
 	table.insert(list, {
 		id = "speed",
-		name = "Faster shoes",
-		desc = speedMax and "As fast as it gets" or ("Walk speed " .. (M.WalkSpeed + (speedLevel + 1) * M.SpeedStep)),
+		name = "Faster Shoes",
+		desc = speedMax and "Fully upgraded" or ("Walk speed " .. (M.WalkSpeed + speedLevel * M.SpeedStep) .. " -> " .. (M.WalkSpeed + (speedLevel + 1) * M.SpeedStep)),
 		price = Hatch.upgradeCost("Speed", speedLevel),
 		blocked = speedMax and "Maxed" or nil,
 	})
 	local staminaMax = staminaLevel >= S.Stamina.MaxLevel
 	table.insert(list, {
 		id = "stamina",
-		name = "Bigger lungs",
-		desc = staminaMax and "Run as long as it gets" or ("Stamina " .. (M.Stamina + (staminaLevel + 1) * M.StaminaStep) .. " (Shift to run)"),
+		name = "Bigger Lungs",
+		desc = staminaMax and "Fully upgraded" or ("Stamina " .. (M.Stamina + staminaLevel * M.StaminaStep) .. " -> " .. (M.Stamina + (staminaLevel + 1) * M.StaminaStep) .. " (Shift runs)"),
 		price = Hatch.upgradeCost("Stamina", staminaLevel),
 		blocked = staminaMax and "Maxed" or nil,
 	})
@@ -143,17 +143,17 @@ function Hatch.shopList(d)
 		local owned = Hatch.hasCloud(d.clouds, weather)
 		table.insert(list, {
 			id = "cloud_" .. weather,
-			name = weather .. " cloud",
+			name = weather .. " Cloud",
 			desc = weather .. " eggs hatch " .. H.MatchSpeed .. "x faster",
 			price = S.Clouds[weather],
-			blocked = owned and "Owned" or (full and "No cloud slots" or nil),
+			blocked = owned and "Owned" or (full and "Slots full" or nil),
 		})
 	end
 	local rebirths = d.rebirths or 0
 	table.insert(list, {
 		id = "rebirth",
 		name = "Rebirth " .. (rebirths + 1),
-		desc = "Lose coins, upgrades, clouds and pets. Earn x"
+		desc = "Reset coins, upgrades, clouds and pets for x"
 			.. Rebirth.multiplier(rebirths + 1) .. " coins forever",
 		price = Rebirth.cost(rebirths),
 		confirm = true, -- the HUD asks twice

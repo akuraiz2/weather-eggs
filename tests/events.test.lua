@@ -44,7 +44,13 @@ check("no event: no rainbow", weightOf(normal, "Rainbow") == 0)
 local stormList = Events.eggList(storm, 0)
 check("storm boosts thunder", weightOf(stormList, "Thunder") > weightOf(normal, "Thunder"))
 check("boost does not change Config", Eggs.byName("Thunder").weight == 10)
-check("storm egg keeps value", Eggs.pick(0.999, stormList).value == 60)
+local stormThunder
+for _, egg in ipairs(stormList) do
+	if egg.name == "Thunder" then
+		stormThunder = egg
+	end
+end
+check("storm egg keeps value", stormThunder and stormThunder.value == 60)
 check("rainbow drop adds rainbow", weightOf(Events.eggList(rainbow, 0), "Rainbow") > 0)
 check("rainbow cap stops rainbow", weightOf(Events.eggList(rainbow, rainbow.maxEventEggs), "Rainbow") == 0)
 check("rainbow pick returns rainbow", Eggs.pick(0.9999, Events.eggList(rainbow, 0)).name == "Rainbow")

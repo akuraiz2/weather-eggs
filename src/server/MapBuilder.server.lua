@@ -6,6 +6,8 @@ local Lighting = game:GetService("Lighting")
 local Shared = ReplicatedStorage:WaitForChild("Shared")
 local Config = require(Shared.Config)
 local Layout = require(Shared.Layout)
+local Decor = require(script.Parent:WaitForChild("MapDecor"))
+local rng = Random.new(20261213) -- fixed seed: the same map every time
 
 local M = Config.Map
 
@@ -31,7 +33,7 @@ end
 
 -- Blocky low-fi style: platforms are square slabs. `facing` turns the slab
 -- (e.g. towards the map centre). Returns the top slab (the walkable part).
-local DIRT = Color3.fromRGB(150, 110, 80)
+local DIRT = Color3.fromRGB(Config.Colors.Dirt[1], Config.Colors.Dirt[2], Config.Colors.Dirt[3])
 local function slab(name, center, radius, height, color, parent, facing, chunky)
 	local cf = CFrame.new(center) * CFrame.Angles(0, facing or 0, 0)
 	local top = part({
@@ -42,6 +44,15 @@ local function slab(name, center, radius, height, color, parent, facing, chunky)
 		Parent = parent,
 	})
 	if chunky then
+		-- A darker grass lip just under the top edge gives the slab depth.
+		part({
+			Name = name .. "Lip",
+			Size = Vector3.new(radius * 2 + 0.8, 1.2, radius * 2 + 0.8),
+			CFrame = cf * CFrame.new(0, height / 2 - 1.1, 0),
+			Color = color:Lerp(Color3.new(0, 0, 0), 0.18),
+			CanCollide = false,
+			Parent = parent,
+		})
 		-- Floating-island look: smaller dirt blocks stepping down underneath.
 		for k, f in ipairs({ 0.8, 0.55, 0.3 }) do
 			part({
@@ -121,6 +132,42 @@ for k, p in ipairs({ { -30, 18, 9 }, { 26, -34, 7 }, { 38, 22, 6 }, { -14, -40, 
 	})
 end
 
+-- Field dressing: a low stone wall round the edge (gaps where bridges come
+-- in), grass tufts, and rocks just outside the area where eggs land.
+local fieldDecor = Instance.new("Folder")
+fieldDecor.Name = "FieldDecor"
+fieldDecor.Parent = map
+local R = M.FieldRadius
+local stone = rgb(Config.Colors.FieldEdge)
+for side = 0, 3 do
+	local turn = CFrame.Angles(0, side * math.pi / 2, 0)
+	for _, span in ipairs({ { -R + 7, -6 }, { 6, R - 7 } }) do
+		local u = span[1]
+		while u < span[2] - 0.5 do
+			local len = math.min(span[2] - u, rng:NextNumber(3, 5))
+			part({
+				Name = "Wall",
+				Size = Vector3.new(len - 0.15, rng:NextNumber(1.1, 1.5), 1.6),
+				CFrame = turn * CFrame.new(u + len / 2, fieldTop + 0.6, R - 0.8),
+				Color = stone:Lerp(Color3.new(1, 1, 1), rng:NextNumber(0, 0.12)),
+				Parent = fieldDecor,
+			})
+			u += len
+		end
+	end
+	for _ = 1, 2 do
+		Decor.rock(fieldDecor, turn * CFrame.new(rng:NextNumber(16, 44) * (rng:NextNumber() < 0.5 and -1 or 1), fieldTop, R - 4), rng:NextNumber(0.7, 1.1), rng)
+	end
+end
+local tuftColor = rgb(Config.Colors.Field):Lerp(Color3.new(0, 0, 0), 0.15)
+for _ = 1, 40 do
+	Decor.tuft(fieldDecor, CFrame.new(rng:NextNumber(-R + 3, R - 3), fieldTop, rng:NextNumber(-R + 3, R - 3)), tuftColor)
+end
+
+local bridgeDecor = Instance.new("Folder")
+bridgeDecor.Name = "BridgeDecor"
+bridgeDecor.Parent = map
+
 local islands = Instance.new("Folder")
 islands.Name = "Islands"
 islands.Parent = map
@@ -186,15 +233,62 @@ for i = 1, M.IslandCount do
 	label.Parent = sign
 	sign.Parent = island
 
-	-- Bridge from the field to this island.
+	-- Island dressing (in a Decor folder so game code never trips on it).
+	-- Local frame: +Z points at the field (the bridge side), -Z at the nest.
+	local decor = Instance.new("Folder")
+	decor.Name = "Decor"
+	decor.Parent = island
+	local top = CFrame.new(c.x, M.BaseY + M.IslandHeight / 2, c.z) * CFrame.Angles(0, facing, 0)
+	local edge = M.IslandRadius - 1.5
+	Decor.tree(decor, top * CFrame.new(-20, 0, -20), rng:NextNumber(1, 1.15), "round", rng)
+	Decor.tree(decor, top * CFrame.new(20, 0, -20), rng:NextNumber(0.95, 1.1), "pine", rng)
+	Decor.tree(decor, top * CFrame.new(-21, 0, 16), rng:NextNumber(0.9, 1.05), "pine", rng)
+	Decor.tree(decor, top * CFrame.new(21, 0, 17), rng:NextNumber(0.95, 1.1), "round", rng)
+	local function at(x, z)
+		return (top * CFrame.new(x, 0, z)).Position
+	end
+	Decor.fence(decor, at(-edge, -edge), at(edge, -edge))
+	Decor.fence(decor, at(-edge, -edge), at(-edge, edge))
+	Decor.fence(decor, at(edge, -edge), at(edge, edge))
+	Decor.fence(decor, at(-edge, edge), at(-7, edge))
+	Decor.fence(decor, at(edge, edge), at(7, edge))
+	Decor.lamp(decor, top * CFrame.new(-5.6, 0, edge - 1.5))
+	Decor.lamp(decor, top * CFrame.new(5.6, 0, edge - 1.5))
+	Decor.rock(decor, top * CFrame.new(-23, 0, -2), rng:NextNumber(0.8, 1.1), rng)
+	Decor.rock(decor, top * CFrame.new(23.5, 0, -6), rng:NextNumber(0.6, 0.9), rng)
+	local placed = 0
+	while placed < 22 do
+		local x, z = rng:NextNumber(-25, 25), rng:NextNumber(-25, 25)
+		local band = math.max(math.abs(x), math.abs(z))
+		if band > 20.5 and not (z > 0 and math.abs(x) < 9) then
+			Decor.flower(decor, top * CFrame.new(x, 0, z), rng)
+			placed += 1
+		end
+	end
+	local grassDark = rgb(Config.Colors.IslandGrassDark)
+	for _ = 1, 26 do
+		local x, z = rng:NextNumber(-25, 25), rng:NextNumber(-25, 25)
+		if math.abs(x) + math.abs(z) > 6 then
+			Decor.tuft(decor, top * CFrame.new(x, 0, z), grassDark)
+		end
+	end
+
+	-- Wooden rope bridge from the field to this island. The deck starts
+	-- exactly at the field edge and ends at the island edge (no overlap).
 	local b = Layout.bridge(i)
-	part({
+	local deck = part({
 		Name = "Bridge" .. i,
 		Size = Vector3.new(M.BridgeWidth, M.BridgeThickness, b.length),
 		CFrame = CFrame.lookAt(v3(b.mid), v3(b.to)),
 		Color = rgb(Config.Colors.Bridge),
+		Material = Enum.Material.WoodPlanks,
 		Parent = map,
 	})
+	Decor.bridgeRails(bridgeDecor, deck, M.BridgeWidth, b.length)
+	-- An arch where the bridge meets the field, a little way in from the edge.
+	local dir = (v3(b.to) - v3(b.from)).Unit
+	local archAt = v3(b.from) - dir * 6 + Vector3.new(0, M.BridgeThickness / 2, 0)
+	Decor.arch(fieldDecor, CFrame.lookAt(archAt, archAt + dir), M.BridgeWidth, "STORM FIELD", "ISLAND " .. i)
 
 	island.Parent = islands
 end
@@ -210,10 +304,34 @@ spawn.Size = Vector3.new(6, 1, 6)
 spawn.Position = fieldCenter + Vector3.new(0, M.FieldHeight / 2 + 0.5, 0)
 spawn.Parent = map
 
--- Soft daytime sky so rare glowing eggs stand out later.
-Lighting.ClockTime = 14
-Lighting.Brightness = 2
-Lighting.OutdoorAmbient = Color3.fromRGB(150, 160, 180)
+-- Scenery: far-away islands (some with waterfalls) all around, and small
+-- floating rock chunks between the islands (the client bobs them).
+local scenery = Instance.new("Folder")
+scenery.Name = "Scenery"
+scenery.Parent = map
+for k = 0, 9 do
+	local a = (k + 0.5) / 10 * 2 * math.pi + rng:NextNumber(-0.12, 0.12)
+	local r = rng:NextNumber(320, 470)
+	Decor.farIsland(scenery, Vector3.new(math.cos(a) * r, M.BaseY + rng:NextNumber(-30, 55), math.sin(a) * r), rng:NextNumber(34, 72), rng)
+end
+local floaters = Instance.new("Folder")
+floaters.Name = "Floaters"
+floaters.Parent = map
+for k = 0, 23 do
+	local a = (math.floor(k / 3) + 0.5) / M.IslandCount * 2 * math.pi + rng:NextNumber(-0.15, 0.15)
+	local r = rng:NextNumber(85, 250)
+	Decor.floater(floaters, Vector3.new(math.cos(a) * r, M.BaseY + rng:NextNumber(-22, 28), math.sin(a) * r), rng:NextNumber(0.7, 2), rng)
+end
+
+-- Bright afternoon light with soft shadows and a little colour grading.
+Lighting.ClockTime = 14.5
+Lighting.GeographicLatitude = 30
+Lighting.Brightness = 2.6
+Lighting.OutdoorAmbient = Color3.fromRGB(150, 160, 185)
+Lighting.Ambient = Color3.fromRGB(70, 75, 95)
+Lighting.EnvironmentDiffuseScale = 0.6
+Lighting.EnvironmentSpecularScale = 0.4
+Lighting.ShadowSoftness = 0.3
 
 -- Glow and haze: neon parts bloom, the distance fades softly into sky blue.
 local function effect(className, props)
@@ -226,6 +344,15 @@ local function effect(className, props)
 end
 effect("BloomEffect", { Intensity = 0.6, Size = 24, Threshold = 1.5 })
 effect("SunRaysEffect", { Intensity = 0.04, Spread = 0.6 })
+effect("Sky", { SunAngularSize = 16, MoonAngularSize = 8, StarCount = 0, CelestialBodiesShown = true })
+-- Base grade (EventFx has its own EventTint for weather events).
+local grade = Lighting:FindFirstChild("Grade") or Instance.new("ColorCorrectionEffect")
+grade.Name = "Grade"
+grade.Saturation = 0.12
+grade.Contrast = 0.06
+grade.Brightness = 0.01
+grade.TintColor = Color3.fromRGB(255, 250, 244)
+grade.Parent = Lighting
 effect("Atmosphere", {
 	Density = 0.28,
 	Offset = 0.15,

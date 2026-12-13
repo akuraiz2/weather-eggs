@@ -24,6 +24,10 @@ local WEATHER = {
 	Sun = { color = Color3.fromRGB(255, 200, 60), rate = 1.5, speed = { 1, 2 }, accel = Vector3.new(0, 1, 0), size = 0.45, life = 1.2 },
 	Thunder = { color = Color3.fromRGB(255, 225, 77), rate = 3, speed = { 4, 7 }, accel = Vector3.zero, size = 0.3, life = 0.25 },
 	Rainbow = { color = Color3.fromRGB(255, 150, 215), rate = 3, speed = { 1, 2 }, accel = Vector3.new(0, 1, 0), size = 0.5, life = 1.2 },
+	Fog = { color = Color3.fromRGB(225, 228, 240), rate = 1.5, speed = { 0.3, 0.8 }, accel = Vector3.new(0, 0.3, 0), size = 0.9, life = 2 },
+	Wind = { color = Color3.fromRGB(160, 240, 200), rate = 2, speed = { 3, 5 }, accel = Vector3.new(0, 0.5, 0), size = 0.3, life = 0.8 },
+	Hail = { color = Color3.fromRGB(220, 245, 255), rate = 2, speed = { 0, 1 }, accel = Vector3.new(0, -25, 0), size = 0.3, life = 0.6 },
+	Aurora = { color = Color3.fromRGB(150, 255, 220), rate = 4, speed = { 1, 2 }, accel = Vector3.new(0, 1.5, 0), size = 0.5, life = 1.6 },
 }
 
 local function addWeather(model, name)
@@ -51,7 +55,7 @@ local function setup(model)
 	local name, shiny = Collection.parse(id)
 	local eyes = {}
 	for _, part in ipairs(model:GetChildren()) do
-		if part:IsA("BasePart") and part.Color == INK and part.Size.X < 0.7 then
+		if part:IsA("BasePart") and (part.Name == "Eye" or part.Name == "EyeShine") then
 			table.insert(eyes, part)
 		end
 	end

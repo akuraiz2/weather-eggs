@@ -38,15 +38,27 @@ local function short(n)
 	return s
 end
 
+-- Rounded corners, a thick ink outline, and a soft top-to-bottom sheen so
+-- every pill and button looks like a glossy sticker.
 local function round(obj, radius)
 	local corner = Instance.new("UICorner")
 	corner.CornerRadius = radius or UDim.new(0.5, 0)
 	corner.Parent = obj
 	local stroke = Instance.new("UIStroke")
-	stroke.Thickness = 4
+	stroke.Thickness = 3.5
 	stroke.Color = INK
 	stroke.ApplyStrokeMode = Enum.ApplyStrokeMode.Border
 	stroke.Parent = obj
+	if not obj:FindFirstChildOfClass("UIGradient") then
+		local sheen = Instance.new("UIGradient")
+		sheen.Rotation = 90
+		sheen.Color = ColorSequence.new({
+			ColorSequenceKeypoint.new(0, Color3.new(1, 1, 1)),
+			ColorSequenceKeypoint.new(0.55, Color3.fromRGB(245, 245, 245)),
+			ColorSequenceKeypoint.new(1, Color3.fromRGB(226, 226, 234)),
+		})
+		sheen.Parent = obj
+	end
 end
 
 -- A rounded "sticker" pill with a thick outline.
@@ -76,7 +88,7 @@ local function text(parent, value, size, color)
 end
 
 local coinsPill = pill("Coins", UDim2.new(0, 16, 0, 16), UDim2.new(0, 200, 0, 52), YOLK)
-local coinsText = text(coinsPill, "Coins: ...", 28)
+local coinsText = text(coinsPill, "...", 28)
 
 -- Put an icon at the left of a pill or button and push its text right.
 local function iconLeft(holder, label, name, size)
@@ -98,14 +110,14 @@ end
 iconLeft(coinsPill, coinsText, "coin", 38)
 
 local islandPill = pill("Island", UDim2.new(0, 16, 0, 78), UDim2.new(0, 200, 0, 40), CREAM)
-local islandText = text(islandPill, "Island: ...", 20)
+local islandText = text(islandPill, "Finding your island...", 18)
 
 local MINT = Color3.fromRGB(91, 227, 176)
 local ratePill = pill("Rate", UDim2.new(0, 16, 0, 128), UDim2.new(0, 200, 0, 40), MINT)
-local rateText = text(ratePill, "+0 coins/sec", 20)
+local rateText = text(ratePill, "+0 / sec", 20)
 
 local nestPill = pill("NestInfo", UDim2.new(0, 16, 0, 178), UDim2.new(0, 200, 0, 40), CREAM)
-local nestText = text(nestPill, "Nest 0/3 · Pets 0/8", 18)
+local nestText = text(nestPill, "Hatching 0/3  ·  Pets 0/8", 18)
 
 -- Bag: one egg-shaped slot per space, filled with the egg's colour.
 local bagFrame = pill("Bag", UDim2.new(0.5, -170, 1, -96), UDim2.new(0, 340, 0, 64), INK)
@@ -157,7 +169,7 @@ local function drawBag(bag, bagSize)
 		slot.LayoutOrder = i
 		slot.Parent = slots
 	end
-	bagLabel.Text = string.format("Bag %d/%d", #bag, bagSize)
+	bagLabel.Text = string.format("BAG %d/%d", #bag, bagSize)
 	-- Widen the bar to fit bigger bags later.
 	local width = 116 + bagSize * 36
 	bagFrame.Size = UDim2.new(0, width, 0, 64)
@@ -334,6 +346,11 @@ local function drawShop()
 		name.Position = UDim2.new(0, left, 0, 4)
 		local desc = text(row, item.desc, 15)
 		desc.Font = Enum.Font.GothamMedium
+		desc.TextScaled = true -- long lines shrink instead of hiding under the button
+		local descSize = Instance.new("UITextSizeConstraint")
+		descSize.MaxTextSize = 15
+		descSize.MinTextSize = 10
+		descSize.Parent = desc
 		desc.Size = UDim2.new(1, -150 - left + 12, 0, 24)
 		desc.Position = UDim2.new(0, left, 0, 34)
 		desc.TextColor3 = Color3.fromRGB(74, 63, 107)
@@ -420,7 +437,7 @@ local rollId = 0
 local function setCoins(target)
 	if shownCoins == nil or target < shownCoins then
 		shownCoins = target
-		coinsText.Text = "Coins: " .. short(target)
+		coinsText.Text = short(target)
 		return
 	end
 	if target == shownCoins then
@@ -441,7 +458,7 @@ local function setCoins(target)
 		while rollId == myId do
 			local a = math.min(1, (os.clock() - start) / time)
 			shownCoins = math.floor(from + gain * (1 - (1 - a) ^ 3))
-			coinsText.Text = "Coins: " .. short(shownCoins)
+			coinsText.Text = short(shownCoins)
 			if a >= 1 then
 				break
 			end
@@ -489,13 +506,16 @@ stateEvent.OnClientEvent:Connect(function(state)
 	setCoins(state.coins)
 	if state.island and state.island > 0 then
 		islandText.Text = "Island " .. tostring(state.island)
-			.. ((state.streak or 0) > 0 and (" · Day " .. state.streak) or "")
+			.. ((state.streak or 0) > 0 and ("  ·  Day " .. state.streak .. " streak") or "")
 	else
-		islandText.Text = "No free island"
+		islandText.Text = "Server full: no free island"
 	end
 	drawBag(state.bag or {}, state.bagSize or 0)
 	local mult = state.multiplier or 1
-	rateText.Text = "+" .. tostring(state.rate or 0) .. "/sec" .. (mult > 1 and ("  x" .. mult) or "")
+	local rate = state.rate or 0
+	local multText = string.format("%.2f", mult):gsub("%.?0+$", "")
+	rateText.Text = "+" .. (rate >= 1000 and short(rate) or tostring(rate)) .. " / sec"
+		.. (mult > 1 and ("   x" .. multText .. " boost") or "")
 	if onIndex then
 		onIndex(state)
 	end
@@ -506,8 +526,8 @@ stateEvent.OnClientEvent:Connect(function(state)
 	setVignette(state.alert or "")
 	alertText.Text = state.alert or ""
 	shieldPill.Visible = (state.shield or 0) > 0
-	shieldText.Text = "Nest shield " .. tostring(state.shield or 0) .. "s"
-	nestText.Text = string.format("Nest %d/%d · Pets %d/%d", state.hatching or 0, state.nestSize or 0, state.pets or 0, state.maxPets or 0)
+	shieldText.Text = "Nest shielded  " .. tostring(state.shield or 0) .. "s"
+	nestText.Text = string.format("Hatching %d/%d  ·  Pets %d/%d", state.hatching or 0, state.nestSize or 0, state.pets or 0, state.maxPets or 0)
 	-- Redraw the shop only when something on it changed, so buttons
 	-- aren't rebuilt under your finger every second.
 	lastShop = state.shop or {}
@@ -529,6 +549,7 @@ local eventPill = pill("Event", UDim2.new(1, -356, 0, 16), UDim2.new(0, 340, 0, 
 local eventText = text(eventPill, "", 20)
 eventText.TextXAlignment = Enum.TextXAlignment.Center
 eventText.TextScaled = true
+eventText.TextWrapped = false -- one line: shrink to fit instead of wrapping
 local eventTextSize = Instance.new("UITextSizeConstraint")
 eventTextSize.MaxTextSize = 20
 eventTextSize.Parent = eventText
@@ -556,11 +577,11 @@ task.spawn(function()
 			local c = running.color
 			eventPill.BackgroundColor3 = Color3.fromRGB(c[1], c[2], c[3])
 			eventText.TextColor3 = INK
-			eventText.Text = string.upper(running.name) .. "  " .. clock((ReplicatedStorage:GetAttribute("EventEnds") or t) - t)
+			eventText.Text = string.upper(running.name) .. "  ·  " .. clock((ReplicatedStorage:GetAttribute("EventEnds") or t) - t) .. " left"
 			eventPill.Visible = true
 		elseif nextName then
 			eventPill.BackgroundColor3 = CREAM
-			eventText.Text = "Next: " .. nextName .. " in " .. clock((ReplicatedStorage:GetAttribute("NextAt") or t) - t)
+			eventText.Text = "Next: " .. nextName .. "  ·  " .. clock((ReplicatedStorage:GetAttribute("NextAt") or t) - t)
 			eventPill.Visible = true
 		else
 			eventPill.Visible = false
@@ -576,7 +597,7 @@ local card = Instance.new("Frame")
 card.Name = "Reward"
 card.AnchorPoint = Vector2.new(0.5, 0.5)
 card.Position = UDim2.new(0.5, 0, 0.5, 0)
-card.Size = UDim2.new(0, 420, 0, 300)
+card.Size = UDim2.new(0, 440, 0, 330)
 card.BackgroundColor3 = CREAM
 card.Visible = false
 card.ZIndex = 20
@@ -602,9 +623,9 @@ if dailyIcon then
 	dailyIcon.ZIndex = 22
 	dailyIcon.Parent = card
 end
-local cardAway = cardLine(64, 56, 20)
-local cardGift = cardLine(124, 56, 20)
-local cardNext = cardLine(184, 30, 16, Color3.fromRGB(110, 100, 140))
+local cardAway = cardLine(70, 54, 19)
+local cardGift = cardLine(130, 54, 19)
+local cardNext = cardLine(190, 46, 15, Color3.fromRGB(110, 100, 140))
 
 local okButton = Instance.new("TextButton")
 okButton.Size = UDim2.new(0, 180, 0, 48)
@@ -665,7 +686,7 @@ local indexPanel = Instance.new("Frame")
 indexPanel.Name = "Index"
 indexPanel.AnchorPoint = Vector2.new(0.5, 0.5)
 indexPanel.Position = UDim2.new(0.5, 0, 0.5, 0)
-indexPanel.Size = UDim2.new(0, 520, 0, 430)
+indexPanel.Size = UDim2.new(0, 560, 0, 470)
 indexPanel.BackgroundColor3 = CREAM
 indexPanel.Visible = false
 round(indexPanel, UDim.new(0, 24))
@@ -693,11 +714,22 @@ indexClose.Text = "X"
 round(indexClose)
 indexClose.Parent = indexPanel
 
-local grid = Instance.new("Frame")
+-- Scrolls: there are more pets than fit on one screen.
+local grid = Instance.new("ScrollingFrame")
 grid.BackgroundTransparency = 1
+grid.BorderSizePixel = 0
 grid.Position = UDim2.new(0, 20, 0, 86)
-grid.Size = UDim2.new(1, -40, 1, -100)
+grid.Size = UDim2.new(1, -30, 1, -100)
+grid.ScrollBarThickness = 6
+grid.ScrollBarImageColor3 = INK
+grid.AutomaticCanvasSize = Enum.AutomaticSize.Y
+grid.CanvasSize = UDim2.new(0, 0, 0, 0)
 grid.Parent = indexPanel
+local gridPad = Instance.new("UIPadding")
+gridPad.PaddingTop = UDim.new(0, 6)
+gridPad.PaddingLeft = UDim.new(0, 4)
+gridPad.PaddingBottom = UDim.new(0, 6)
+gridPad.Parent = grid
 local gridLayout = Instance.new("UIGridLayout")
 gridLayout.CellSize = UDim2.new(0, 88, 0, 150)
 gridLayout.CellPadding = UDim2.new(0, 8, 0, 12)
@@ -755,8 +787,8 @@ local function drawIndex()
 	end
 	local found, total, normalDone, shinyDone = Collection.progress(lastIndex)
 	local C = Config.Collection
-	indexTitle.Text = string.format("INDEX %d/%d", found, total)
-	indexSub.Text = string.format("+%d%% coins each. Full set +%d%%%s. Full shiny set +%d%%%s.",
+	indexTitle.Text = string.format("PET INDEX  %d/%d", found, total)
+	indexSub.Text = string.format("Each new pet: +%d%% coins.  Full set: +%d%%%s.  Full shiny set: +%d%%%s.",
 		math.floor(C.EntryBonus * 100 + 0.5), math.floor(C.SetBonus.Normal * 100 + 0.5), normalDone and " (done!)" or "",
 		math.floor(C.SetBonus.Shiny * 100 + 0.5), shinyDone and " (done!)" or "")
 end
@@ -764,7 +796,7 @@ end
 local indexOpen = false
 local function toggleIndex()
 	indexOpen = not indexOpen
-	animatePanel(indexPanel, indexScale, indexOpen, 520, 430)
+	animatePanel(indexPanel, indexScale, indexOpen, 560, 470)
 	if indexOpen then
 		drawIndex()
 	end

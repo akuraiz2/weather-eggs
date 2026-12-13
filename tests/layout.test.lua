@@ -35,7 +35,7 @@ check("islands don't touch the field", M.RingRadius - M.IslandRadius > M.FieldRa
 for i = 1, M.IslandCount do
 	local b = Layout.bridge(i)
 	check("bridge " .. i .. " length is positive", b.length > 0)
-	check("bridge " .. i .. " starts at the field edge", near(Layout.distance2D(b.from, { x = 0, z = 0 }), M.FieldRadius))
+	check("bridge " .. i .. " starts at the field edge", near(Layout.distance2D(b.from, { x = 0, z = 0 }), Layout.fieldEdge(Layout.islandAngle(i))))
 	check(
 		"bridge " .. i .. " ends at its island edge",
 		near(Layout.distance2D(b.to, Layout.islandCenter(i)), M.IslandRadius)
