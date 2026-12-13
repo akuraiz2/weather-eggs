@@ -3,6 +3,8 @@
 local Players = game:GetService("Players")
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
 
+Players.CharacterAutoLoads = false -- we spawn players ourselves, on their island
+
 local Shared = ReplicatedStorage:WaitForChild("Shared")
 local Config = require(Shared.Config)
 
@@ -52,32 +54,38 @@ local function placeOnIsland(player, character)
 		return
 	end
 	local spawnPoint = d.island:FindFirstChild("SpawnPoint")
-	local root = character:WaitForChild("HumanoidRootPart", 10)
-	if not spawnPoint or not root then
-		return
-	end
-	-- RespawnLocation normally handles this; this is a fallback for the very
-	-- first spawn, which can happen before the island was assigned.
-	task.wait(0.1)
-	if (root.Position - spawnPoint.Position).Magnitude > 20 then
+	if spawnPoint then
 		character:PivotTo(CFrame.new(spawnPoint.Position + Vector3.new(0, 4, 0)))
 	end
 end
 
-local function onPlayerAdded(player)
-	data[player] = { coins = Config.StartingCoins, island = claimIsland(player) }
-	local island = data[player].island
-	if island then
-		player.RespawnLocation = island:FindFirstChild("SpawnPoint")
+-- We spawn characters ourselves (CharacterAutoLoads is off), so every spawn
+-- happens after the island is known: load, then move onto the island.
+local function spawnPlayer(player)
+	if not player.Parent or not data[player] then
+		return
 	end
-	player.CharacterAdded:Connect(function(character)
-		placeOnIsland(player, character)
-		push(player)
-	end)
+	player:LoadCharacter() -- returns once the character is in the world
 	if player.Character then
-		task.spawn(placeOnIsland, player, player.Character)
+		placeOnIsland(player, player.Character)
 	end
 	push(player)
+end
+
+local function onPlayerAdded(player)
+	if data[player] then
+		return
+	end
+	data[player] = { coins = Config.StartingCoins, island = claimIsland(player) }
+	player.CharacterAdded:Connect(function(character)
+		local humanoid = character:WaitForChild("Humanoid", 10)
+		if humanoid then
+			humanoid.Died:Connect(function()
+				task.delay(Players.RespawnTime, spawnPlayer, player)
+			end)
+		end
+	end)
+	task.spawn(spawnPlayer, player)
 end
 
 Players.PlayerAdded:Connect(onPlayerAdded)
