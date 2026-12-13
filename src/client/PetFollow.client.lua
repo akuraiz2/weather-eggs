@@ -76,11 +76,17 @@ Players.PlayerRemoving:Connect(function(player)
 end)
 
 -- Where follower k of n stands, behind the owner in a little fan.
+-- Followers walk beside you (left and right, a little behind), not straight
+-- behind, so they never stand between the camera and your character.
+local SLOTS = {
+	Vector3.new(4.5, 0, 1.5),
+	Vector3.new(-4.5, 0, 1.5),
+	Vector3.new(7.5, 0, 3.5),
+	Vector3.new(-7.5, 0, 3.5),
+	Vector3.new(0, 0, 7),
+}
 local function slot(k, n)
-	local spread = math.min(1.2, 0.5 * (n - 1))
-	local a = n > 1 and (-spread / 2 + spread * (k - 1) / (n - 1)) or 0
-	local dist = 5 + (k % 2) * 0.8
-	return Vector3.new(math.sin(a) * dist, 0, math.cos(a) * dist)
+	return SLOTS[k] or Vector3.new((k % 2 == 0 and -1 or 1) * (4 + k), 0, 4 + k)
 end
 
 RunService.RenderStepped:Connect(function(dt)
@@ -112,6 +118,18 @@ RunService.RenderStepped:Connect(function(dt)
 					local diff = (wantYaw - f.yaw + math.pi) % (2 * math.pi) - math.pi
 					f.yaw += diff * math.min(1, dt * 8)
 					f.model:PivotTo(CFrame.new(f.pos.X, floorY + (f.model:GetAttribute("Foot") or FOOT) + hop, f.pos.Z) * CFrame.Angles(0, f.yaw, 0))
+					-- Fade a pet that gets right in front of the camera.
+					local close = (f.pos - camPos).Magnitude < 9
+					if close ~= (f.faded or false) then
+						f.faded = close
+						for _, p in ipairs(f.model:GetDescendants()) do
+							if p:IsA("BasePart") then
+								p.LocalTransparencyModifier = close and 0.75 or 0
+							elseif p:IsA("ParticleEmitter") or p:IsA("Sparkles") then
+								p.Enabled = not close
+							end
+						end
+					end
 				else
 					f.model:PivotTo(CFrame.new(f.pos.X, -500, f.pos.Z))
 				end

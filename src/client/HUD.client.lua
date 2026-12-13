@@ -6,6 +6,7 @@ local TweenService = game:GetService("TweenService")
 local player = Players.LocalPlayer
 local Shared = ReplicatedStorage:WaitForChild("Shared")
 local Eggs = require(Shared.Eggs)
+local Config = require(Shared.Config)
 local Icons = require(Shared.Icons)
 local remotes = ReplicatedStorage:WaitForChild("Remotes")
 local stateEvent = remotes:WaitForChild("State")
@@ -116,6 +117,25 @@ local MINT = Color3.fromRGB(91, 227, 176)
 local ratePill = pill("Rate", UDim2.new(0, 16, 0, 128), UDim2.new(0, 200, 0, 40), MINT)
 local rateText = text(ratePill, "+0 / sec", 20)
 
+-- Multiplier badge next to the income pill (so long numbers never clip).
+local multPill = pill("Mult", UDim2.new(), UDim2.new(0, 70, 0, 40), YOLK)
+local multText = text(multPill, "x1", 18)
+multText.TextXAlignment = Enum.TextXAlignment.Center
+multText.Position = UDim2.new(0, 6, 0, 0)
+multText.Size = UDim2.new(1, -12, 1, 0)
+
+-- Active Robux boosts: small chips with a countdown under the income pill.
+local boostRow = Instance.new("Frame")
+boostRow.Name = "Boosts"
+boostRow.BackgroundTransparency = 1
+boostRow.AutomaticSize = Enum.AutomaticSize.XY
+boostRow.Size = UDim2.new()
+local boostLayout = Instance.new("UIListLayout")
+boostLayout.FillDirection = Enum.FillDirection.Horizontal
+boostLayout.Padding = UDim.new(0, 6)
+boostLayout.Parent = boostRow
+local boostChips = {} -- key -> { frame, label, ends }
+
 local nestPill = pill("NestInfo", UDim2.new(0, 16, 0, 178), UDim2.new(0, 200, 0, 40), CREAM)
 local nestText = text(nestPill, "Hatching 0/3  ·  Pets 0/8", 18)
 
@@ -133,6 +153,20 @@ layout.FillDirection = Enum.FillDirection.Horizontal
 layout.Padding = UDim.new(0, 6)
 layout.VerticalAlignment = Enum.VerticalAlignment.Center
 layout.Parent = slots
+
+-- "Heavy" chip above the bag: rare eggs slow you until you get them home.
+local heavyPill = Instance.new("Frame")
+heavyPill.Name = "Heavy"
+heavyPill.AnchorPoint = Vector2.new(0.5, 1)
+heavyPill.Position = UDim2.new(0.5, 0, 0, -6)
+heavyPill.Size = UDim2.new(0, 190, 0, 28)
+heavyPill.BackgroundColor3 = Color3.fromRGB(255, 170, 90)
+heavyPill.Visible = false
+round(heavyPill)
+heavyPill.Parent = bagFrame
+local heavyText = text(heavyPill, "", 15)
+heavyText.TextXAlignment = Enum.TextXAlignment.Center
+local carryBonus = 0
 
 local bagSignature = ""
 local function drawBag(bag, bagSize)
@@ -170,6 +204,9 @@ local function drawBag(bag, bagSize)
 		slot.Parent = slots
 	end
 	bagLabel.Text = string.format("BAG %d/%d", #bag, bagSize)
+	local slow = Eggs.slowdown(bag, carryBonus, Config.Move.WalkSpeed)
+	heavyPill.Visible = slow >= 0.3
+	heavyText.Text = string.format("HEAVY BAG  -%s speed", (string.format("%.1f", slow):gsub("%.0$", "")))
 	-- Widen the bar to fit bigger bags later.
 	local width = 116 + bagSize * 36
 	bagFrame.Size = UDim2.new(0, width, 0, 64)
@@ -510,12 +547,41 @@ stateEvent.OnClientEvent:Connect(function(state)
 	else
 		islandText.Text = "Server full: no free island"
 	end
+	if (state.carry or 0) ~= carryBonus then
+		carryBonus = state.carry or 0
+		bagSignature = "" -- redraw the heavy chip with the new carry bonus
+	end
 	drawBag(state.bag or {}, state.bagSize or 0)
 	local mult = state.multiplier or 1
 	local rate = state.rate or 0
-	local multText = string.format("%.2f", mult):gsub("%.?0+$", "")
 	rateText.Text = "+" .. (rate >= 1000 and short(rate) or tostring(rate)) .. " / sec"
-		.. (mult > 1 and ("   x" .. multText .. " boost") or "")
+	multPill.Visible = mult > 1
+	multText.Text = "x" .. (string.format("%.2f", mult):gsub("%.?0+$", ""))
+	-- Boost chips: add new ones, update end times, drop finished ones.
+	local boosts = state.store and state.store.boosts or {}
+	for _, item in ipairs(Config.Store.Boosts) do
+		local left = boosts[item.key]
+		local chip = boostChips[item.key]
+		if left and left > 0 then
+			if not chip then
+				local f = Instance.new("Frame")
+				f.Size = UDim2.new(0, 132, 0, 30)
+				f.BackgroundColor3 = Color3.fromRGB(item.color[1], item.color[2], item.color[3])
+				round(f)
+				local l = text(f, "", 14)
+				l.TextXAlignment = Enum.TextXAlignment.Center
+				l.Position = UDim2.new(0, 4, 0, 0)
+				l.Size = UDim2.new(1, -8, 1, 0)
+				f.Parent = boostRow
+				chip = { frame = f, label = l, name = item.name }
+				boostChips[item.key] = chip
+			end
+			chip.ends = os.clock() + left
+		elseif chip then
+			chip.frame:Destroy()
+			boostChips[item.key] = nil
+		end
+	end
 	if onIndex then
 		onIndex(state)
 	end
@@ -539,6 +605,17 @@ stateEvent.OnClientEvent:Connect(function(state)
 	if panel.Visible and signature ~= shownSignature then
 		shownSignature = signature
 		drawShop()
+	end
+end)
+
+-- Boost chips count down between state updates.
+task.spawn(function()
+	while true do
+		task.wait(0.5)
+		for _, chip in pairs(boostChips) do
+			local left = math.max(0, chip.ends - os.clock())
+			chip.label.Text = string.format("%s  %d:%02d", chip.name, left // 60, left % 60)
+		end
 	end
 end)
 
@@ -970,11 +1047,25 @@ local function put(obj, parent, order, size)
 	end
 end
 put(coinsPill, topLeft, 1, UDim2.new(0, 250, 0, 60))
-put(ratePill, topLeft, 2, UDim2.new(0, 210, 0, 40))
+-- Income pill and multiplier badge side by side.
+local rateRow = Instance.new("Frame")
+rateRow.Name = "RateRow"
+rateRow.BackgroundTransparency = 1
+rateRow.AutomaticSize = Enum.AutomaticSize.XY
+rateRow.Size = UDim2.new()
+local rateLayout = Instance.new("UIListLayout")
+rateLayout.FillDirection = Enum.FillDirection.Horizontal
+rateLayout.Padding = UDim.new(0, 6)
+rateLayout.SortOrder = Enum.SortOrder.LayoutOrder
+rateLayout.Parent = rateRow
+put(rateRow, topLeft, 2)
+put(ratePill, rateRow, 1, UDim2.new(0, 174, 0, 40))
+put(multPill, rateRow, 2, UDim2.new(0, 70, 0, 40))
+put(boostRow, topLeft, 4)
 put(shieldPill, topLeft, 3)
 put(eventPill, topRight, 1, UDim2.new(0, 300, 0, 52))
 put(islandPill, topRight, 2, UDim2.new(0, 210, 0, 40))
-put(nestPill, topRight, 3, UDim2.new(0, 210, 0, 40))
+nestPill.Visible = false -- the NestCard (NestTray.client) shows the nest now
 coinsText.TextSize = 30
 
 -- Centre-top and bottom pieces scale around their own anchor.

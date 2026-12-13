@@ -105,6 +105,16 @@ function PlayerData.push(player)
 			return { boosts = boosts, passes = passes, walk = Store.walkBonus(d, t), stamina = Store.staminaMult(d) }
 		end)(),
 		hatching = #d.nest,
+		-- Each nest slot for the HUD: egg, when it hatches (server clock) and
+		-- how long it takes in total (for the progress bar).
+		nest = (function()
+			local out = {}
+			for i, slot in ipairs(d.nest) do
+				out[i] = { egg = slot.egg, ends = slot.ends, total = Hatch.seconds(slot.egg, d.clouds) }
+			end
+			return out
+		end)(),
+		carry = Pets.bonus(d).carry,
 		nestSize = d.nestSize,
 		clouds = copy(d.clouds),
 		shop = Hatch.shopList(d),
