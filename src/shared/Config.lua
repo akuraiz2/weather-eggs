@@ -170,4 +170,11 @@ Config.Rebirth = {
 	Boost = 0.5, -- each rebirth adds +0.5x coins (x1.5, x2, x2.5 ...)
 }
 
+-- UI icons: one image (assets/icons/atlas.png) holds every icon. Upload it
+-- once to Roblox and paste its id here, e.g. "rbxassetid://1234567890".
+-- Empty = the HUD uses plain coloured shapes instead.
+Config.Icons = {
+	Atlas = "",
+}
+
 return Config

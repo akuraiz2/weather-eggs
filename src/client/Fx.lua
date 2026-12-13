@@ -11,6 +11,7 @@ local Debris = game:GetService("Debris")
 local Shared = ReplicatedStorage:WaitForChild("Shared")
 local Eggs = require(Shared.Eggs)
 local Models = require(Shared.Models)
+local Icons = require(Shared.Icons)
 
 local Fx = {}
 local player = Players.LocalPlayer
@@ -214,18 +215,21 @@ function Fx.coinsToHud(worldPos, count)
 	count = math.clamp(math.floor((count or 5) * Fx.quality() + 0.5), 1, 14)
 	for i = 1, count do
 		task.delay((i - 1) * 0.04, function()
-			local coin = Instance.new("Frame")
+			local coin = Icons.make("coin", UDim2.new(0, 26, 0, 26))
+			if not coin then
+				coin = Instance.new("Frame")
+				coin.Size = UDim2.new(0, 22, 0, 22)
+				coin.BackgroundColor3 = GOLD
+				local corner = Instance.new("UICorner")
+				corner.CornerRadius = UDim.new(0.5, 0)
+				corner.Parent = coin
+				local stroke = Instance.new("UIStroke")
+				stroke.Thickness = 3
+				stroke.Color = INK
+				stroke.Parent = coin
+			end
 			coin.AnchorPoint = Vector2.new(0.5, 0.5)
-			coin.Size = UDim2.new(0, 22, 0, 22)
-			coin.BackgroundColor3 = GOLD
 			coin.ZIndex = 30
-			local corner = Instance.new("UICorner")
-			corner.CornerRadius = UDim.new(0.5, 0)
-			corner.Parent = coin
-			local stroke = Instance.new("UIStroke")
-			stroke.Thickness = 3
-			stroke.Color = INK
-			stroke.Parent = coin
 			local spread = Vector2.new(math.random(-40, 40), math.random(-40, 20))
 			coin.Position = UDim2.new(0, start.X, 0, start.Y)
 			coin.Parent = gui

@@ -6,6 +6,7 @@ local TweenService = game:GetService("TweenService")
 local player = Players.LocalPlayer
 local Shared = ReplicatedStorage:WaitForChild("Shared")
 local Eggs = require(Shared.Eggs)
+local Icons = require(Shared.Icons)
 local remotes = ReplicatedStorage:WaitForChild("Remotes")
 local stateEvent = remotes:WaitForChild("State")
 local toastEvent = remotes:WaitForChild("Toast")
@@ -77,6 +78,25 @@ end
 local coinsPill = pill("Coins", UDim2.new(0, 16, 0, 16), UDim2.new(0, 200, 0, 52), YOLK)
 local coinsText = text(coinsPill, "Coins: ...", 28)
 
+-- Put an icon at the left of a pill or button and push its text right.
+local function iconLeft(holder, label, name, size)
+	local icon = Icons.make(name, UDim2.new(0, size, 0, size), UDim2.new(0, 8, 0.5, -size / 2))
+	if not icon then
+		return
+	end
+	icon.ZIndex = holder.ZIndex + 1
+	icon.Parent = holder
+	if label then
+		label.Position = UDim2.new(0, size + 14, 0, 0)
+		label.Size = UDim2.new(1, -(size + 24), 1, 0)
+	else
+		local pad = Instance.new("UIPadding")
+		pad.PaddingLeft = UDim.new(0, size + 8)
+		pad.Parent = holder
+	end
+end
+iconLeft(coinsPill, coinsText, "coin", 38)
+
 local islandPill = pill("Island", UDim2.new(0, 16, 0, 78), UDim2.new(0, 200, 0, 40), CREAM)
 local islandText = text(islandPill, "Island: ...", 20)
 
@@ -121,6 +141,12 @@ local function drawBag(bag, bagSize)
 		local name = bag[i]
 		local egg = name and Eggs.byName(name)
 		slot.BackgroundColor3 = egg and Color3.fromRGB(egg.color[1], egg.color[2], egg.color[3]) or EMPTY
+		local eggIcon = egg and Icons.make(Icons.forEgg(name), UDim2.new(1, 6, 1, 6), UDim2.new(0, -3, 0, -3))
+		if eggIcon then
+			slot.BackgroundColor3 = EMPTY
+			eggIcon.ZIndex = 3
+			eggIcon.Parent = slot
+		end
 		local corner = Instance.new("UICorner")
 		corner.CornerRadius = UDim.new(0.5, 0)
 		corner.Parent = slot
@@ -191,6 +217,7 @@ shopButton.Font = Enum.Font.FredokaOne
 shopButton.TextSize = 24
 shopButton.TextColor3 = INK
 shopButton.Text = "SHOP (Q)"
+iconLeft(shopButton, nil, "icon_shop", 34)
 round(shopButton)
 shopButton.Parent = gui
 
@@ -256,13 +283,22 @@ local function drawShop()
 		round(row, UDim.new(0, 16))
 		row.Parent = list
 
+		local iconName = item.id == "bag" and "icon_bag" or item.id == "nest" and "icon_eggs"
+			or item.id == "rebirth" and "icon_upgrade"
+			or (string.sub(item.id, 1, 6) == "cloud_" and ("cloud_" .. string.lower(string.sub(item.id, 7))))
+		local rowIcon = iconName and Icons.make(iconName, UDim2.new(0, 48, 0, 48), UDim2.new(0, 8, 0.5, -24))
+		local left = 12
+		if rowIcon then
+			rowIcon.Parent = row
+			left = 62
+		end
 		local name = text(row, item.name, 20)
-		name.Size = UDim2.new(1, -150, 0, 30)
-		name.Position = UDim2.new(0, 12, 0, 4)
+		name.Size = UDim2.new(1, -150 - left + 12, 0, 30)
+		name.Position = UDim2.new(0, left, 0, 4)
 		local desc = text(row, item.desc, 15)
 		desc.Font = Enum.Font.GothamMedium
-		desc.Size = UDim2.new(1, -150, 0, 24)
-		desc.Position = UDim2.new(0, 12, 0, 34)
+		desc.Size = UDim2.new(1, -150 - left + 12, 0, 24)
+		desc.Position = UDim2.new(0, left, 0, 34)
 		desc.TextColor3 = Color3.fromRGB(74, 63, 107)
 
 		local canAfford = coins >= item.price
@@ -472,6 +508,11 @@ local function cardLine(y, height, size, color)
 end
 
 local cardTitle = cardLine(16, 40, 30)
+local dailyIcon = Icons.make("icon_daily", UDim2.new(0, 56, 0, 56), UDim2.new(0, 14, 0, 8))
+if dailyIcon then
+	dailyIcon.ZIndex = 22
+	dailyIcon.Parent = card
+end
 local cardAway = cardLine(64, 56, 20)
 local cardGift = cardLine(124, 56, 20)
 local cardNext = cardLine(184, 30, 16, Color3.fromRGB(110, 100, 140))
@@ -522,6 +563,7 @@ indexButton.Font = Enum.Font.FredokaOne
 indexButton.TextSize = 24
 indexButton.TextColor3 = INK
 indexButton.Text = "INDEX (I)"
+iconLeft(indexButton, nil, "icon_pets", 34)
 round(indexButton)
 indexButton.Parent = gui
 
@@ -595,6 +637,18 @@ local function drawIndex()
 			or Color3.fromRGB(40, 36, 64)
 		round(swatch)
 		swatch.Parent = tile
+		local petIcon = Icons.make(Icons.forPet(name), UDim2.new(0, 76, 0, 76), UDim2.new(0.5, -38, 0, 10))
+		if petIcon then
+			swatch.Visible = false
+			if not found then
+				petIcon.ImageColor3 = Color3.fromRGB(25, 22, 45) -- silhouette until found
+			end
+			petIcon.Parent = tile
+			if shiny and found then
+				local spark = Icons.make("sparkle", UDim2.new(0, 30, 0, 30), UDim2.new(1, -32, 0, 2))
+				spark.Parent = tile
+			end
+		end
 
 		local label = text(tile, found and (shiny and ("Shiny\n" .. name) or name) or "???", 15, found and INK or CREAM)
 		label.Position = UDim2.new(0, 4, 0, 92)
