@@ -55,9 +55,9 @@ Config.Eggs = {
 	{ name = "Thunder", weight = 10, value = 60, color = { 142, 92, 255 }, accent = { 255, 225, 77 }, rarity = "Rare" },
 	{ name = "Hail", weight = 6, value = 90, color = { 196, 236, 255 }, accent = { 70, 140, 220 }, rarity = "Rare" },
 	{ name = "Tornado", weight = 3, value = 160, color = { 150, 165, 175 }, accent = { 178, 92, 255 }, rarity = "Epic" },
-	{ name = "Aurora", weight = 1.2, value = 400, color = { 70, 225, 190 }, accent = { 190, 110, 255 }, rarity = "Legendary" },
-	{ name = "Eclipse", weight = 0.3, value = 1500, color = { 40, 30, 50 }, accent = { 255, 196, 40 }, rarity = "Mythical" },
-	{ name = "Cosmic", weight = 0.05, value = 10000, color = { 25, 15, 55 }, accent = { 120, 220, 255 }, rarity = "???" },
+	{ name = "Aurora", weight = 0.9, value = 400, color = { 70, 225, 190 }, accent = { 190, 110, 255 }, rarity = "Legendary" },
+	{ name = "Eclipse", weight = 0.2, value = 1500, color = { 40, 30, 50 }, accent = { 255, 196, 40 }, rarity = "Mythical" },
+	{ name = "Cosmic", weight = 0.03, value = 10000, color = { 25, 15, 55 }, accent = { 120, 220, 255 }, rarity = "???" },
 }
 
 -- Rainbow eggs only drop during the Rainbow event.
@@ -72,27 +72,27 @@ Config.EventEggs = {
 --   Storm's Edge: small rocks past each isle on narrow plank paths with no
 --   rails, where wind gusts can push you off.
 Config.Zones = {
-	Field = { Common = 1, Uncommon = 1, Rare = 0.35, Epic = 0.08, Legendary = 0, Mythical = 0, ["???"] = 0 },
+	Field = { Common = 1, Uncommon = 0.8, Rare = 0.2, Epic = 0.03, Legendary = 0, Mythical = 0, ["???"] = 0 },
 	Isles = {
 		Count = 4,
 		Radius = 255, -- map centre to each isle centre
 		Size = 22, -- half width of an isle
-		MaxEggs = 6, -- per isle
-		Interval = 4, -- seconds between drops on each isle
+		MaxEggs = 4, -- per isle
+		Interval = 6, -- seconds between drops on each isle
 		Life = 50,
-		Rarity = { Common = 0.1, Uncommon = 0.5, Rare = 1.6, Epic = 2.2, Legendary = 1, Mythical = 0.15, ["???"] = 0 },
+		Rarity = { Common = 0.15, Uncommon = 0.6, Rare = 1.4, Epic = 1.5, Legendary = 0.4, Mythical = 0.03, ["???"] = 0 },
 	},
 	Edge = {
 		Radius = 352,
 		Size = 8,
 		PathWidth = 3.5,
-		-- Only Epic and up: about 60% Legendary, 15% Mythical, 25% Epic and
-		-- 0.6% "???". One egg per rock at a time, so a rare one never waits
+		-- Only Epic and up: about 57% Epic, 34% Legendary, 8% Mythical and
+		-- 0.3% "???". One egg per rock at a time, so a rare one never waits
 		-- behind a common one.
 		MaxEggs = 1, -- per rock
-		Interval = 20,
+		Interval = 35,
 		Life = 45,
-		Rarity = { Common = 0, Uncommon = 0, Rare = 0, Epic = 1, Legendary = 6, Mythical = 6, ["???"] = 1.5 },
+		Rarity = { Common = 0, Uncommon = 0, Rare = 0, Epic = 1, Legendary = 2, Mythical = 2, ["???"] = 0.6 },
 		GustEvery = { 4, 8 }, -- seconds between gusts on the plank path
 		GustPush = 30, -- sideways push (studs/second)
 	},
@@ -138,7 +138,7 @@ Config.Pets = {
 -- Hatching: seconds to hatch, sped up by a matching cloud on your island.
 -- PetRate = coins per second each hatched pet earns.
 Config.Hatch = {
-	Seconds = { Rain = 30, Snow = 30, Fog = 40, Sun = 60, Wind = 80, Thunder = 120, Hail = 150, Tornado = 180, Aurora = 240, Eclipse = 300, Cosmic = 420, Rainbow = 90 },
+	Seconds = { Rain = 30, Snow = 35, Fog = 45, Sun = 70, Wind = 90, Thunder = 150, Hail = 180, Tornado = 240, Aurora = 360, Eclipse = 600, Cosmic = 900, Rainbow = 150 },
 	MatchSpeed = 2, -- a matching cloud makes hatching this many times faster
 	PetRate = { Rain = 1, Snow = 1, Fog = 2, Sun = 3, Wind = 5, Thunder = 8, Hail = 12, Tornado = 20, Aurora = 40, Eclipse = 90, Cosmic = 400, Rainbow = 25 },
 	FullSellMultiplier = 2, -- island full of pets: a hatched egg sells for value x this
@@ -146,8 +146,8 @@ Config.Hatch = {
 
 -- Shop prices. Upgrades cost Base x Growth^level.
 Config.Shop = {
-	Bag = { Base = 100, Growth = 1.6, MaxLevel = 10 },
-	Nest = { Base = 250, Growth = 1.8, MaxLevel = 6 },
+	Bag = { Base = 120, Growth = 1.75, MaxLevel = 10 },
+	Nest = { Base = 300, Growth = 1.95, MaxLevel = 6 },
 	Speed = { Base = 200, Growth = 1.7, MaxLevel = 8 }, -- faster walking
 	Stamina = { Base = 150, Growth = 1.6, MaxLevel = 8 }, -- longer sprints
 	-- Kept through rebirth:
@@ -229,16 +229,35 @@ Config.Comeback = {
 	OfflineShare = 0.5, -- offline pets earn this share of their normal rate
 	OfflineMinSeconds = 60, -- shorter breaks don't show a reward
 	StudioNewDayEachJoin = true, -- in Studio, every join counts as the next day (to test streaks)
-	-- One gift per day, cycling every 7 days. Coin gifts pay at least `coins`,
-	-- or `minutes` of your pets' earnings if that is more.
+	-- 7-day calendar: claim one gift a day from the DAILY panel. Missing a
+	-- day starts again at day 1. Coin gifts pay at least `coins`, or
+	-- `minutes` of your pets' earnings if that is more.
 	Daily = {
-		{ coins = 100, minutes = 5 },
-		{ coins = 200, minutes = 10 },
-		{ egg = "Sun" },
-		{ coins = 400, minutes = 20 },
-		{ egg = "Thunder" },
-		{ coins = 800, minutes = 40 },
-		{ egg = "Rainbow" },
+		{ coins = 500, minutes = 10, label = "Coins" },
+		{ spins = 1, label = "Free spin" },
+		{ egg = "Hail", label = "Hail egg" },
+		{ coins = 2000, minutes = 30, label = "Big coins" },
+		{ boost = "coins2x", boostMinutes = 15, label = "2x coins 15m" },
+		{ spins = 2, label = "2 spins" },
+		{ egg = "Aurora", label = "Legendary egg" },
+	},
+}
+
+-- Lucky spin: free only (never sold for Robux). One free spin every
+-- FreeEvery seconds, plus spins from the daily calendar. weight = chance;
+-- the panel shows each prize's odds.
+Config.Spin = {
+	FreeEvery = 8 * 3600,
+	StudioFreeEvery = 20, -- quicker in Studio, for testing
+	Prizes = {
+		{ label = "Coins", coins = 200, minutes = 5, weight = 30, color = { 255, 214, 90 } },
+		{ label = "Sun egg", egg = "Sun", weight = 20, color = { 255, 170, 90 } },
+		{ label = "Big coins", coins = 1000, minutes = 20, weight = 16, color = { 255, 201, 60 } },
+		{ label = "2x hatch", boost = "hatch2x", boostMinutes = 10, weight = 12, color = { 255, 150, 190 } },
+		{ label = "Thunder egg", egg = "Thunder", weight = 10, color = { 142, 92, 255 } },
+		{ label = "2x coins", boost = "coins2x", boostMinutes = 10, weight = 7, color = { 91, 227, 176 } },
+		{ label = "Tornado egg", egg = "Tornado", weight = 4, color = { 150, 165, 175 } },
+		{ label = "Aurora egg", egg = "Aurora", weight = 1, color = { 70, 225, 190 } },
 	},
 }
 
@@ -257,7 +276,7 @@ Config.Collection = {
 -- multiplier. The index, streak and rebirth count are kept.
 Config.Rebirth = {
 	Base = 25000, -- coins needed for the first rebirth
-	Growth = 3, -- each rebirth costs this many times more
+	Growth = 3.5, -- each rebirth costs this many times more
 	Boost = 0.5, -- each rebirth adds +0.5x coins (x1.5, x2, x2.5 ...)
 }
 

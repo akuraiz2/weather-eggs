@@ -40,12 +40,12 @@ check("until tomorrow in range", Comeback.untilTomorrow(now) > 0 and Comeback.un
 
 -- Gifts.
 check("day 1 gift is coins", Comeback.gift(1).coins ~= nil)
-check("day 7 gift is rainbow", Comeback.gift(7).egg == "Rainbow")
+check("day 7 gift is a Legendary egg", Comeback.gift(7).egg == "Aurora")
 check("day 8 cycles to day 1", Comeback.gift(8) == Comeback.gift(1))
 check("gift coins minimum", Comeback.giftCoins(Comeback.gift(1), 0) == C.Daily[1].coins)
 check("gift coins scale with rate", Comeback.giftCoins(Comeback.gift(1), 100) == 100 * C.Daily[1].minutes * 60)
 check("egg gift pays no coins", Comeback.giftCoins(Comeback.gift(3), 100) == 0)
-check("describe egg", Comeback.describe(Comeback.gift(7), 0) == "a Rainbow egg")
+check("describe egg", Comeback.describe(Comeback.gift(7), 0) == "an Aurora egg")
 check("duration h m", Comeback.duration(2 * 3600 + 13 * 60) == "2h 13m")
 check("duration m", Comeback.duration(5 * 60 + 9) == "5m")
 

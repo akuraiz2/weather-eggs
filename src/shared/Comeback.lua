@@ -57,7 +57,7 @@ end
 -- Short text for a gift, e.g. "400 coins" or "a Rainbow egg".
 function Comeback.describe(gift, rate)
 	if gift.egg then
-		return "a " .. gift.egg .. " egg"
+		return (gift.egg:match("^[AEIOU]") and "an " or "a ") .. gift.egg .. " egg"
 	end
 	return Comeback.giftCoins(gift, rate) .. " coins"
 end

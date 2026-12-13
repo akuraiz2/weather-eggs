@@ -18,6 +18,7 @@ local BackStack = require(script.Parent.BackStack)
 local WeatherEvents = require(script.Parent.WeatherEvents)
 local Events = require(Shared.Events)
 local Comeback = require(Shared.Comeback)
+local Rewards = require(Shared.Rewards)
 local Collection = require(Shared.Collection)
 local Income = require(Shared.Income)
 local Pets = require(Shared.Pets)
@@ -130,32 +131,13 @@ local function grantComeback(player, d)
 	d.coins += offlineCoins
 
 	local today = Comeback.dayOf(t)
-	local lastDay = d.lastGiftDay
-	if RunService:IsStudio() and Config.Comeback.StudioNewDayEachJoin and lastDay >= 0 then
-		lastDay = today - 1 -- test streaks in Studio without waiting a day
+	if RunService:IsStudio() and Config.Comeback.StudioNewDayEachJoin and d.lastGiftDay == today then
+		d.lastGiftDay = today - 1 -- test the calendar in Studio without waiting a day
 	end
-	local streak, newDay = Comeback.streak(d.streak, lastDay, today)
-	d.streak = streak
-	local giftText
-	if newDay then
-		d.lastGiftDay = today
-		local gift = Comeback.gift(streak)
-		if gift.egg then
-			if #d.nest < d.nestSize then
-				table.insert(d.nest, { egg = gift.egg, ends = t + Hatch.seconds(gift.egg, d.clouds) })
-				giftText = "A " .. gift.egg .. " egg, already in your nest"
-			else
-				local egg = Eggs.byName(gift.egg)
-				local coins = (egg and egg.value or 0) * Config.Hatch.FullSellMultiplier
-				d.coins += coins
-				giftText = "A " .. gift.egg .. " egg (nest full: " .. coins .. " coins)"
-			end
-		else
-			local coins = Comeback.giftCoins(gift, rate)
-			d.coins += coins
-			giftText = coins .. " coins"
-		end
-	end
+	-- The daily gift is claimed by hand in the DAILY calendar (RewardsServer).
+	local cal = Rewards.calendar(d, t)
+	local streak = cal.ready and Rewards.nextStreak(d, t) or d.streak
+	local giftText = cal.ready and ("Day " .. cal.day .. " gift is ready: open DAILY to claim it!") or nil
 	d.lastSeen = t
 
 	if offlineCoins > 0 or giftText then
@@ -167,6 +149,7 @@ local function grantComeback(player, d)
 					streak = streak,
 					gift = giftText,
 					tomorrow = Comeback.describe(Comeback.gift(streak + 1), rate),
+					daily = true,
 					maxHours = Config.Comeback.OfflineMaxHours,
 				})
 			end

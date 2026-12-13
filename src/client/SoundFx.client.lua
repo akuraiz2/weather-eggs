@@ -204,10 +204,11 @@ local gui = Ui.hud()
 local row = Instance.new("Frame")
 row.Name = "SoundToggles"
 row.BackgroundTransparency = 1
-row.AnchorPoint = Vector2.new(0, 1)
-row.Position = UDim2.new(0, 14, 1, -14)
 row.Size = UDim2.fromOffset(160, 36)
-row.Parent = gui
+-- In the top-left stack (under the money), clear of the phone thumbstick.
+local topLeft = gui:WaitForChild("TopLeft", 10)
+row.LayoutOrder = 9
+row.Parent = topLeft or gui
 local layout = Instance.new("UIListLayout")
 layout.FillDirection = Enum.FillDirection.Horizontal
 layout.Padding = UDim.new(0, 8)

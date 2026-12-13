@@ -7,6 +7,7 @@ local Config = require(Shared.Config)
 local Income = require(Shared.Income)
 local Pets = require(Shared.Pets)
 local Store = require(Shared.Store)
+local Rewards = require(Shared.Rewards)
 
 local PlayerData = {}
 
@@ -70,7 +71,10 @@ function PlayerData.push(player)
 	if not d then
 		return
 	end
+	local t = workspace:GetServerTimeNow()
 	stateEvent:FireClient(player, {
+		daily = Rewards.calendar(d, t),
+		spin = { freeIn = math.ceil(Rewards.freeIn(d, t)), extra = d.spins or 0 },
 		coins = d.coins,
 		bag = copy(d.bag),
 		bagSize = d.bagSize,

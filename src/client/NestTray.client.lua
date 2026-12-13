@@ -137,7 +137,13 @@ local function redraw(nest, nestSize)
 		t.frame:Destroy()
 	end
 	tiles = {}
-	for i = 1, nestSize do
+	-- On phones (short screens) show only the full slots plus one free one,
+	-- so the card doesn't cover the right side of the screen.
+	local shown = nestSize
+	if workspace.CurrentCamera.ViewportSize.Y < 560 then
+		shown = math.min(nestSize, math.max(#nest + 1, COLS))
+	end
+	for i = 1, shown do
 		local tile = makeTile(i, nest[i])
 		table.insert(tiles, tile)
 		-- New eggs pop into their tile.
@@ -148,7 +154,7 @@ local function redraw(nest, nestSize)
 			TweenService:Create(s, TweenInfo.new(0.3, Enum.EasingStyle.Back), { Scale = 1 }):Play()
 		end
 	end
-	local rows = math.max(1, math.ceil(nestSize / COLS))
+	local rows = math.max(1, math.ceil(shown / COLS))
 	local empty = #nest == 0
 	hint.Visible = empty
 	card.Size = UDim2.fromOffset(COLS * (TILE_W + GAP) - GAP + 20, 44 + rows * (TILE_H + GAP) - GAP + (empty and 18 or 0))

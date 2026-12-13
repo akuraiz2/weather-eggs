@@ -20,7 +20,10 @@ local EMPTY = Color3.fromRGB(60, 56, 90)
 local gui = Instance.new("ScreenGui")
 gui.Name = "WeatherEggsHUD"
 gui.ResetOnSpawn = false
+-- Keep buttons out from under phone notches and the home bar.
+gui.ScreenInsets = Enum.ScreenInsets.DeviceSafeInsets
 gui.Parent = player:WaitForChild("PlayerGui")
+player.PlayerGui.ScreenOrientation = Enum.ScreenOrientation.LandscapeSensor -- the HUD is made for landscape
 
 -- 1234 -> "1,234"; 1234567 -> "1.23M". Keeps big numbers readable.
 local function short(n)
@@ -884,12 +887,14 @@ rewardEvent.OnClientEvent:Connect(function(r)
 	else
 		cardAway.Text = "Pets keep earning while you're away (up to " .. r.maxHours .. "h)"
 	end
-	if r.gift then
-		cardGift.Text = "Day " .. r.streak .. " streak gift: " .. r.gift
+	if r.daily then
+		-- 7-day calendar: the gift is claimed in the DAILY panel.
+		cardGift.Text = r.gift or "Today's daily gift is already claimed"
+		cardNext.Text = "Claim every day: day 7 is a Legendary egg. Miss a day and it starts over."
 	else
-		cardGift.Text = "Day " .. r.streak .. " streak. Today's gift is already claimed"
+		cardGift.Text = r.gift and ("Day " .. r.streak .. " streak gift: " .. r.gift) or ("Day " .. r.streak .. " streak. Today's gift is already claimed")
+		cardNext.Text = "Come back tomorrow for " .. r.tomorrow .. ". Miss a day and the streak resets."
 	end
-	cardNext.Text = "Come back tomorrow for " .. r.tomorrow .. ". Miss a day and the streak resets."
 	card.Visible = true
 	cardScale.Scale = 0.6
 	TweenService:Create(cardScale, TweenInfo.new(0.3, Enum.EasingStyle.Back), { Scale = 1 }):Play()
@@ -1191,6 +1196,14 @@ end
 local topLeft = stack("TopLeft", Vector2.new(0, 0), UDim2.new(0, 14, 0, 10), Enum.HorizontalAlignment.Left, 8)
 local topRight = stack("TopRight", Vector2.new(1, 0), UDim2.new(1, -14, 0, 10), Enum.HorizontalAlignment.Right, 8)
 local side = stack("Side", Vector2.new(0, 0.5), UDim2.new(0, 14, 0.5, 20), Enum.HorizontalAlignment.Left, 12)
+-- Side buttons sit in a 2-wide grid so 7 of them fit on short phone screens.
+side:FindFirstChildOfClass("UIListLayout"):Destroy()
+local sideGrid = Instance.new("UIGridLayout")
+sideGrid.CellSize = UDim2.new(0, 84, 0, 84)
+sideGrid.CellPadding = UDim2.new(0, 12, 0, 12)
+sideGrid.FillDirectionMaxCells = 2
+sideGrid.SortOrder = Enum.SortOrder.LayoutOrder
+sideGrid.Parent = side
 
 local function put(obj, parent, order, size)
 	obj.Parent = parent
@@ -1287,12 +1300,12 @@ round(rebirthButton)
 rebirthButton.Parent = gui
 sideTile(rebirthButton, "icon_upgrade", "REBIRTH", nil, Color3.fromRGB(255, 176, 90), 5)
 rebirthButton.Activated:Connect(function()
+	shopSection = "Rebirth"
 	if not shopOpen then
 		toggleShop()
+	else
+		drawShop()
 	end
-	task.defer(function()
-		list.CanvasPosition = Vector2.new(0, list.AbsoluteCanvasSize.Y) -- rebirth is the last row
-	end)
 end)
 
 -- One scale for the whole HUD, from the screen size (1280x760 = 1).
@@ -1304,12 +1317,26 @@ for _, obj in ipairs(scaled) do
 	s.Parent = obj
 	table.insert(scales, s)
 end
+-- Phones (short screens): the side grid moves up under the money pills so
+-- the bottom-left stays free for the thumbstick, and tiles get smaller.
+-- Tablets and PCs: the grid sits in the middle of the left edge.
 local function rescale()
 	local v = camera.ViewportSize
 	local s = math.clamp(math.min(v.X / 1280, v.Y / 760), 0.55, 1.15)
 	for _, sc in ipairs(scales) do
 		sc.Scale = s
 	end
+	local compact = v.Y < 560
+	sideGrid.CellSize = compact and UDim2.new(0, 76, 0, 76) or UDim2.new(0, 84, 0, 84)
+	sideGrid.CellPadding = compact and UDim2.new(0, 8, 0, 8) or UDim2.new(0, 12, 0, 12)
+	if compact then
+		side.AnchorPoint = Vector2.new(0, 0)
+		side.Position = UDim2.new(0, 14, 0, 10 + topLeft.AbsoluteSize.Y + 10)
+	else
+		side.AnchorPoint = Vector2.new(0, 0.5)
+		side.Position = UDim2.new(0, 14, 0.5, 20)
+	end
 end
 rescale()
 camera:GetPropertyChangedSignal("ViewportSize"):Connect(rescale)
+topLeft:GetPropertyChangedSignal("AbsoluteSize"):Connect(rescale)
