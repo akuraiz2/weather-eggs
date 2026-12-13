@@ -169,8 +169,9 @@ end
 function Pets.bonusOf(id)
 	local name, shiny = Collection.parse(id)
 	local b = P.Bonus[Rarity.ofEgg(name)] or P.Bonus.Common
+	local stage = Collection.stage(id).bonus
 	return {
-		coins = b.coins * (shiny and P.ShinyBonus or 1),
+		coins = b.coins * stage * (shiny and P.ShinyBonus or 1),
 		speed = b.speed,
 		carry = b.carry,
 	}

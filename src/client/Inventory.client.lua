@@ -10,6 +10,7 @@ local Shared = ReplicatedStorage:WaitForChild("Shared")
 local Config = require(Shared.Config)
 local Rarity = require(Shared.Rarity)
 local Collection = require(Shared.Collection)
+local PetCatalog = require(Shared.PetCatalog)
 local Hatch = require(Shared.Hatch)
 local Pets = require(Shared.Pets)
 local Icons = require(Shared.Icons)
@@ -158,7 +159,7 @@ local function draw()
 			sw.Parent = tile
 		end
 
-		local nm = Ui.label(tile, (shiny and "Shiny " or "") .. name, 15, shiny and Color3.fromRGB(190, 130, 0) or Ui.INK)
+		local nm = Ui.label(tile, PetCatalog.name(item.id), 15, shiny and Color3.fromRGB(190, 130, 0) or Ui.INK)
 		nm.Position = UDim2.fromOffset(4, 84)
 		nm.Size = UDim2.new(1, -8, 0, 18)
 		nm.TextScaled = true

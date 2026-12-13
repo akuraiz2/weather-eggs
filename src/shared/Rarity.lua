@@ -48,7 +48,7 @@ function Rarity.ofEgg(eggName)
 	if type(eggName) ~= "string" then
 		return Config.Rarities[1].name
 	end
-	eggName = eggName:gsub("^Shiny ", "")
+	eggName = eggName:gsub("^Shiny ", ""):gsub("#%d+$", "")
 	for _, list in ipairs({ Config.Eggs, Config.EventEggs }) do
 		for _, egg in ipairs(list) do
 			if egg.name == eggName then

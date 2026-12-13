@@ -20,6 +20,7 @@ local Events = require(Shared.Events)
 local Comeback = require(Shared.Comeback)
 local Rewards = require(Shared.Rewards)
 local Collection = require(Shared.Collection)
+local PetCatalog = require(Shared.PetCatalog)
 local Income = require(Shared.Income)
 local Pets = require(Shared.Pets)
 local Store = require(Shared.Store)
@@ -84,7 +85,7 @@ IslandVisuals.onSellPet = function(player, island, index, id)
 	local coins = sellPetCoins(d, id)
 	redraw(d)
 	PlayerData.push(player)
-	PlayerData.toast(player, "Sold your " .. id .. " pet for " .. coins .. " coins")
+	PlayerData.toast(player, "Sold your " .. PetCatalog.name(id) .. " for " .. coins .. " coins")
 end
 
 local function placeOnIsland(player, character)
@@ -315,7 +316,7 @@ local function tick()
 				local found = Collection.discover(d.index, id)
 				if found > 0 then
 					d.coins += found
-					PlayerData.toast(player, "New in your index: " .. id .. "! +" .. found .. " coins, +"
+					PlayerData.toast(player, "New in your index: " .. PetCatalog.name(id) .. "! +" .. found .. " coins, +"
 						.. math.floor(Config.Collection.EntryBonus * 100) .. "% coins forever")
 				end
 				local kept, replaced = Pets.add(d, id)
@@ -345,14 +346,14 @@ local function tick()
 				end
 				if kept and replaced then
 					local coins = sellFor(replaced)
-					PlayerData.toast(player, id .. " pet hatched! Inventory full, so your " .. replaced .. " pet was sold (+" .. coins .. " coins)")
+					PlayerData.toast(player, PetCatalog.name(id) .. " hatched! Inventory full, so your " .. PetCatalog.name(replaced) .. " was sold (+" .. coins .. " coins)")
 				elseif kept then
 					if found == 0 then
-						PlayerData.toast(player, (shiny and "SHINY! " or "") .. "Your " .. id .. " pet hatched!")
+						PlayerData.toast(player, (shiny and "SHINY! " or "") .. "Your " .. PetCatalog.name(id) .. " hatched!")
 					end
 				else
 					local coins = sellFor(id)
-					PlayerData.toast(player, "Pet inventory full of better pets: sold a " .. id .. " for " .. coins)
+					PlayerData.toast(player, "Pet inventory full of better pets: sold a " .. PetCatalog.name(id) .. " for " .. coins)
 				end
 			end
 		end
@@ -389,7 +390,7 @@ PlayerData.PetsEvent.OnServerEvent:Connect(function(player, action, id)
 	elseif action == "sell" and type(id) == "string" then
 		if Pets.remove(d, id) then
 			local coins = sellPetCoins(d, id)
-			PlayerData.toast(player, "Sold your " .. id .. " pet for " .. coins .. " coins")
+			PlayerData.toast(player, "Sold your " .. PetCatalog.name(id) .. " for " .. coins .. " coins")
 		end
 	else
 		return

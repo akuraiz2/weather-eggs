@@ -14,8 +14,8 @@ Read `START-HERE.md`, `NOTES.md`, `BLUEPRINT.md`, then this file. Step names mat
 | Step | State | Notes |
 |---|---|---|
 | B1 Save v2 + migration + newer-save guard | Done, tested. Studio: untested | `SaveShape.VERSION = 2`, `SaveShape.migrate` runs before `Reconcile` in `SaveData.load`. Old saves keep everything, get both areas open and skip the guide. Saves from a newer version load read-only. Tests: `tests/migrate.test.lua` |
-| B2 Pet catalogue + stage ids + rates + Index bonus | Next | |
-| B3 Guard, receipt-after-save, pass re-check, remove paid luck | | |
+| B2 Pet catalogue + stage ids + rates + Index bonus | Done, tested. Studio: untested | `src/shared/PetCatalog.lua` (36 pets: names, body plan, feature, Index text). Ids: `Rain`, `Rain#2`, `Shiny Rain#3`. Stage numbers in `Config.Pets.Stages` (rate 1/4/16, equip bonus 1/1.5/2, size 1/1.25/1.6, merge 3, fee ×10/×60). Index: 72 entries, old 24 keep +5%, new +3%, new "all normal" set +50%. Names now show in toasts, island nameplates, Pets panel, old Index. Tests: `tests/catalog.test.lua` |
+| B3 Guard, receipt-after-save, pass re-check, remove paid luck | Next | |
 | B4 Settings data + remote | | |
 | B5 UI theme, modal manager, layout modes | | |
 

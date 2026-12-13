@@ -313,7 +313,7 @@ Today's 24 entries keep **exactly** their bonus, so nobody's income drops:
 - Stage 1 entries (today's 24): **+5% each** (unchanged). Normal Baby set +25%, Shiny Baby set +50% (unchanged).
 - Stage 2 and 3 entries (48 new): **+3% each** (+144% max).
 - New: "all 36 normal pets" set +50%.
-- Max Index bonus goes from ×2.95 to about ×5.4, reached only after many hours of merging. All numbers live in `Config.Collection`.
+- Max Index bonus goes from ×2.95 to ×4.89, reached only after many hours of merging. All numbers live in `Config.Collection`.
 
 ### 5.3 Time to goals (estimates; the Phase F simulator checks them)
 

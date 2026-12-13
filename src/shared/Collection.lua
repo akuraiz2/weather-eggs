@@ -1,42 +1,54 @@
--- Pure collection rules: shiny pets and the pet index.
--- A pet id is an egg name ("Thunder") or "Shiny " + egg name ("Shiny Thunder").
+-- Pure collection rules: shiny pets, pet stages and the pet index.
+-- A pet id is the egg name, "#2"/"#3" for later stages, and "Shiny " in
+-- front for shinies ("Thunder", "Shiny Thunder", "Thunder#2"). See PetCatalog.
 local Config = require(script.Parent.Config)
 local Eggs = require(script.Parent.Eggs)
+local PetCatalog = require(script.Parent.PetCatalog)
 
 local Collection = {}
 local C = Config.Collection
-local PREFIX = "Shiny "
 
--- Pet id -> egg name, isShiny.
+-- Pet id -> egg name, isShiny, stage.
 function Collection.parse(id)
-	if type(id) ~= "string" then
-		return nil, false
-	end
-	if string.sub(id, 1, #PREFIX) == PREFIX then
-		return string.sub(id, #PREFIX + 1), true
-	end
-	return id, false
+	return PetCatalog.parse(id)
 end
 
-function Collection.id(eggName, shiny)
-	return shiny and (PREFIX .. eggName) or eggName
+function Collection.id(eggName, shiny, stage)
+	return PetCatalog.id(eggName, shiny, stage)
 end
 
--- True if id names a real pet (normal or shiny).
+-- Stage info from Config.Pets.Stages for an id (stage 1 for junk).
+function Collection.stage(id)
+	local _, _, stage = PetCatalog.parse(id)
+	return Config.Pets.Stages[stage] or Config.Pets.Stages[1], stage
+end
+
+-- True if id names a real pet (any stage, normal or shiny).
 function Collection.isPet(id)
-	local name = Collection.parse(id)
+	local name = PetCatalog.parse(id)
 	return name ~= nil and Eggs.byName(name) ~= nil
 end
 
--- Every index entry in display order: normal set, then shiny set.
+local function families()
+	local list = {}
+	for _, egg in ipairs(Config.Eggs) do
+		table.insert(list, egg)
+	end
+	for _, egg in ipairs(Config.EventEggs) do
+		table.insert(list, egg)
+	end
+	return list
+end
+
+-- Every index entry in display order: the normal pets (each family's
+-- stages 1, 2, 3), then the same again as shinies.
 function Collection.entries()
 	local list = {}
 	for _, shiny in ipairs({ false, true }) do
-		for _, egg in ipairs(Config.Eggs) do
-			table.insert(list, Collection.id(egg.name, shiny))
-		end
-		for _, egg in ipairs(Config.EventEggs) do
-			table.insert(list, Collection.id(egg.name, shiny))
+		for _, egg in ipairs(families()) do
+			for stage = 1, #Config.Pets.Stages do
+				table.insert(list, PetCatalog.id(egg.name, shiny, stage))
+			end
 		end
 	end
 	return list
@@ -57,33 +69,55 @@ local function has(index, id)
 end
 Collection.has = has
 
--- Numbers for the index: found, total, and whether each set is complete.
+-- Numbers for the index: found, total, and which sets are complete.
+--   babyDone   every normal stage-1 pet (the "full set" from before the update)
+--   shinyDone  every shiny stage-1 pet
+--   allDone    every normal pet at every stage
 function Collection.progress(index)
 	local found, total = 0, 0
-	local normalDone, shinyDone = true, true
+	local babyDone, shinyDone, allDone = true, true, true
 	for _, id in ipairs(Collection.entries()) do
 		total += 1
-		local _, shiny = Collection.parse(id)
+		local _, shiny, stage = PetCatalog.parse(id)
 		if has(index, id) then
 			found += 1
-		elseif shiny then
-			shinyDone = false
 		else
-			normalDone = false
+			if not shiny then
+				allDone = false
+				if stage == 1 then
+					babyDone = false
+				end
+			elseif stage == 1 then
+				shinyDone = false
+			end
 		end
 	end
-	return found, total, normalDone, shinyDone
+	return found, total, babyDone, shinyDone, allDone
+end
+
+-- The coin bonus one entry gives (0.05 = +5%).
+function Collection.entryBonus(id)
+	local _, _, stage = PetCatalog.parse(id)
+	return stage == 1 and C.EntryBonus or C.StageEntryBonus
 end
 
 -- Coin multiplier from the index (1 = no bonus).
 function Collection.multiplier(index)
-	local found, _, normalDone, shinyDone = Collection.progress(index)
-	local bonus = found * C.EntryBonus
-	if normalDone then
+	local bonus = 0
+	for _, id in ipairs(index) do
+		if Collection.isPet(id) then
+			bonus += Collection.entryBonus(id)
+		end
+	end
+	local _, _, babyDone, shinyDone, allDone = Collection.progress(index)
+	if babyDone then
 		bonus += C.SetBonus.Normal
 	end
 	if shinyDone then
 		bonus += C.SetBonus.Shiny
+	end
+	if allDone then
+		bonus += C.SetBonus.AllNormal
 	end
 	return 1 + bonus
 end
@@ -94,9 +128,10 @@ function Collection.discover(index, id)
 		return 0
 	end
 	table.insert(index, id)
-	local name, shiny = Collection.parse(id)
+	local name, shiny = PetCatalog.parse(id)
 	local egg = Eggs.byName(name)
-	return (egg and egg.value or 0) * (shiny and C.FirstFind.Shiny or C.FirstFind.Normal)
+	local stage = Collection.stage(id)
+	return (egg and egg.value or 0) * (shiny and C.FirstFind.Shiny or C.FirstFind.Normal) * stage.rate
 end
 
 return Collection

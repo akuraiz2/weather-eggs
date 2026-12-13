@@ -124,6 +124,15 @@ Config.Pets = {
 	PassExtraSlots = 2, -- from the "+2 Pet Slots" game pass
 	ShinyBonus = 1.5, -- shiny pets give this much more coin bonus
 	MaxCarry = 0.8,
+	-- Pet stages (names and looks in PetCatalog). Merge `merge` copies of the
+	-- same pet into one of the next stage, paying egg value x `fee` coins.
+	-- rate = coins/s vs a stage-1 pet, bonus = equip bonus multiplier,
+	-- scale = extra size on top of the rarity size.
+	Stages = {
+		{ name = "Baby", stars = 1, rate = 1, bonus = 1, scale = 1 },
+		{ name = "Grown", stars = 2, rate = 4, bonus = 1.5, scale = 1.25, merge = 3, fee = 10 },
+		{ name = "Grand", stars = 3, rate = 16, bonus = 2, scale = 1.6, merge = 3, fee = 60 },
+	},
 	Bonus = {
 		Common = { coins = 0.02, speed = 0, carry = 0 },
 		Uncommon = { coins = 0.04, speed = 0.5, carry = 0 },
@@ -267,9 +276,12 @@ Config.Collection = {
 	ShinyChance = 0.02, -- 1 in 50 hatches
 	StudioShinyChance = 0.25, -- in Studio, shinies are common so you can test them
 	ShinyRate = 3, -- a shiny pet earns this many times more
-	EntryBonus = 0.05, -- +5% coins per index entry
-	SetBonus = { Normal = 0.25, Shiny = 0.5 }, -- extra for finishing a whole set
-	FirstFind = { Normal = 5, Shiny = 20 }, -- one-time coins = egg value x this
+	EntryBonus = 0.05, -- +5% coins per stage-1 index entry (normal or shiny)
+	StageEntryBonus = 0.03, -- +3% per stage-2 or stage-3 entry
+	-- Extra for finishing a set: Normal = every stage-1 pet, Shiny = every
+	-- shiny stage-1 pet, AllNormal = every pet at every stage.
+	SetBonus = { Normal = 0.25, Shiny = 0.5, AllNormal = 0.5 },
+	FirstFind = { Normal = 5, Shiny = 20 }, -- one-time coins = egg value x this x stage rate
 }
 
 -- Rebirth: give up coins, upgrades, clouds and pets for a permanent coin

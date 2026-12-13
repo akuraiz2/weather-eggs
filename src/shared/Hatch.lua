@@ -27,10 +27,11 @@ function Hatch.seconds(eggName, clouds)
 	return base
 end
 
--- Coins per second for one pet id (shiny pets earn more).
+-- Coins per second for one pet id: the egg's rate x the stage's rate
+-- (Grown 4x, Grand 16x), x ShinyRate for shinies.
 function Hatch.petRate(id)
 	local name, shiny = Collection.parse(id)
-	local rate = H.PetRate[name] or 0
+	local rate = (H.PetRate[name] or 0) * Collection.stage(id).rate
 	return shiny and rate * Config.Collection.ShinyRate or rate
 end
 
@@ -43,11 +44,15 @@ function Hatch.totalRate(pets)
 end
 
 -- Coins for selling a pet (before multipliers): egg value x FullSellMultiplier,
--- x ShinyRate for shiny pets.
+-- x the pets merged into it (3 for Grown, 9 for Grand), x ShinyRate for shinies.
 function Hatch.petSellValue(id)
-	local name, shiny = Collection.parse(id)
+	local name, shiny, stage = Collection.parse(id)
 	local egg = Eggs.byName(name)
-	local coins = (egg and egg.value or 0) * H.FullSellMultiplier
+	local inside = 1
+	for s = 2, stage or 1 do
+		inside *= Config.Pets.Stages[s].merge or 1
+	end
+	local coins = (egg and egg.value or 0) * H.FullSellMultiplier * inside
 	return shiny and coins * Config.Collection.ShinyRate or coins
 end
 

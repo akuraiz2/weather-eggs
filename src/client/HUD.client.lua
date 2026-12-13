@@ -902,6 +902,7 @@ end)
 
 -- Index: every pet you've ever hatched. Each one boosts coins forever.
 local Collection = require(Shared.Collection)
+local PetCatalog = require(Shared.PetCatalog)
 local GOLD = Color3.fromRGB(255, 214, 80)
 
 local indexButton = Instance.new("TextButton")
@@ -1011,7 +1012,7 @@ local function drawIndex()
 			end
 		end
 
-		local label = text(tile, found and (shiny and ("Shiny\n" .. name) or name) or "???", 15, found and INK or CREAM)
+		local label = text(tile, found and PetCatalog.name(id) or "???", 15, found and INK or CREAM)
 		label.Position = UDim2.new(0, 4, 0, 92)
 		label.Size = UDim2.new(1, -8, 0, 46)
 		label.TextXAlignment = Enum.TextXAlignment.Center

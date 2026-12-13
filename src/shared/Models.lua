@@ -432,7 +432,7 @@ function Models.pet(id, cframe)
 	end
 	-- Rarer pets are bigger. Grow from the body centre, then lift so the
 	-- feet stay on the ground where they were.
-	local grow = Rarity.petScale(egg and egg.rarity or "Common")
+	local grow = Rarity.petScale(egg and egg.rarity or "Common") * Collection.stage(id).scale
 	if grow ~= 1 then
 		local low = 0
 		for _, p in ipairs(model:GetChildren()) do

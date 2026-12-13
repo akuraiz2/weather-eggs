@@ -25,7 +25,7 @@ check("id round trip", Collection.id("Sun", true) == "Shiny Sun")
 check("shiny is a pet", Collection.isPet("Shiny Rainbow"))
 check("junk is not a pet", not Collection.isPet("Shiny Banana") and not Collection.isPet(5))
 local KINDS = #Config.Eggs + #Config.EventEggs
-check("one normal and one shiny entry per egg", #Collection.entries() == KINDS * 2)
+check("3 stages, normal and shiny, per egg", #Collection.entries() == KINDS * 2 * 3)
 check("shiny rate x3", Hatch.petRate("Shiny Thunder") == Hatch.petRate("Thunder") * Config.Collection.ShinyRate)
 check("shiny roll low", Collection.rollShiny(0.001))
 check("shiny roll high", not Collection.rollShiny(0.5))
@@ -45,7 +45,7 @@ for _, list in ipairs({ Config.Eggs, Config.EventEggs }) do
 	end
 end
 local found, total, normalDone, shinyDone = Collection.progress(index)
-check("normal set done", found == KINDS + 1 and total == KINDS * 2 and normalDone and not shinyDone)
+check("normal set done", found == KINDS + 1 and total == KINDS * 6 and normalDone and not shinyDone)
 check("set bonus added", math.abs(Collection.multiplier(index) - (1 + (KINDS + 1) * 0.05 + 0.25)) < 1e-9)
 
 -- Rebirth.

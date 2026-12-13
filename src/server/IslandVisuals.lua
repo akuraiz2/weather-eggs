@@ -7,6 +7,7 @@ local Models = require(Shared.Models)
 local Hatch = require(Shared.Hatch)
 local Rarity = require(Shared.Rarity)
 local Collection = require(Shared.Collection)
+local PetCatalog = require(Shared.PetCatalog)
 
 local IslandVisuals = {}
 
@@ -147,7 +148,7 @@ local function nameplate(model, id)
 		stroke.Parent = t
 		t.Parent = gui
 	end
-	line((shiny and "Shiny " or "") .. name, 0, 18, 16, shiny and Color3.fromRGB(255, 214, 80) or Color3.new(1, 1, 1))
+	line(PetCatalog.name(id), 0, 18, 16, shiny and Color3.fromRGB(255, 214, 80) or Color3.new(1, 1, 1))
 	line(string.upper(rarity) .. "  ·  +" .. Hatch.petRate(id) .. "/s", 18, 16, 11,
 		rarity == "???" and Color3.fromRGB(200, 230, 255) or Color3.fromRGB(c[1], c[2], c[3]), Enum.Font.GothamBold)
 	gui.Parent = model.PrimaryPart
