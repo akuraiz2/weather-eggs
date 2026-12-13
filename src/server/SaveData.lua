@@ -50,6 +50,34 @@ function SaveData.write(profile, d)
 	end
 end
 
+-- Save now and wait until Roblox has a copy where isSaved(savedData) is true
+-- (for example: it contains a purchase id). Returns true once it's saved,
+-- false if it didn't happen within `timeout` seconds.
+function SaveData.confirm(profile, d, isSaved, timeout)
+	if not profile or d.readOnly then
+		return false
+	end
+	SaveData.write(profile, d)
+	local function done()
+		return profile.LastSavedData ~= nil and isSaved(profile.LastSavedData)
+	end
+	if done() then
+		return true
+	end
+	profile:Save()
+	local deadline = os.clock() + (timeout or 15)
+	while os.clock() < deadline do
+		if not profile:IsActive() then
+			return false
+		end
+		if done() then
+			return true
+		end
+		task.wait(0.25)
+	end
+	return false
+end
+
 function SaveData.close(profile, d)
 	if profile then
 		SaveData.write(profile, d)

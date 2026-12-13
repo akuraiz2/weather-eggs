@@ -114,9 +114,6 @@ function Store.applyBundle(d, item, ratePerSecond, now)
 	if item.islandTier then
 		d.islandTier = math.min(Config.Shop.Island.MaxLevel, (d.islandTier or 0) + item.islandTier)
 	end
-	if item.luck then
-		d.luckLevel = math.min(Config.Shop.Luck.MaxLevel, (d.luckLevel or 0) + item.luck)
-	end
 	if item.once then
 		d.bought = d.bought or {}
 		d.bought[item.key] = true

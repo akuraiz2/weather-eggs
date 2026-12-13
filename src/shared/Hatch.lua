@@ -159,10 +159,6 @@ function Hatch.shopList(d)
 		local spots = Config.BasePets + l * S.Island.PetsPerTier
 		return "Pet spots " .. spots .. " -> " .. (spots + S.Island.PetsPerTier) .. " + new decorations. Kept on rebirth"
 	end)
-	upgrade(list, d, "luck", "Luck", "luckLevel", "Lucky Charm", "Island", function(l)
-		local base = Config.Collection.ShinyChance
-		return "Shiny chance " .. pct(base + l * S.Luck.Step) .. " -> " .. pct(base + (l + 1) * S.Luck.Step) .. ". Kept on rebirth"
-	end)
 	local full = #d.clouds >= Config.CloudSlotsPerIsland
 	for _, weather in ipairs(S.CloudOrder) do
 		local owned = Hatch.hasCloud(d.clouds, weather)
@@ -225,8 +221,6 @@ function Hatch.apply(d, id, price)
 		d.warmLevel = (d.warmLevel or 0) + 1
 	elseif id == "island" then
 		d.islandTier = (d.islandTier or 0) + 1
-	elseif id == "luck" then
-		d.luckLevel = (d.luckLevel or 0) + 1
 	else
 		local weather = string.sub(id, 7) -- after "cloud_"
 		table.insert(d.clouds, weather)

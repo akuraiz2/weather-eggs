@@ -71,9 +71,24 @@ check("starter gives an island tier", b.islandTier == 1)
 check("starter only once", not Store.canBuy(b, starter, 0))
 local lord = Store.find("stormlord")
 check("limited offer ends", Store.canBuy({}, lord, lord.ends - 1) and not Store.canBuy({}, lord, lord.ends))
-local top = { coins = 0, islandTier = Config.Shop.Island.MaxLevel, luckLevel = Config.Shop.Luck.MaxLevel }
+local top = { coins = 0, islandTier = Config.Shop.Island.MaxLevel, luckLevel = 0 }
 Store.applyBundle(top, { key = "x", islandTier = 1, luck = 1 }, 0, 0)
-check("bundles never pass max levels", top.islandTier == Config.Shop.Island.MaxLevel and top.luckLevel == Config.Shop.Luck.MaxLevel)
+check("bundles never pass max levels", top.islandTier == Config.Shop.Island.MaxLevel)
+check("a bundle can never give luck", top.luckLevel == 0)
+
+-- No Robux item gives anything random or luck-based (paid random rules).
+local banned = { luck = true, spins = true, egg = true, tokens = true, random = true }
+for _, list in ipairs({ Config.Store.Boosts, Config.Store.Coins, Config.Store.Bundles, Config.Store.Passes }) do
+	for _, item in ipairs(list) do
+		local clean = true
+		for k in pairs(item) do
+			if banned[k] then
+				clean = false
+			end
+		end
+		check(item.key .. " gives nothing random", clean and not tostring(item.desc or ""):lower():find("luck"))
+	end
+end
 -- No cheap Robux items: everything costs at least 59.
 local cheapest = math.huge
 for _, list in ipairs({ Config.Store.Boosts, Config.Store.Coins, Config.Store.Bundles, Config.Store.Passes }) do

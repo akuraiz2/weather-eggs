@@ -15,9 +15,10 @@ Read `START-HERE.md`, `NOTES.md`, `BLUEPRINT.md`, then this file. Step names mat
 |---|---|---|
 | B1 Save v2 + migration + newer-save guard | Done, tested. Studio: untested | `SaveShape.VERSION = 2`, `SaveShape.migrate` runs before `Reconcile` in `SaveData.load`. Old saves keep everything, get both areas open and skip the guide. Saves from a newer version load read-only. Tests: `tests/migrate.test.lua` |
 | B2 Pet catalogue + stage ids + rates + Index bonus | Done, tested. Studio: untested | `src/shared/PetCatalog.lua` (36 pets: names, body plan, feature, Index text). Ids: `Rain`, `Rain#2`, `Shiny Rain#3`. Stage numbers in `Config.Pets.Stages` (rate 1/4/16, equip bonus 1/1.5/2, size 1/1.25/1.6, merge 3, fee ×10/×60). Index: 72 entries, old 24 keep +5%, new +3%, new "all normal" set +50%. Names now show in toasts, island nameplates, Pets panel, old Index. Tests: `tests/catalog.test.lua` |
-| B3 Guard, receipt-after-save, pass re-check, remove paid luck | Next | |
-| B4 Settings data + remote | | |
+| B3 Guard, receipt-after-save, pass re-check, remove paid luck | Done, tested. Studio: untested | `src/shared/RateLimit.lua` (pure token bucket + arg checks) and `src/server/Guard.lua` on Buy, Pets, StoreBuy, ClaimDaily, Spin. `ProcessReceipt` grants once, remembers the id, then `SaveData.confirm` saves and waits for Roblox to have it before `PurchaseGranted`. Passes re-check `UserOwnsGamePassAsync`. Storm Lord Pack no longer gives luck; Lucky Charm left the coin shop (owned levels kept; token shop in D2). Test: no Robux item has luck/spins/eggs/tokens. Tests: `tests/ratelimit.test.lua`, `tests/store.test.lua` |
+| B4 Settings data + remote | Next | |
 | B5 UI theme, modal manager, layout modes | | |
 
 ## Studio checks still owed
+- B3: spam a remote (Studio command bar on the client) → one Guard warning, no errors; Studio test purchase still works; coin shop has no Lucky Charm.
 - B1: join with Reaksa's v1 save → Output shows "moved … save to version 2", coins and pets unchanged.

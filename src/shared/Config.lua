@@ -161,7 +161,10 @@ Config.Shop = {
 	Stamina = { Base = 150, Growth = 1.6, MaxLevel = 8 }, -- longer sprints
 	-- Kept through rebirth:
 	Island = { Base = 20000, Growth = 4, MaxLevel = 4, PetsPerTier = 2 }, -- +2 pet spots and a prettier island
-	Luck = { Base = 5000, Growth = 2.5, MaxLevel = 5, Step = 0.01 }, -- +1% shiny chance each
+	-- Lucky Charm: +1% shiny chance each level. Not sold for coins (coins can
+	-- be bought with Robux, which would make it a paid luck boost). Earned
+	-- with Weather Tokens instead; levels from before the update are kept.
+	Luck = { MaxLevel = 5, Step = 0.01 },
 	-- Reset by rebirth:
 	Warm = { Base = 600, Growth = 1.9, MaxLevel = 5, Step = 0.1 }, -- nests hatch +10% faster each
 	Clouds = { Rain = 150, Snow = 150, Fog = 250, Sun = 400, Wind = 700, Thunder = 1200, Hail = 2500, Tornado = 5000, Aurora = 9000 },
@@ -315,7 +318,8 @@ Config.Icons = {
 -- Robux store. id = the Developer Product or Game Pass id from the Creator
 -- Hub (Monetization). 0 = not set up yet: in Studio buying it just grants it
 -- so you can test; in a live game it says "coming soon".
--- No luck or random-reward items here: paid random items need extra rules.
+-- Never put luck, spins, eggs, tokens or any random reward in here: paid
+-- random items need extra Roblox rules (tests/store.test.lua checks this).
 Config.Store = {
 	StudioFreeTest = true,
 	-- Boosts last an hour and stack (buying again adds another hour).
@@ -340,8 +344,8 @@ Config.Store = {
 		},
 		{
 			key = "stormlord", id = 0, robux = 399, once = true, name = "Storm Lord Pack",
-			desc = "A Shiny Rainbow pet (earns x3), 2 hours 2x coins, +1 Lucky Charm",
-			pet = "Shiny Rainbow", boosts = { coins2x = 120 }, luck = 1,
+			desc = "A Shiny Rainbow Cube pet (earns x3) and 2 hours of 2x coins",
+			pet = "Shiny Rainbow", boosts = { coins2x = 120 },
 			ends = 1801440000, -- 1 Feb 2027 00:00 UTC
 			color = { 170, 120, 250 },
 		},

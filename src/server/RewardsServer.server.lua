@@ -12,6 +12,7 @@ local Hatch = require(Shared.Hatch)
 local Eggs = require(Shared.Eggs)
 local Income = require(Shared.Income)
 local PlayerData = require(script.Parent.PlayerData)
+local Guard = require(script.Parent.Guard)
 
 local remotes = ReplicatedStorage:WaitForChild("Remotes")
 local dailyFn = Instance.new("RemoteFunction")
@@ -59,7 +60,7 @@ end
 
 dailyFn.OnServerInvoke = function(player)
 	local d = PlayerData.get(player)
-	if not d or busy[player] then
+	if not d or busy[player] or not Guard.allow(player, "ClaimDaily") then
 		return { ok = false }
 	end
 	busy[player] = true
@@ -75,7 +76,7 @@ end
 
 spinFn.OnServerInvoke = function(player)
 	local d = PlayerData.get(player)
-	if not d or busy[player] then
+	if not d or busy[player] or not Guard.allow(player, "Spin") then
 		return { ok = false }
 	end
 	busy[player] = true

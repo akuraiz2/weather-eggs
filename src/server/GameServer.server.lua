@@ -10,6 +10,7 @@ local Config = require(Shared.Config)
 local Eggs = require(Shared.Eggs)
 local Hatch = require(Shared.Hatch)
 local PlayerData = require(script.Parent.PlayerData)
+local Guard = require(script.Parent.Guard)
 local IslandVisuals = require(script.Parent.IslandVisuals)
 local SaveData = require(script.Parent.SaveData)
 local SaveShape = require(Shared.SaveShape)
@@ -372,8 +373,14 @@ end
 
 -- Pet inventory: equip, unequip, equip best, sell. The client only asks.
 PlayerData.PetsEvent.OnServerEvent:Connect(function(player, action, id)
+	if not Guard.allow(player, "Pets") or not Guard.isString(action, 16) then
+		return
+	end
+	if id ~= nil and not Guard.isString(id, 40) then
+		return
+	end
 	local d = PlayerData.get(player)
-	if not d or type(action) ~= "string" then
+	if not d then
 		return
 	end
 	if action == "equip" and type(id) == "string" then
@@ -401,8 +408,11 @@ end)
 
 -- Shop: the client only asks; prices and rules are checked here.
 PlayerData.BuyEvent.OnServerEvent:Connect(function(player, id)
+	if not Guard.allow(player, "Buy") or not Guard.isString(id, 40) then
+		return
+	end
 	local d = PlayerData.get(player)
-	if not d or type(id) ~= "string" then
+	if not d then
 		return
 	end
 	local ok, result = Hatch.canBuy(d, id)

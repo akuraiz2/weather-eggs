@@ -13,6 +13,8 @@ local Store = require(Shared.Store)
 local Income = require(Shared.Income)
 local Pets = require(Shared.Pets)
 local PlayerData = require(script.Parent.PlayerData)
+local Guard = require(script.Parent.Guard)
+local SaveData = require(script.Parent.SaveData)
 
 local buyEvent = Instance.new("RemoteEvent")
 buyEvent.Name = "StoreBuy"
@@ -89,37 +91,63 @@ local function grant(player, item, kind, test)
 	return true
 end
 
--- Developer products. Return NotProcessedYet until the player's save is
--- loaded, so Roblox retries instead of losing the purchase.
+-- Developer products. Roblox keeps calling this until we answer
+-- PurchaseGranted, so we only say that once the purchase is saved:
+--   1. not loaded yet (or a read-only save) -> try again later
+--   2. grant it once, and remember the purchase id in the save
+--   3. save now and wait until Roblox has that id -> PurchaseGranted
+-- If the server stops between 2 and 3, the purchase id isn't saved, so the
+-- next server grants it again from the saved state: it is never lost, and
+-- never granted twice in one save.
 MarketplaceService.ProcessReceipt = function(receipt)
 	local player = Players:GetPlayerByUserId(receipt.PlayerId)
 	local d = player and PlayerData.get(player)
-	if not d then
+	if not d or d.readOnly then
 		return Enum.ProductPurchaseDecision.NotProcessedYet
 	end
-	if Store.seen(d, receipt.PurchaseId) then
-		return Enum.ProductPurchaseDecision.PurchaseGranted
+	local purchaseId = receipt.PurchaseId
+	if not Store.seen(d, purchaseId) then
+		local item, kind = Store.find(receipt.ProductId)
+		if not item or kind == "pass" then
+			warn("Store: unknown product id " .. tostring(receipt.ProductId))
+			return Enum.ProductPurchaseDecision.NotProcessedYet
+		end
+		if not grant(player, item, kind) then
+			return Enum.ProductPurchaseDecision.NotProcessedYet
+		end
+		Store.remember(d, purchaseId)
 	end
-	local item, kind = Store.find(receipt.ProductId)
-	if not item or kind == "pass" then
-		warn("Store: unknown product id " .. tostring(receipt.ProductId))
+	local saved = SaveData.confirm(d.profile, d, function(savedData)
+		return Store.seen(savedData, purchaseId)
+	end, 15)
+	if not saved then
+		warn("Store: purchase " .. purchaseId .. " granted but not saved yet; Roblox will retry")
 		return Enum.ProductPurchaseDecision.NotProcessedYet
 	end
-	if not grant(player, item, kind) then
-		return Enum.ProductPurchaseDecision.NotProcessedYet
-	end
-	Store.remember(d, receipt.PurchaseId)
 	return Enum.ProductPurchaseDecision.PurchaseGranted
 end
 
+-- Game passes: the purchase prompt closing isn't proof, so ask Roblox
+-- whether the player really owns the pass before giving it.
 MarketplaceService.PromptGamePassPurchaseFinished:Connect(function(player, passId, bought)
 	if not bought then
 		return
 	end
 	local item, kind = Store.find(passId)
-	if item and kind == "pass" then
-		grant(player, item, kind)
+	if not item or kind ~= "pass" then
+		return
 	end
+	for attempt = 1, 3 do
+		local ok, owns = pcall(MarketplaceService.UserOwnsGamePassAsync, MarketplaceService, player.UserId, item.id)
+		if ok then
+			if owns then
+				grant(player, item, kind)
+			end
+			return
+		end
+		task.wait(2 * attempt)
+	end
+	PlayerData.toast(player, "Couldn't confirm your " .. item.name .. " yet. Rejoin and it will be there")
 end)
 
 -- On join: check which passes the player owns (re-checked every join, so a
@@ -175,7 +203,7 @@ end
 -- The store panel asks to buy: prompt the real purchase, or grant for free
 -- in Studio while the id is still 0.
 buyEvent.OnServerEvent:Connect(function(player, key)
-	if type(key) ~= "string" then
+	if not Guard.allow(player, "StoreBuy") or not Guard.isString(key, 40) then
 		return
 	end
 	local item, kind = Store.find(key)
