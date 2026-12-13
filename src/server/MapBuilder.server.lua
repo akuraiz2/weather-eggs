@@ -100,17 +100,54 @@ map.Name = "Map"
 -- Storm Field in the middle, with the storm cloud above it.
 local fieldCenter = Vector3.new(0, M.BaseY, 0)
 slab("StormField", fieldCenter, M.FieldRadius, M.FieldHeight, rgb(Config.Colors.Field), map, 0, true)
-local stormCloud = cloud("StormCloud", fieldCenter + Vector3.new(0, M.StormCloudHeight, 0), 22, rgb(Config.Colors.StormCloud), map)
--- Dark flat underside so the cloud reads as heavy from the field below.
-part({
-	Name = "Underside",
-	Size = Vector3.new(44, 3, 26),
-	Position = fieldCenter + Vector3.new(0, M.StormCloudHeight - 8.5, 0),
-	Color = rgb(Config.Colors.StormCloud):Lerp(Color3.new(0, 0, 0), 0.45),
-	CanCollide = false,
-	CastShadow = false,
-	Parent = stormCloud,
-})
+-- The storm cloud: a big heap of boxes in four layers, dark and flat at the
+-- bottom (heavy with rain), grey in the middle and bright, billowing boxes
+-- on top where the sun hits. The client turns it, flashes it, and adds mist,
+-- swirling wisps and lightning (Ambience).
+local stormCloud = Instance.new("Model")
+stormCloud.Name = "StormCloud"
+do
+	local cloudRng = Random.new(4242)
+	local centre = fieldCenter + Vector3.new(0, M.StormCloudHeight, 0)
+	local base = rgb(Config.Colors.StormCloud)
+	local layers = {
+		{ y = -7, count = 12, spread = 38, size = { 16, 24 }, h = { 5, 7 }, color = base:Lerp(Color3.new(0, 0, 0), 0.35) },
+		{ y = -1, count = 14, spread = 32, size = { 16, 26 }, h = { 10, 14 }, color = base:Lerp(Color3.fromRGB(200, 205, 225), 0.2) },
+		{ y = 8, count = 10, spread = 22, size = { 14, 22 }, h = { 10, 14 }, color = base:Lerp(Color3.fromRGB(200, 205, 225), 0.45) },
+		{ y = 16, count = 5, spread = 10, size = { 12, 18 }, h = { 9, 12 }, color = Color3.fromRGB(205, 210, 230) },
+	}
+	local n = 0
+	for _, layer in ipairs(layers) do
+		for k = 1, layer.count do
+			n += 1
+			local a = (k / layer.count) * 2 * math.pi + cloudRng:NextNumber(-0.3, 0.3)
+			local r = layer.spread * math.sqrt(cloudRng:NextNumber(0.15, 1))
+			local size = cloudRng:NextNumber(layer.size[1], layer.size[2])
+			local tint = cloudRng:NextNumber(-0.06, 0.06)
+			part({
+				Name = "Puff" .. n,
+				Size = Vector3.new(size, cloudRng:NextNumber(layer.h[1], layer.h[2]), size * cloudRng:NextNumber(0.8, 1.2)),
+				CFrame = CFrame.new(centre + Vector3.new(math.cos(a) * r * 1.15, layer.y + cloudRng:NextNumber(-1.5, 1.5), math.sin(a) * r * 0.85))
+					* CFrame.Angles(0, cloudRng:NextNumber(0, math.pi / 2), 0),
+				Color = tint > 0 and layer.color:Lerp(Color3.new(1, 1, 1), tint) or layer.color:Lerp(Color3.new(0, 0, 0), -tint),
+				CanCollide = false,
+				CastShadow = false,
+				Parent = stormCloud,
+			})
+		end
+	end
+	-- Dark flat underside so the cloud reads as heavy from the field below.
+	part({
+		Name = "Underside",
+		Size = Vector3.new(76, 3, 52),
+		Position = centre + Vector3.new(0, -9.5, 0),
+		Color = base:Lerp(Color3.new(0, 0, 0), 0.5),
+		CanCollide = false,
+		CastShadow = false,
+		Parent = stormCloud,
+	})
+end
+stormCloud.Parent = map
 
 -- A few square puddles on the field; they ripple when eggs land (client).
 local puddles = Instance.new("Folder")
@@ -412,11 +449,11 @@ for k = 1, Z.Isles.Count do
 
 	-- Storm's Edge rock with glowing crystals.
 	local ec = Layout.edgeCenter(k)
-	local rock = slab("Edge" .. k, v3(ec), Z.Edge.Size, 3, edgeStone, zones, facing, true)
+	local rock = slab("Edge" .. k, v3(ec), Z.Edge.Size, M.IslandHeight, edgeStone, zones, facing, true)
 	rock.Material = Enum.Material.Slate
 	rock:SetAttribute("AreaTitle", "STORM'S EDGE")
 	rock:SetAttribute("AreaSub", "Legendary eggs and rarer. Mind the wind!")
-	local rtop = CFrame.new(ec.x, M.BaseY + 1.5, ec.z) * CFrame.Angles(0, facing, 0)
+	local rtop = CFrame.new(ec.x, M.BaseY + M.IslandHeight / 2, ec.z) * CFrame.Angles(0, facing, 0)
 	for n, spot in ipairs({ { 6, 6 }, { 6, -6 }, { -6, 6.5 }, { 2, -6.5 } }) do
 		local color = crystalColors[n]
 		local h = rng:NextNumber(3, 5.5)

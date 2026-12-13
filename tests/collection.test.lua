@@ -88,8 +88,11 @@ check("stamina maxed in shop", not Hatch.canBuy(mover, "stamina"))
 check("speed buyable", Hatch.canBuy(mover, "speed"))
 Hatch.apply(mover, "speed", Hatch.upgradeCost("Speed", 2))
 check("speed level up", mover.speedLevel == 3)
+mover.pets = { "Thunder", "Aurora" }
+mover.equipped = { "Aurora" }
 Rebirth.apply(mover)
 check("rebirth resets speed and stamina", mover.speedLevel == 0 and mover.staminaLevel == 0)
+check("rebirth removes pets and equipped pets", #mover.pets == 0 and #mover.equipped == 0)
 
 -- Selling pets.
 check("sell value normal", Hatch.petSellValue("Thunder") == 60 * Config.Hatch.FullSellMultiplier)

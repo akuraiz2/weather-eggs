@@ -65,7 +65,7 @@ end)
 local rainBox = block({
 	Name = "StormRain",
 	Transparency = 1,
-	Size = Vector3.new(40, 1, 24),
+	Size = Vector3.new(70, 1, 44),
 	CFrame = CFrame.new(cloudCenter - Vector3.new(0, 10, 0)),
 })
 local rain = Instance.new("ParticleEmitter")
@@ -78,21 +78,97 @@ rain.Squash = NumberSequence.new(-3)
 rain.Speed = NumberRange.new(45, 55)
 rain.Lifetime = NumberRange.new(0.7, 0.75) -- just long enough to reach the field
 rain.Transparency = NumberSequence.new({ NumberSequenceKeypoint.new(0, 0.6), NumberSequenceKeypoint.new(0.8, 0.4), NumberSequenceKeypoint.new(1, 1) })
-rain.Rate = math.floor(140 * Q)
+rain.Rate = math.floor(220 * Q)
 rain.Parent = rainBox
 table.insert(updaters, function(t)
 	rainBox.CFrame = CFrame.new(cloudCenter - Vector3.new(0, 10, 0)) * CFrame.Angles(0, t * 0.04, 0)
 end)
 
+-- Soft mist rolling off the cloud's base: big faint puffs that blur the
+-- box edges so it reads as a cloud, not a rock.
+local mist = Instance.new("ParticleEmitter")
+mist.Texture = "rbxasset://textures/particles/smoke_main.dds"
+mist.Color = ColorSequence.new(Color3.fromRGB(150, 155, 175))
+mist.Size = NumberSequence.new({ NumberSequenceKeypoint.new(0, 10), NumberSequenceKeypoint.new(1, 22) })
+mist.Transparency = NumberSequence.new({ NumberSequenceKeypoint.new(0, 1), NumberSequenceKeypoint.new(0.3, 0.72), NumberSequenceKeypoint.new(1, 1) })
+mist.Lifetime = NumberRange.new(5, 8)
+mist.Speed = NumberRange.new(0.5, 2)
+mist.SpreadAngle = Vector2.new(180, 180)
+mist.Rotation = NumberRange.new(0, 360)
+mist.RotSpeed = NumberRange.new(-8, 8)
+mist.Rate = math.max(2, math.floor(7 * Q))
+mist.Parent = rainBox
+
+-- A ring of small cloud wisps swirling round the storm, faster than the
+-- cloud turns, bobbing up and down.
+local wisps = {}
+for k = 1, math.floor(18 * Q) do
+	local size = 6 + math.random() * 6
+	local w = block({
+		Name = "StormWisp",
+		Size = Vector3.new(size, size * 0.7, size),
+		Color = Color3.fromRGB(150, 155, 175):Lerp(Color3.fromRGB(215, 220, 235), math.random()),
+		Transparency = 0.15,
+	})
+	table.insert(wisps, { part = w, a = k / 18 * 2 * math.pi, r = 46 + math.random() * 14, y = -6 + math.random() * 12, phase = math.random() * 6 })
+end
+table.insert(updaters, function(t)
+	for _, w in ipairs(wisps) do
+		local a = w.a + t * 0.12
+		w.part.CFrame = CFrame.new(cloudCenter + Vector3.new(math.cos(a) * w.r * 1.1, w.y + math.sin(t * 0.8 + w.phase) * 1.5, math.sin(a) * w.r * 0.8))
+			* CFrame.Angles(0, -a, 0)
+	end
+end)
+
+-- Lightning under the cloud: a short zigzag of neon boxes that flickers.
+local function bolt()
+	local a = math.random() * 2 * math.pi
+	local from = cloudCenter + Vector3.new(math.cos(a) * 25, -10, math.sin(a) * 18)
+	local dir = Vector3.new(math.random() - 0.5, -0.6, math.random() - 0.5).Unit
+	local pts = { from }
+	for _ = 1, 5 do
+		local last = pts[#pts]
+		table.insert(pts, last + dir * (4 + math.random() * 4) + Vector3.new(math.random() * 6 - 3, -math.random() * 2, math.random() * 6 - 3))
+	end
+	local parts = {}
+	for i = 1, #pts - 1 do
+		local p1, p2 = pts[i], pts[i + 1]
+		table.insert(parts, block({
+			Name = "Bolt",
+			Size = Vector3.new(0.5, 0.5, (p2 - p1).Magnitude),
+			CFrame = CFrame.lookAt((p1 + p2) / 2, p2),
+			Color = Color3.fromRGB(215, 225, 255),
+			Material = Enum.Material.Neon,
+		}))
+	end
+	task.delay(0.08, function()
+		for _, p in ipairs(parts) do
+			p.Transparency = 0.6
+		end
+		task.wait(0.06)
+		for _, p in ipairs(parts) do
+			p.Transparency = 0
+		end
+		task.wait(0.08)
+		for _, p in ipairs(parts) do
+			p:Destroy()
+		end
+	end)
+end
+
 local flashLight = Instance.new("PointLight")
 flashLight.Color = Color3.fromRGB(210, 225, 255)
-flashLight.Range = 40
+flashLight.Range = 60
 flashLight.Brightness = 0
 flashLight.Shadows = false
 flashLight.Parent = rainBox
 
 local function cloudFlash()
 	local strength = 0.5 + math.random() * 0.5
+	if math.random() < 0.6 then
+		bolt()
+	end
+	workspace:SetAttribute("CloudFlash", os.clock()) -- SoundFx rumbles
 	for i = 1, math.random(1, 2) do -- one or two quick flickers
 		flashLight.Brightness = 6 * strength
 		for puff, info in pairs(puffs) do

@@ -96,6 +96,9 @@ RunService.Heartbeat:Connect(function()
 				pushDir = dir
 				pushUntil = os.clock() + PUSH_TIME
 				Fx.shake(0.25, 0.3)
+				if player.Character then
+					player.Character:SetAttribute("Gust", os.clock()) -- SoundFx whooshes
+				end
 			end
 		end)
 		nextGust = now + WARN + rng:NextNumber(E.GustEvery[1], E.GustEvery[2])

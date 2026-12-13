@@ -25,6 +25,7 @@ function Rebirth.apply(d)
 	d.nestSize = Config.StartNestSize
 	d.clouds = {}
 	d.pets = {}
+	d.equipped = {} -- equipped pets are pets too: they go with the rest
 	d.nest = {}
 	d.bag = {}
 end

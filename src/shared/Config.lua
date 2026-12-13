@@ -86,10 +86,13 @@ Config.Zones = {
 		Radius = 352,
 		Size = 8,
 		PathWidth = 3.5,
-		MaxEggs = 2, -- per rock
-		Interval = 12,
-		Life = 40,
-		Rarity = { Common = 0, Uncommon = 0.1, Rare = 0.8, Epic = 2, Legendary = 4, Mythical = 5, ["???"] = 2 },
+		-- Only Epic and up: about 60% Legendary, 15% Mythical, 25% Epic and
+		-- 0.6% "???". One egg per rock at a time, so a rare one never waits
+		-- behind a common one.
+		MaxEggs = 1, -- per rock
+		Interval = 20,
+		Life = 45,
+		Rarity = { Common = 0, Uncommon = 0, Rare = 0, Epic = 1, Legendary = 6, Mythical = 6, ["???"] = 1.5 },
 		GustEvery = { 4, 8 }, -- seconds between gusts on the plank path
 		GustPush = 30, -- sideways push (studs/second)
 	},
@@ -294,6 +297,37 @@ Config.Store = {
 		{ key = "slots", id = 0, robux = 149, name = "+2 Pet Slots", desc = "Equip 5 pets instead of 3" },
 		{ key = "bag", id = 0, robux = 99, name = "Mega Bag", desc = "+5 bag space forever", bag = 5 },
 		{ key = "turbo", id = 0, robux = 79, name = "Turbo Shoes", desc = "+4 walk speed, 2x stamina", walk = 4, stamina = 2 },
+	},
+}
+
+-- Sounds and music (client). Ids are free Roblox library audio (APM Music,
+-- Pro Sound Effects, Daily Sounds). Swap an id here to change a sound.
+-- volume is per sound; pitch > 1 plays it higher and faster.
+Config.Sound = {
+	MusicVolume = 0.32,
+	SfxVolume = 0.8,
+	Music = { 9043824232, 1836405813, 1837615177, 1844624473 }, -- shuffled playlist
+	EventMusicDuck = 0.5, -- music volume share during weather events
+	Sfx = {
+		catch = { id = 106984966606682, volume = 0.9 },
+		coins = { id = 130378474223829, volume = 0.55 },
+		drop = { id = 86074928120719, volume = 0.7 },
+		crack = { id = 9113959343, volume = 0.8 },
+		rare = { id = 1840076509, volume = 0.6 },
+		legendary = { id = 9047103106, volume = 0.7 },
+		riser = { id = 94077390731779, volume = 0.6 },
+		rebirth = { id = 1839982934, volume = 0.8 },
+		purchase = { id = 9047214582, volume = 0.7 },
+		thunder = { id = 91289467382888, volume = 0.9 },
+		rumble = { id = 72113341430811, volume = 0.35 },
+		error = { id = 91501650514390, volume = 0.5 },
+		click = { id = 106984966606682, volume = 0.35, pitch = 1.6 },
+		gust = { id = 119573908217733, volume = 0.7 },
+		warn = { id = 80890994815283, volume = 0.5 },
+	},
+	Loops = {
+		rain = { id = 9112856553, volume = 0.45 }, -- under the storm cloud
+		wind = { id = 9125742262, volume = 0.5 }, -- out on Storm's Edge
 	},
 }
 
