@@ -19,8 +19,20 @@ Read `START-HERE.md`, `NOTES.md`, `BLUEPRINT.md`, then this file. Step names mat
 | B4 Settings data + remote | Done, tested. Studio: checked 14 Dec | List in `Config.Settings` (music, sfx, uiScale, effects Auto/Low/Medium/High, cameraShake, otherPets, reducedMotion, popups). `src/shared/Settings.lua` checks values; saved in the profile; `Settings` remote (guarded). Client `src/client/PlayerSettings.lua` loads them once and saves changes. Already obeyed: music/sfx (the current pills now save), effects quality (`Fx.quality`), camera shake, coin pop-ups, screen flashes, other players' followers. Tests: `tests/settings.test.lua` |
 | B5 UI theme, modal manager, layout modes | Done, tested. Studio: checked 14 Dec | `Config.Screen` + `src/shared/ScreenLayout.lua` (Desktop / Tablet / PhoneLandscape / PhonePortrait, HUD scale × UI Scale, never below tappable, smaller **notice scale** on phones). Client `src/client/Screen.lua` (mode, scales, `showKeys` from `PreferredInput`, `Screen.bind`). `Ui.lua`: `Ui.Theme` (sheet 15 palette), `Ui.Z` layers, gamepad B closes the top panel (not Esc: Roblox keeps Esc for its menu), reduced motion, gamepad selection, `Ui.confirm` dialog (with open sound), `Ui.dot` (smaller on phones). HUD, toasts, alert, banners, come-back card and area titles now scale from `Screen`; key hints only with keyboard. Hatch pop-ups use pet names. Tests: `tests/screen.test.lua` |
 
+## Phase C: pets + world
+
+| Step | Status | Notes |
+|---|---|---|
+| C1 Body plans + 36 pet models | Done, tested. Studio: line-up looked at (see below) | `src/shared/PetShapes.lua`: 8 plans (CUBE, BLOB, FLOAT, QUAD, BIRD, SERPENT, BIG, LONG) + one feature function per pet, as plain box lists. `Models.pet` builds from them (pivot 1.8 above the ground, root `Body`, `Eye`/`EyeShine`, `CosmicGlow` kept). 6–14 boxes per pet + 4 face boxes. Tests: `tests/petshapes.test.lua` (every pet builds, matches its catalogue plan, has a face, stays in the box budget, stands on/above the ground, has its own silhouette). Island sell prompt shows the pet name. |
+| C2 Merge (server + Pets panel + preview) | Next | |
+| C3 New Index panel + milestones | | |
+| C4 Hatch/follow/idle/rarity effects use the catalogue | | |
+| C5 Missing props, softer event glow | | |
+
+C1 Studio look (Edit mode line-up, 14 Dec): 34 of 36 read clearly. Fixed after looking: Cosmic Kraken (tentacles now splay out), Wind Glider (shorter wings). Mini Cyclone was redesigned twice (now rings widening upward); the last version wasn't seen because Studio's 3D view stopped capturing.
+
 ## Next
-Phase C, step C1: body-plan templates + 36 pet models (see BLUEPRINT 3.2–3.3). Also owed: the Studio checks below (Studio was in Reaksa's playtest all session, and the Rojo plugin had disconnected).
+C2: Merge. Also look at the new Mini Cyclone in Studio.
 
 ## Monetization
 - `docs/next-update/MONETIZATION.md`: Reaksa's hand steps (make products/passes, send ids, Studio test, Managed Pricing check, dashboards).

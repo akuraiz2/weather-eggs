@@ -5,6 +5,7 @@ local Config = require(script.Parent.Config)
 local Eggs = require(script.Parent.Eggs)
 local Collection = require(script.Parent.Collection)
 local Rarity = require(script.Parent.Rarity)
+local PetShapes = require(script.Parent.PetShapes)
 local CollectionService = game:GetService("CollectionService")
 
 local Models = {}
@@ -273,165 +274,77 @@ function Models.egg(name, cframe, s, anchored)
 	return body
 end
 
--- A pet: a chunky box critter with a lighter belly and cap, big shiny eyes,
--- rosy cheeks, ears, a tail, and its weather piece on top.
--- id is an egg name or "Shiny <name>": shiny pets get a gold halo and sparkles.
--- Static, so all anchored. Eyes are named "Eye"/"EyeShine" (PetLife blinks them).
+-- A pet, built from its box list in PetShapes (36 pets: 12 families x
+-- Baby / Grown / Grand). id is "Rain", "Rain#2", "Shiny Rain#3"...
+-- Shiny pets get a gold halo and sparkles. Static, so all anchored.
+-- The pivot sits 1.8 studs above the ground for every pet; the root part is
+-- "Body"; eyes are "Eye"/"EyeShine" (PetLife blinks them).
 local WHITE = Color3.new(1, 1, 1)
-local CHEEK = Color3.fromRGB(255, 140, 170)
-local MOUTH = Color3.fromRGB(70, 40, 70)
+local GOLD = Color3.fromRGB(255, 214, 80)
+local CLOUD = Color3.fromRGB(240, 244, 252)
 
 function Models.pet(id, cframe)
 	local name, shiny = Collection.parse(id)
 	local egg = Eggs.byName(name)
-	local main = egg and rgb(egg.color) or Color3.new(1, 1, 1)
+	local main = egg and rgb(egg.color) or WHITE
 	local accent = egg and egg.accent and rgb(egg.accent) or INK
-	local light = main:Lerp(WHITE, 0.45)
 	local dark = main:Lerp(Color3.new(0, 0, 0), 0.22)
 	if name == "Snow" or name == "Fog" or name == "Hail" then
 		dark = main:Lerp(accent, 0.55) -- pale pets get coloured feet so they don't look grey
 	end
+	local palette = {
+		main = main, accent = accent, light = main:Lerp(WHITE, 0.45), dark = dark,
+		white = WHITE, ink = INK, gold = GOLD, cloud = CLOUD,
+	}
+	local shape = PetShapes.build(id)
 
 	local model = Instance.new("Model")
-	model.Name = name .. "Pet"
-	local body = box("Body", Vector3.new(3.2, 2.6, 3), main, cframe)
-	body.Anchored = true
-	body.Parent = model
-	model.PrimaryPart = body
-
-	local function add(part)
+	model.Name = (name or "Unknown") .. "Pet"
+	local body
+	for i, spec in ipairs(shape.parts) do
+		local c = type(spec.c) == "table" and rgb(spec.c) or palette[spec.c] or main
+		local cf = cframe * CFrame.new(spec.p[1], spec.p[2], spec.p[3])
+		if spec.r then
+			cf = cf * CFrame.Angles(math.rad(spec.r[1]), math.rad(spec.r[2]), math.rad(spec.r[3]))
+		end
+		local part = box(spec.n, Vector3.new(spec.s[1], spec.s[2], spec.s[3]), c, cf, spec.neon)
 		part.Anchored = true
 		part.Parent = model
-		return part
+		if i == 1 then
+			body = part
+		end
 	end
-	local function at(x, y, z)
-		return cframe * CFrame.new(x, y, z)
+	model.PrimaryPart = body
+	body.PivotOffset = body.CFrame:ToObjectSpace(cframe) -- pivot = the pet's origin, not the body box
+	if shape.bodyMaterial then
+		body.Material = Enum.Material[shape.bodyMaterial]
 	end
-
-	-- Body shape: a lighter cap on top and a belly patch on the front (-Z).
-	add(box("Cap", Vector3.new(2.8, 0.35, 2.6), light, at(0, 1.45, 0)))
-	add(box("Belly", Vector3.new(1.9, 1.2, 0.2), light, at(0, -0.55, -1.55)))
-	-- Feet, ears, tail.
-	add(box("Foot", Vector3.new(1, 0.6, 1.2), dark, at(-0.9, -1.5, -0.35)))
-	add(box("Foot", Vector3.new(1, 0.6, 1.2), dark, at(0.9, -1.5, -0.35)))
-	add(box("Ear", Vector3.new(0.7, 0.7, 0.5), dark, at(-1.15, 1.8, 0.4) * CFrame.Angles(0, 0, math.rad(15))))
-	add(box("Ear", Vector3.new(0.7, 0.7, 0.5), dark, at(1.15, 1.8, 0.4) * CFrame.Angles(0, 0, math.rad(-15))))
-	add(box("Tail", Vector3.new(0.6, 0.6, 0.8), dark, at(0, -0.6, 1.75) * CFrame.Angles(math.rad(30), 0, 0)))
-	-- Face: big eyes with a white shine, cheeks and a small smile.
-	for _, x in ipairs({ -0.7, 0.7 }) do
-		add(box("Eye", Vector3.new(0.6, 0.75, 0.2), INK, at(x, 0.4, -1.55)))
-		add(box("EyeShine", Vector3.new(0.22, 0.22, 0.1), WHITE, at(x + 0.13, 0.56, -1.66)))
-		add(box("Cheek", Vector3.new(0.5, 0.25, 0.12), CHEEK, at(x * 1.55, 0.0, -1.53)))
-	end
-	add(box("Mouth", Vector3.new(0.5, 0.14, 0.1), MOUTH, at(0, 0.02, -1.55)))
-
-	local topY = 1.65
-	if name == "Rain" then
-		add(box("Drop", Vector3.new(0.9, 0.9, 0.9), accent, at(0, topY + 0.65, 0) * CFrame.Angles(0, 0, math.rad(45))))
-		add(box("Drop", Vector3.new(0.45, 0.45, 0.45), accent, at(0, topY + 1.35, 0)))
-	elseif name == "Snow" then
-		for _, deg in ipairs({ 0, 60, 120 }) do
-			add(box("Flake", Vector3.new(0.25, 1.5, 0.25), accent, at(0, topY + 0.8, 0) * CFrame.Angles(0, 0, math.rad(deg))))
-		end
-		add(box("Flake", Vector3.new(0.45, 0.45, 0.45), accent, at(0, topY + 0.8, 0)))
-	elseif name == "Fog" then
-		-- A little cloud hat.
-		add(box("Puff", Vector3.new(1.4, 0.6, 1.1), WHITE, at(0, topY + 0.45, 0)))
-		add(box("Puff", Vector3.new(0.8, 0.55, 0.8), WHITE, at(-0.5, topY + 0.85, 0)))
-		add(box("Puff", Vector3.new(0.7, 0.5, 0.7), accent:Lerp(WHITE, 0.5), at(0.45, topY + 0.8, 0.1)))
-	elseif name == "Sun" then
-		add(box("Sun", Vector3.new(0.9, 0.9, 0.9), main, at(0, topY + 0.8, 0), true))
-		for k = 1, 8 do
-			local a = k / 8 * 2 * math.pi
-			add(box("Ray", Vector3.new(0.3, 0.3, 0.3), accent, at(math.cos(a) * 0.85, topY + 0.8 + math.sin(a) * 0.85, 0)))
-		end
-	elseif name == "Wind" then
-		-- A pinwheel on a stick.
-		add(box("Stick", Vector3.new(0.15, 1, 0.15), MOUTH, at(0, topY + 0.5, 0)))
-		for k = 0, 3 do
-			add(box("Blade", Vector3.new(0.55, 0.2, 0.12), k % 2 == 0 and accent or WHITE,
-				at(0, topY + 1.05, -0.1) * CFrame.Angles(0, 0, math.rad(k * 90)) * CFrame.new(0.3, 0, 0)))
-		end
-	elseif name == "Thunder" then
-		local bolt = { { 0.25, 1.4, 25 }, { -0.05, 0.9, -35 }, { 0.15, 0.4, 25 } }
-		for _, b in ipairs(bolt) do
-			add(box("Bolt", Vector3.new(0.35, 0.75, 0.3), accent, at(b[1], topY + b[2], 0) * CFrame.Angles(0, 0, math.rad(b[3])), true))
-		end
+	if shape.light then
 		local glow = Instance.new("PointLight")
-		glow.Color = main
-		glow.Range = 10
-		glow.Parent = body
-	elseif name == "Hail" then
-		-- A crown of ice cubes.
-		for k = 0, 3 do
-			local a = k / 4 * 2 * math.pi + math.pi / 4
-			add(box("Ice", Vector3.new(0.5, 0.5, 0.5), accent, at(math.cos(a) * 0.7, topY + 0.35, math.sin(a) * 0.7) * CFrame.Angles(math.rad(45), math.rad(45), 0)))
-		end
-		add(box("Ice", Vector3.new(0.6, 0.6, 0.6), WHITE, at(0, topY + 0.75, 0) * CFrame.Angles(math.rad(45), math.rad(45), 0)))
-	elseif name == "Aurora" then
-		-- A glowing ribbon arch and a star; the body shimmers.
-		for k = -2, 2 do
-			add(box("Ribbon", Vector3.new(0.4, 0.4, 0.4), k % 2 == 0 and accent or main,
-				at(k * 0.45, topY + 0.6 + (2 - math.abs(k)) * 0.25, 0), true))
-		end
-		add(box("Star", Vector3.new(0.5, 0.5, 0.5), WHITE, at(0, topY + 1.45, 0) * CFrame.Angles(0, 0, math.rad(45)), true))
-		local glow = Instance.new("PointLight")
-		glow.Color = accent
-		glow.Range = 12
-		glow.Brightness = 1.5
-		glow.Parent = body
-	elseif name == "Tornado" then
-		-- A little spinning funnel hat.
-		for k = 0, 3 do
-			add(box("Funnel", Vector3.new(0.5 + k * 0.3, 0.3, 0.5 + k * 0.3), k % 2 == 0 and WHITE or accent:Lerp(WHITE, 0.4), at(0, topY + 0.25 + k * 0.32, 0) * CFrame.Angles(0, math.rad(k * 25), 0)))
-		end
-	elseif name == "Eclipse" then
-		-- A dark moon with a gold ring of light.
-		add(box("Moon", Vector3.new(1, 1, 1), Color3.fromRGB(30, 22, 40), at(0, topY + 0.85, 0)))
-		for k = 0, 7 do
-			local a = k / 8 * 2 * math.pi
-			add(box("Corona", Vector3.new(0.28, 0.28, 0.28), accent, at(math.cos(a) * 0.85, topY + 0.85 + math.sin(a) * 0.85, 0.1), true))
-		end
-		body.Material = Enum.Material.Slate
-	elseif name == "Cosmic" then
-		-- A tiny planet with a ring, stars on the body, colour-cycling glow.
-		add(box("CosmicGlow", Vector3.new(0.9, 0.9, 0.9), accent, at(0, topY + 0.9, 0) * CFrame.Angles(0, math.rad(45), math.rad(20)), true))
-		add(box("CosmicGlow", Vector3.new(2, 0.12, 0.5), accent, at(0, topY + 0.9, 0) * CFrame.Angles(0, 0, math.rad(20)), true))
-		for k = 1, 6 do
-			add(box("Star", Vector3.new(0.16, 0.16, 0.1), WHITE, at(((k * 53) % 25) / 10 - 1.2, ((k * 31) % 17) / 10 - 0.9, 1.52), true))
-		end
-		body.Material = Enum.Material.Glass
-	else
-		-- Rainbow (and any event pet): rainbow stripes on the back and a gem.
-		local stripes = {
-			Color3.fromRGB(255, 99, 99), Color3.fromRGB(255, 170, 60), Color3.fromRGB(255, 230, 80),
-			Color3.fromRGB(110, 230, 140), Color3.fromRGB(90, 170, 255), Color3.fromRGB(180, 120, 255),
-		}
-		for k, c in ipairs(stripes) do
-			add(box("Stripe", Vector3.new(3.25, 0.22, 0.4), c, at(0, 1.1 - k * 0.3, 1.36), true))
-		end
-		add(box("Gem", Vector3.new(1, 1, 1), accent, at(0, topY + 0.7, 0) * CFrame.Angles(0, math.rad(45), 0), true))
-		local glow = Instance.new("PointLight")
-		glow.Color = main
+		glow.Color = palette[shape.light]
 		glow.Range = 10
 		glow.Parent = body
 	end
 	Models.rarityAura(body, egg and egg.rarity or "Common", 1)
 	if shiny then
-		-- A square gold halo made of four bars.
-		local gold = Color3.fromRGB(255, 214, 80)
-		local y = topY + 2
-		add(box("Halo", Vector3.new(2.2, 0.2, 0.25), gold, at(0, y, -1), true))
-		add(box("Halo", Vector3.new(2.2, 0.2, 0.25), gold, at(0, y, 1), true))
-		add(box("Halo", Vector3.new(0.25, 0.2, 2.2), gold, at(-1, y, 0), true))
-		add(box("Halo", Vector3.new(0.25, 0.2, 2.2), gold, at(1, y, 0), true))
+		-- A square gold halo made of four bars, above the head.
+		local y = shape.top + 0.45
+		local function halo(size, x, z)
+			local part = box("Halo", size, GOLD, cframe * CFrame.new(x, y, z), true)
+			part.Anchored = true
+			part.Parent = model
+		end
+		halo(Vector3.new(2.2, 0.2, 0.25), 0, -1)
+		halo(Vector3.new(2.2, 0.2, 0.25), 0, 1)
+		halo(Vector3.new(0.25, 0.2, 2.2), -1, 0)
+		halo(Vector3.new(0.25, 0.2, 2.2), 1, 0)
 		local sparkles = Instance.new("Sparkles")
-		sparkles.SparkleColor = gold
+		sparkles.SparkleColor = GOLD
 		sparkles.Parent = body
 		model.Name = "Shiny" .. model.Name
 	end
-	-- Rarer pets are bigger. Grow from the body centre, then lift so the
-	-- feet stay on the ground where they were.
+	-- Rarer pets and later stages are bigger. Grow from the pivot, then
+	-- lift so the lowest point stays where it was.
 	local grow = Rarity.petScale(egg and egg.rarity or "Common") * Collection.stage(id).scale
 	if grow ~= 1 then
 		local low = 0

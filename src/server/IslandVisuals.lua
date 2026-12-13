@@ -196,7 +196,7 @@ function IslandVisuals.pets(island, pets, capacity)
 			-- The owner can hold R to sell a pet and free its spot.
 			local prompt = Instance.new("ProximityPrompt")
 			prompt.ActionText = "Sell pet"
-			prompt.ObjectText = id .. " (+" .. Hatch.petRate(id) .. "/sec)"
+			prompt.ObjectText = PetCatalog.name(id) .. " (+" .. Hatch.petRate(id) .. "/sec)"
 			prompt.KeyboardKeyCode = Enum.KeyCode.R
 			prompt.HoldDuration = 1
 			prompt.MaxActivationDistance = 8
