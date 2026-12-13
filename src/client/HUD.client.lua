@@ -135,6 +135,21 @@ toastEvent.OnClientEvent:Connect(function(message)
 	end)
 end)
 
+-- Red banner (stolen egg / thief alert) and a nest shield timer.
+local CORAL = Color3.fromRGB(255, 107, 107)
+local alertPill = pill("Alert", UDim2.new(0.5, -260, 0, 16), UDim2.new(0, 520, 0, 52), CORAL)
+alertPill.Visible = false
+local alertText = text(alertPill, "", 22)
+alertText.TextXAlignment = Enum.TextXAlignment.Center
+alertText.TextScaled = true
+local alertTextSize = Instance.new("UITextSizeConstraint")
+alertTextSize.MaxTextSize = 22
+alertTextSize.Parent = alertText
+
+local shieldPill = pill("Shield", UDim2.new(0, 16, 0, 286), UDim2.new(0, 200, 0, 40), MINT)
+shieldPill.Visible = false
+local shieldText = text(shieldPill, "", 18)
+
 -- Shop: a button (or Q) opens a panel; each row asks the server to buy.
 local UserInputService = game:GetService("UserInputService")
 local buyEvent = remotes:WaitForChild("Buy")
@@ -274,6 +289,10 @@ stateEvent.OnClientEvent:Connect(function(state)
 	end
 	drawBag(state.bag or {}, state.bagSize or 0)
 	rateText.Text = "+" .. tostring(state.rate or 0) .. " coins/sec"
+	alertPill.Visible = (state.alert or "") ~= ""
+	alertText.Text = state.alert or ""
+	shieldPill.Visible = (state.shield or 0) > 0
+	shieldText.Text = "Nest shield " .. tostring(state.shield or 0) .. "s"
 	nestText.Text = string.format("Nest %d/%d · Pets %d/%d", state.hatching or 0, state.nestSize or 0, state.pets or 0, state.maxPets or 0)
 	-- Redraw the shop only when something on it changed, so buttons
 	-- aren't rebuilt under your finger every second.

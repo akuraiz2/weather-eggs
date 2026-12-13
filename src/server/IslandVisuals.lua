@@ -7,6 +7,9 @@ local Models = require(Shared.Models)
 
 local IslandVisuals = {}
 
+-- Set by GameServer: called when someone holds E on an egg in a nest.
+IslandVisuals.onSteal = nil
+
 local function folderIn(island, name)
 	local f = island:FindFirstChild(name)
 	if not f then
@@ -44,6 +47,22 @@ function IslandVisuals.nest(island, nest, now)
 		local part = Models.egg(slot.egg, CFrame.new(pos), 1, true)
 		part.Name = "Egg" .. i
 		part.Parent = folder
+
+		-- Anyone but the owner can hold E to steal it (the server checks who).
+		local prompt = Instance.new("ProximityPrompt")
+		prompt.ActionText = "Steal"
+		prompt.ObjectText = slot.egg .. " egg"
+		prompt.KeyboardKeyCode = Enum.KeyCode.F
+		prompt.HoldDuration = Config.Steal.HoldSeconds
+		prompt.MaxActivationDistance = 9
+		prompt.RequiresLineOfSight = false
+		prompt.Parent = part
+		local index = i
+		prompt.Triggered:Connect(function(player)
+			if IslandVisuals.onSteal then
+				IslandVisuals.onSteal(player, island, index)
+			end
+		end)
 
 		local gui = Instance.new("BillboardGui")
 		gui.Name = "Timer"
@@ -88,8 +107,12 @@ function IslandVisuals.pets(island, pets)
 		return
 	end
 	local top = ground.Position.Y + Config.Map.IslandHeight / 2
+	-- Leave a gap on the nest's side so pets never stand inside the nest.
+	local nest = island:FindFirstChild("Nest")
+	local nestAngle = nest and math.atan2(nest.Position.Z - ground.Position.Z, nest.Position.X - ground.Position.X) or 0
+	local gap = 1.1 -- radians kept clear each side of the nest
 	for i, name in ipairs(pets) do
-		local angle = (i - 1) / Config.MaxPets * 2 * math.pi + 0.3
+		local angle = nestAngle + gap + (i - 1) / math.max(Config.MaxPets - 1, 1) * (2 * math.pi - 2 * gap)
 		local r = Config.Map.IslandRadius * 0.55
 		local pos = Vector3.new(ground.Position.X + math.cos(angle) * r, top + 1.8, ground.Position.Z + math.sin(angle) * r)
 		local face = CFrame.lookAt(pos, Vector3.new(ground.Position.X, pos.Y, ground.Position.Z))

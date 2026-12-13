@@ -13,6 +13,7 @@ local PlayerData = require(script.Parent.PlayerData)
 local IslandVisuals = require(script.Parent.IslandVisuals)
 local SaveData = require(script.Parent.SaveData)
 local SaveShape = require(Shared.SaveShape)
+local Stealing = require(script.Parent.Stealing)
 
 local function now()
 	return workspace:GetServerTimeNow()
@@ -49,6 +50,9 @@ local function redraw(d)
 	end
 end
 
+Stealing.init({ redraw = redraw, now = now })
+IslandVisuals.onSteal = Stealing.tryTake
+
 local function placeOnIsland(player, character)
 	local d = PlayerData.get(player)
 	if not d or not d.island then
@@ -73,6 +77,7 @@ local function spawnPlayer(player)
 end
 
 local function onDied(player)
+	Stealing.returnEgg(player, "fell") -- a stolen egg goes back to its owner
 	local d = PlayerData.get(player)
 	if d and #d.bag > 0 then
 		d.bag = {}
@@ -155,8 +160,15 @@ local function setUpNest(island)
 			PlayerData.toast(player, "That's not your nest")
 			return
 		end
+		local stolenMessage = Stealing.deposit(player, d)
 		if #d.bag == 0 then
-			PlayerData.toast(player, "Your bag is empty. Catch eggs in the Storm Field!")
+			if stolenMessage then
+				redraw(d)
+				PlayerData.push(player)
+				PlayerData.toast(player, "Got away! " .. stolenMessage)
+			else
+				PlayerData.toast(player, "Your bag is empty. Catch eggs in the Storm Field!")
+			end
 			return
 		end
 		-- Best eggs go into free nest slots to hatch; the rest sell now.
@@ -176,6 +188,10 @@ local function setUpNest(island)
 		end
 		if #toSell > 0 then
 			table.insert(parts, "+" .. gained .. " coins")
+		end
+		if stolenMessage then
+			table.insert(parts, stolenMessage)
+			redraw(d)
 		end
 		PlayerData.toast(player, table.concat(parts, ", "))
 	end)
@@ -244,6 +260,7 @@ for _, player in ipairs(Players:GetPlayers()) do
 end
 
 Players.PlayerRemoving:Connect(function(player)
+	Stealing.returnEgg(player, "left") -- a thief who leaves gives the egg back
 	local d = PlayerData.get(player)
 	PlayerData.remove(player)
 	if d then

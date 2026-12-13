@@ -47,6 +47,17 @@ local function copy(list)
 	return out
 end
 
+-- The red banner text, or "" when there's nothing urgent.
+function PlayerData.alert(d)
+	if d.stolen then
+		return "You have a stolen " .. d.stolen.egg .. " egg! Get it to your nest"
+	end
+	if d.thiefName then
+		return d.thiefName .. " has your egg! Touch them to get it back"
+	end
+	return ""
+end
+
 -- Send the player's current state to their HUD.
 function PlayerData.push(player)
 	local d = data[player]
@@ -65,6 +76,8 @@ function PlayerData.push(player)
 		nestSize = d.nestSize,
 		clouds = copy(d.clouds),
 		shop = Hatch.shopList(d),
+		alert = PlayerData.alert(d),
+		shield = math.max(0, math.ceil((d.shieldUntil or 0) - workspace:GetServerTimeNow())),
 	})
 end
 

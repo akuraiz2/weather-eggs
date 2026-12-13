@@ -82,4 +82,16 @@ Config.CloudColors = {
 }
 Config.CloudSlotsPerIsland = 3
 
+-- Stealing: take a hatching egg from someone's nest, carry it home slowed
+-- and glowing. The owner tags you (touches you) to send it back.
+Config.Steal = {
+	HoldSeconds = 1.5, -- hold E this long to steal
+	NormalSpeed = 16, -- Roblox default walk speed
+	CarrySpeed = 12, -- walk speed while carrying a stolen egg
+	RainSlowExtra = 3, -- a stolen rain egg rains on you: even slower
+	ShieldSeconds = 45, -- after a theft, the victim's nest is safe this long
+	ThiefCooldown = 20, -- seconds before the same thief can steal again
+	TagDistance = 7, -- the owner touching the thief within this many studs tags them
+}
+
 return Config
