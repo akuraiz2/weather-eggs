@@ -8,6 +8,8 @@ local Config = require(script.Parent.Config)
 local Hatch = require(script.Parent.Hatch)
 local Rarity = require(script.Parent.Rarity)
 local Collection = require(script.Parent.Collection)
+local PetCatalog = require(script.Parent.PetCatalog)
+local Eggs = require(script.Parent.Eggs)
 
 local Pets = {}
 local P = Config.Pets
@@ -162,6 +164,67 @@ function Pets.equipBest(d)
 	for i = 1, math.min(Pets.slots(d), #all) do
 		d.equipped[i] = all[i]
 	end
+end
+
+-- What merging this pet would do, and whether you can:
+-- { ok, why, from, to, need, have, fee, rateBefore, rateAfter }.
+-- 3 of the exact same pet (shiny stays shiny) become 1 of the next stage.
+-- It always works; the fee is egg value x the next stage's fee.
+function Pets.mergeInfo(d, id)
+	local name, shiny, stage = PetCatalog.parse(id)
+	if not name then
+		return { ok = false, why = "That isn't a pet" }
+	end
+	if stage >= PetCatalog.MaxStage then
+		return { ok = false, why = PetCatalog.name(id) .. " is fully grown", from = id }
+	end
+	local nextStage = P.Stages[stage + 1]
+	local to = PetCatalog.id(name, shiny, stage + 1)
+	local egg = Eggs.byName(name)
+	local info = {
+		from = id,
+		to = to,
+		need = nextStage.merge,
+		have = count(d.pets, id),
+		fee = math.floor((egg and egg.value or 0) * nextStage.fee),
+		rateBefore = Hatch.petRate(id) * nextStage.merge,
+		rateAfter = Hatch.petRate(to),
+	}
+	if not Config.Features.Merge then
+		info.why = "Merging is switched off for now"
+	elseif info.have < info.need then
+		info.why = "You need " .. info.need .. " " .. PetCatalog.name(id) .. " pets (you have " .. info.have .. ")"
+	elseif (d.coins or 0) < info.fee then
+		info.why = "Merging costs " .. info.fee .. " coins"
+	end
+	info.ok = info.why == nil
+	return info
+end
+
+-- Merge: removes 3 copies (unequipped ones first), takes the fee, adds the
+-- next-stage pet. If a merged copy was equipped, the new pet takes its slot.
+-- Returns ok, new id or reason, info.
+function Pets.merge(d, id)
+	local info = Pets.mergeInfo(d, id)
+	if not info.ok then
+		return false, info.why, info
+	end
+	Pets.fix(d)
+	local free = count(d.pets, id) - count(d.equipped, id)
+	local fromEquipped = math.max(0, info.need - free)
+	for _ = 1, info.need do
+		removeOne(d.pets, id)
+	end
+	for _ = 1, fromEquipped do
+		removeOne(d.equipped, id)
+	end
+	d.coins -= info.fee
+	table.insert(d.pets, info.to)
+	if fromEquipped > 0 then
+		table.insert(d.equipped, info.to)
+	end
+	Pets.fix(d)
+	return true, info.to, info
 end
 
 -- The bonus one pet gives while equipped: { coins = 0.1 (= +10%), speed =

@@ -395,6 +395,20 @@ PlayerData.PetsEvent.OnServerEvent:Connect(function(player, action, id)
 		Pets.equipBest(d)
 	elseif action == "clear" then
 		d.equipped = {}
+	elseif action == "merge" and type(id) == "string" then
+		local ok, result, info = Pets.merge(d, id)
+		if not ok then
+			PlayerData.toast(player, result)
+		else
+			local found = Collection.discover(d.index, result)
+			d.coins += found
+			local msg = "Merged 3 " .. PetCatalog.name(id) .. " into a " .. PetCatalog.name(result) .. "!"
+			if found > 0 then
+				msg ..= " New in your index: +" .. found .. " coins"
+			end
+			PlayerData.toast(player, msg)
+			PlayerData.fx(player, "merge", { id = result, from = id, rate = info.rateAfter, found = found })
+		end
 	elseif action == "sell" and type(id) == "string" then
 		if Pets.remove(d, id) then
 			local coins = sellPetCoins(d, id)
@@ -409,6 +423,37 @@ end)
 
 -- Settings panel: the client saves one choice at a time; only valid
 -- keys and values are kept (Shared.Settings).
+-- Studio-only test hook (never exists on live servers): lets Claude/Reaksa
+-- set up a test from the command bar, e.g.
+--   game.ServerStorage.DevTools:Invoke(userId, "givePets", "Rain", 3)
+-- Bindables are shared between scripts, unlike module tables.
+if RunService:IsStudio() then
+	local dev = Instance.new("BindableFunction")
+	dev.Name = "DevTools"
+	dev.OnInvoke = function(userId, cmd, a, b)
+		local p = game:GetService("Players"):GetPlayerByUserId(userId)
+		local d = p and PlayerData.get(p)
+		if not d then
+			return "no player data"
+		end
+		if cmd == "givePets" and PetCatalog.parse(a) then
+			for _ = 1, math.clamp(tonumber(b) or 1, 1, 10) do
+				Pets.add(d, a)
+			end
+		elseif cmd == "coins" then
+			d.coins += math.clamp(tonumber(a) or 0, 0, 1e12)
+		elseif cmd == "dump" then
+			return { coins = d.coins, pets = table.clone(d.pets), equipped = table.clone(d.equipped), index = #d.index }
+		else
+			return "unknown command"
+		end
+		redraw(d)
+		PlayerData.push(p)
+		return "ok"
+	end
+	dev.Parent = game:GetService("ServerStorage")
+end
+
 PlayerData.SettingsEvent.OnServerEvent:Connect(function(player, key, value)
 	if not Guard.allow(player, "Settings") or not Guard.isString(key, 24) then
 		return

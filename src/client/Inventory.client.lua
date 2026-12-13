@@ -2,7 +2,8 @@
 -- every pet you own as a tile coloured by rarity. Click a tile to equip or
 -- unequip it (equipped pets follow you and give bonuses). "Equip best" and
 -- "Unequip all" at the top; the small coin button on a tile sells it (tap
--- twice). Opens with the PETS side button or the P key.
+-- twice). With 3 of the same pet, a MERGE button shows a preview, then
+-- turns them into one pet of the next stage. Opens with PETS or the P key.
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
 local UserInputService = game:GetService("UserInputService")
 
@@ -54,11 +55,11 @@ pad.PaddingBottom = UDim.new(0, 8)
 pad.Parent = grid
 local layout = Instance.new("UIGridLayout")
 layout.CellSize = UDim2.fromOffset(106, 132)
-layout.CellPadding = UDim2.fromOffset(10, 10)
+layout.CellPadding = UDim2.fromOffset(10, 22)
 layout.SortOrder = Enum.SortOrder.LayoutOrder
 layout.Parent = grid
 
-local state = { inventory = {}, equipped = {}, equipSlots = Config.Pets.EquipSlots, bonus = { coins = 0, speed = 0, carry = 0 } }
+local state = { coins = 0, inventory = {}, equipped = {}, equipSlots = Config.Pets.EquipSlots, bonus = { coins = 0, speed = 0, carry = 0 } }
 
 local function rgb(c)
 	return Color3.fromRGB(c[1], c[2], c[3])
@@ -66,6 +67,27 @@ end
 
 local function percent(x)
 	return math.floor(x * 100 + 0.5) .. "%"
+end
+
+local STAR = "★"
+
+-- Preview, then ask the server to merge. The server checks everything again.
+local function askMerge(id)
+	local info = Pets.mergeInfo({ pets = state.inventory, equipped = state.equipped, coins = state.coins }, id)
+	if not info.to then
+		return
+	end
+	local _, _, stage = PetCatalog.parse(info.to)
+	local text = string.format("%d × %s  →  1 × %s %s\nEarns %s/s (the three earn %s/s now)\nCosts %s coins  ·  always works",
+		info.need, PetCatalog.name(id), PetCatalog.name(info.to), string.rep(STAR, stage),
+		Ui.short(info.rateAfter), Ui.short(info.rateBefore), Ui.short(info.fee))
+	if info.ok then
+		Ui.confirm({ title = "Merge pets?", text = text, yes = "Merge", onYes = function()
+			petsEvent:FireServer("merge", id)
+		end })
+	else
+		Ui.confirm({ title = "Not yet", text = info.why .. "\n\n" .. text, yes = "OK", color = Ui.Theme.Cream })
+	end
 end
 
 local function draw()
@@ -102,8 +124,15 @@ local function draw()
 		return a.id < b.id
 	end)
 
+	local copies = {}
+	for _, id in ipairs(state.inventory) do
+		copies[id] = (copies[id] or 0) + 1
+	end
+	local mergeShown = {}
 	for i, item in ipairs(items) do
 		local name, shiny = Collection.parse(item.id)
+		local _, _, stage = PetCatalog.parse(item.id)
+		stage = stage or 1
 		local rarity = Rarity.ofEgg(name)
 		local rc = rarity == "???" and Color3.fromRGB(200, 230, 255) or rgb(Rarity.color(rarity))
 		local tile = Instance.new("TextButton")
@@ -127,7 +156,7 @@ local function draw()
 		bc.CornerRadius = UDim.new(0, 10)
 		bc.Parent = band
 		band.Parent = tile
-		local rl = Ui.label(band, string.upper(rarity), 12, rarity == "???" and Ui.INK or Color3.new(1, 1, 1), Enum.Font.GothamBlack)
+		local rl = Ui.label(band, string.upper(rarity) .. (stage > 1 and (" " .. string.rep(STAR, stage)) or ""), 12, rarity == "???" and Ui.INK or Color3.new(1, 1, 1), Enum.Font.GothamBlack)
 		rl.Size = UDim2.fromScale(1, 1)
 		rl.ZIndex = 35
 		if rarity ~= "???" then
@@ -215,6 +244,19 @@ local function draw()
 			end)
 		end)
 
+		-- MERGE on the first tile of each pet you have 3+ of (not fully grown).
+		local nextStage = Config.Pets.Stages[stage + 1]
+		if nextStage and (copies[item.id] or 0) >= nextStage.merge and not mergeShown[item.id] then
+			mergeShown[item.id] = true
+			local merge = Ui.button(tile, "MERGE " .. string.rep(STAR, stage + 1), Ui.YOLK, UDim2.fromOffset(92, 24))
+			merge.Position = UDim2.new(0.5, -46, 1, -6) -- sits on the bottom edge, under the earnings line
+			merge.TextSize = 13
+			merge.ZIndex = 37
+			merge.Activated:Connect(function()
+				askMerge(item.id)
+			end)
+		end
+
 		tile.Activated:Connect(function()
 			petsEvent:FireServer(item.on and "unequip" or "equip", item.id)
 		end)
@@ -229,6 +271,7 @@ end
 
 local signature = ""
 stateEvent.OnClientEvent:Connect(function(s)
+	state.coins = s.coins or state.coins
 	state.inventory = s.inventory or {}
 	state.equipped = s.equipped or {}
 	state.equipSlots = s.equipSlots or Config.Pets.EquipSlots

@@ -12,6 +12,17 @@ local RARITY_SIZE = { Uncommon = 1.2, Rare = 1.4, Epic = 1.7, Legendary = 2, Myt
 
 local handlers = {}
 
+-- You merged three pets into one of the next stage.
+function handlers.merge(info)
+	if type(info.id) ~= "string" then
+		return
+	end
+	local main = Fx.eggColors(PetCatalog.parse(info.id))
+	local _, _, stage = PetCatalog.parse(info.id)
+	Fx.banner(stage == 3 and "GRAND!" or "MERGED!", main, PetCatalog.name(info.id) .. "  " .. string.rep("★", stage or 2))
+	Fx.screenFlash(main, 0.25)
+end
+
 -- You caught an egg: pop, sparkle, it flies onto your back.
 function handlers.catch(info)
 	local main, accent, rarity = Fx.eggColors(info.egg)

@@ -75,6 +75,19 @@ function handlers.rebirth(info)
 	end
 end
 
+-- Merge: the soft chime, a little higher for a Grand pet, plus a second
+-- soft note for Grand ones. Music dips under it.
+function handlers.merge(info)
+	local grand = type(info.id) == "string" and info.id:find("#3$") ~= nil
+	Sfx.dip(0.8)
+	Sfx.play("merge", { pitch = grand and 1.15 or 1.0 })
+	if grand then
+		task.delay(0.18, function()
+			Sfx.play("merge", { pitch = 1.3, volume = 0.7 })
+		end)
+	end
+end
+
 function handlers.purchase()
 	Sfx.play("purchase")
 end

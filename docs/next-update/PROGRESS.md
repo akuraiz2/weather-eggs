@@ -24,15 +24,17 @@ Read `START-HERE.md`, `NOTES.md`, `BLUEPRINT.md`, then this file. Step names mat
 | Step | Status | Notes |
 |---|---|---|
 | C1 Body plans + 36 pet models | Done, tested. Studio: line-up looked at (see below) | `src/shared/PetShapes.lua`: 8 plans (CUBE, BLOB, FLOAT, QUAD, BIRD, SERPENT, BIG, LONG) + one feature function per pet, as plain box lists. `Models.pet` builds from them (pivot 1.8 above the ground, root `Body`, `Eye`/`EyeShine`, `CosmicGlow` kept). 6–14 boxes per pet + 4 face boxes. Tests: `tests/petshapes.test.lua` (every pet builds, matches its catalogue plan, has a face, stays in the box budget, stands on/above the ground, has its own silhouette). Island sell prompt shows the pet name. |
-| C2 Merge (server + Pets panel + preview) | Next | |
+| C2 Merge (server + Pets panel + preview) | Done, tested. Studio: merge checked | `Pets.mergeInfo` / `Pets.merge` (3 of the exact same pet → next stage; shiny stays shiny; unequipped copies go first, an equipped one hands its slot to the new pet; fee egg value ×10 / ×60; always works). Switch `Config.Features.Merge`. Server action `merge` (Index first-find reward, toast, `merge` Fx). Pets panel: ★ stars on tiles, **MERGE ★★** button on the first tile of 3+ copies, preview dialog (`Ui.confirm`). Calm chime `merge` (vol 0.35; Grand adds a soft higher note) + music dips 30% for 0.8 s (`Sfx.dip`). Studio-only `ServerStorage.DevTools` test hook (givePets, coins, dump). Tests: `tests/merge.test.lua` |
 | C3 New Index panel + milestones | | |
 | C4 Hatch/follow/idle/rarity effects use the catalogue | | |
 | C5 Missing props, softer event glow | | |
 
 C1 Studio look (Edit mode line-up, 14 Dec): 34 of 36 read clearly. Fixed after looking: Cosmic Kraken (tentacles now splay out), Wind Glider (shorter wings). Mini Cyclone was redesigned twice (now rings widening upward); the last version wasn't seen because Studio's 3D view stopped capturing.
 
+C2 Studio (14 Dec): gave 3 Raindrop Sprites with DevTools, merged through the remote → toast, MERGED! banner, Rain Grove ★★ (+4/s) in the panel and on the island, Index 18 → 19. Not clicked: the preview dialog itself (the mouse tool can't hit game UI here). Reaksa's save now has 1 extra Raindrop Sprite, 1 Rain Grove and +5,000 test coins.
+
 ## Next
-C2: Merge. Also look at the new Mini Cyclone in Studio.
+C3: new Index panel + milestones. Owed looks: Mini Cyclone, the merge preview dialog (tap MERGE on a tile).
 
 ## Monetization
 - `docs/next-update/MONETIZATION.md`: Reaksa's hand steps (make products/passes, send ids, Studio test, Managed Pricing check, dashboards).

@@ -275,6 +275,12 @@ Config.Spin = {
 
 -- Collection: a hatched pet can be shiny (rare, earns more). The index
 -- records every pet you've ever hatched; each entry boosts your coins forever.
+-- Switches for the new systems, so a problem after release can be turned
+-- off without rolling back (old code would drop merged pets).
+Config.Features = {
+	Merge = true,
+}
+
 Config.Collection = {
 	ShinyChance = 0.02, -- 1 in 50 hatches
 	StudioShinyChance = 0.25, -- in Studio, shinies are common so you can test them
@@ -375,6 +381,7 @@ Config.Sound = {
 		drop = { id = 86074928120719, volume = 0.45 },
 		crack = { id = 9113959343, volume = 0.5 },
 		rare = { id = 1840076509, volume = 0.45 }, -- short sting
+		merge = { id = 1840076509, volume = 0.35 }, -- soft chime (same family as rare; real pick in step E5)
 		legendary = { id = 9047103106, volume = 0.5 },
 		rebirth = { id = 1839982934, volume = 0.6 },
 		purchase = { id = 9047214582, volume = 0.5 },

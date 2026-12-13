@@ -156,9 +156,10 @@ musicPlayer.Parent = root
 wire(musicPlayer, Sfx.musicBus)
 local musicOn, effectsOn = true, true
 local duck = 1
+local dipShare = 1
 
 local function applyVolumes()
-	Sfx.musicBus.Volume = musicOn and S.MusicVolume * duck or 0
+	Sfx.musicBus.Volume = musicOn and S.MusicVolume * duck * dipShare or 0
 	Sfx.sfxBus.Volume = effectsOn and S.SfxVolume or 0
 	world.Volume = effectsOn and S.SfxVolume or 0
 end
@@ -217,6 +218,21 @@ end
 function Sfx.duck(share)
 	duck = share
 	applyVolumes()
+end
+
+-- Dip the music ~30% for under a second so a big reward sound stands out.
+local dipToken = 0
+function Sfx.dip(seconds)
+	dipToken += 1
+	local mine = dipToken
+	dipShare = 0.7
+	applyVolumes()
+	task.delay(seconds or 0.8, function()
+		if dipToken == mine then
+			dipShare = 1
+			applyVolumes()
+		end
+	end)
 end
 
 applyVolumes()
