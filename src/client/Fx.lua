@@ -406,6 +406,7 @@ function Fx.popModel(model)
 		return
 	end
 	local base = model:GetPivot()
+	model:SetAttribute("Popping", true) -- PetLife leaves it alone until done
 	local ok = pcall(function()
 		model:ScaleTo(0.2)
 	end)
@@ -428,6 +429,7 @@ function Fx.popModel(model)
 		if a >= 1 then
 			conn:Disconnect()
 			model:PivotTo(base)
+			model:SetAttribute("Popping", nil)
 		end
 	end)
 end
