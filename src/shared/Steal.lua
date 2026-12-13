@@ -22,9 +22,13 @@ function Steal.canSteal(thief, victim, now, sameUser)
 end
 
 -- Take slot index i out of the victim's nest. Returns what the thief carries.
-function Steal.take(victim, i, now, victimUserId)
+-- expectedEgg (optional): the egg the thief saw; if the slot changed, nothing is taken.
+function Steal.take(victim, i, now, victimUserId, expectedEgg)
 	if type(i) ~= "number" or i < 1 or i > #victim.nest then
 		return nil -- egg already hatched or was taken a moment ago
+	end
+	if expectedEgg and victim.nest[i].egg ~= expectedEgg then
+		return nil -- the nest changed under the thief's hand
 	end
 	local slot = table.remove(victim.nest, i)
 	return {

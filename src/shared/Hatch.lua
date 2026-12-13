@@ -42,6 +42,15 @@ function Hatch.totalRate(pets)
 	return total
 end
 
+-- Coins for selling a pet (before multipliers): egg value x FullSellMultiplier,
+-- x ShinyRate for shiny pets.
+function Hatch.petSellValue(id)
+	local name, shiny = Collection.parse(id)
+	local egg = Eggs.byName(name)
+	local coins = (egg and egg.value or 0) * H.FullSellMultiplier
+	return shiny and coins * Config.Collection.ShinyRate or coins
+end
+
 -- Put a new pet on the island. If the island is full, it replaces the
 -- weakest pet when it earns more. Returns kept (bool), replaced id or nil.
 function Hatch.placePet(pets, id, max)

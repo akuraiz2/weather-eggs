@@ -4,11 +4,21 @@ local ReplicatedStorage = game:GetService("ReplicatedStorage")
 local Shared = ReplicatedStorage:WaitForChild("Shared")
 local Config = require(Shared.Config)
 local Models = require(Shared.Models)
+local Hatch = require(Shared.Hatch)
 
 local IslandVisuals = {}
 
--- Set by GameServer: called when someone holds E on an egg in a nest.
+-- Set by GameServer: called when someone holds F on an egg in a nest,
+-- and when the owner holds R on a pet to sell it.
 IslandVisuals.onSteal = nil
+IslandVisuals.onSellPet = nil
+
+-- The HUD hides prompts that aren't for you: "owner" = only the island's
+-- owner sees it, "others" = everyone but the owner. The server still checks.
+local function showFor(prompt, who)
+	prompt:SetAttribute("ShowFor", who)
+end
+IslandVisuals.showFor = showFor
 
 local function folderIn(island, name)
 	local f = island:FindFirstChild(name)
@@ -56,11 +66,12 @@ function IslandVisuals.nest(island, nest, now)
 		prompt.HoldDuration = Config.Steal.HoldSeconds
 		prompt.MaxActivationDistance = 9
 		prompt.RequiresLineOfSight = false
+		showFor(prompt, "others")
 		prompt.Parent = part
-		local index = i
+		local index, eggName = i, slot.egg
 		prompt.Triggered:Connect(function(player)
 			if IslandVisuals.onSteal then
-				IslandVisuals.onSteal(player, island, index)
+				IslandVisuals.onSteal(player, island, index, eggName)
 			end
 		end)
 
@@ -119,6 +130,23 @@ function IslandVisuals.pets(island, pets)
 		local model = Models.pet(name, face)
 		model.Name = name .. "Pet" .. i
 		model.Parent = folder
+
+		-- The owner can hold R to sell a pet and free its spot.
+		local prompt = Instance.new("ProximityPrompt")
+		prompt.ActionText = "Sell pet"
+		prompt.ObjectText = name .. " (+" .. Hatch.petRate(name) .. "/sec)"
+		prompt.KeyboardKeyCode = Enum.KeyCode.R
+		prompt.HoldDuration = 1
+		prompt.MaxActivationDistance = 8
+		prompt.RequiresLineOfSight = false
+		showFor(prompt, "owner")
+		prompt.Parent = model.PrimaryPart
+		local index, id = i, name
+		prompt.Triggered:Connect(function(player)
+			if IslandVisuals.onSellPet then
+				IslandVisuals.onSellPet(player, island, index, id)
+			end
+		end)
 	end
 end
 

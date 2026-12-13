@@ -111,7 +111,7 @@ function Stealing.deposit(player, d)
 end
 
 -- Someone held E on an egg in a nest.
-function Stealing.tryTake(player, island, index)
+function Stealing.tryTake(player, island, index, eggName)
 	local d = PlayerData.get(player)
 	local ownerId = island:GetAttribute("OwnerId")
 	local owner = Players:GetPlayerByUserId(ownerId)
@@ -125,7 +125,7 @@ function Stealing.tryTake(player, island, index)
 		PlayerData.toast(player, reason)
 		return
 	end
-	local carried = Steal.take(od, index, t, ownerId)
+	local carried = Steal.take(od, index, t, ownerId, eggName)
 	if not carried then
 		return
 	end

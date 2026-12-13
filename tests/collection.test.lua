@@ -77,6 +77,10 @@ check("worse pet is not kept", not kept and old == nil)
 kept = Hatch.placePet({}, "Rain", Config.MaxPets)
 check("room: pet added", kept)
 
+-- Selling pets.
+check("sell value normal", Hatch.petSellValue("Thunder") == 60 * Config.Hatch.FullSellMultiplier)
+check("sell value shiny", Hatch.petSellValue("Shiny Thunder") == 60 * Config.Hatch.FullSellMultiplier * Config.Collection.ShinyRate)
+
 -- Save.
 local p = SaveShape.toPlayer({ pets = { "Shiny Sun", "Rain" }, index = { "Shiny Sun", "Shiny Sun", "Fake" }, rebirths = 2 })
 check("save keeps shiny pet", p.pets[1] == "Shiny Sun")

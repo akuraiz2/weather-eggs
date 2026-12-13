@@ -60,6 +60,28 @@ end
 Stealing.init({ redraw = redraw, now = now })
 IslandVisuals.onSteal = Stealing.tryTake
 
+-- Sell a pet for coins (owner only), multiplied like other sales.
+local function sellPetCoins(d, id)
+	local coins = math.floor(Hatch.petSellValue(id) * Income.multiplier(d))
+	d.coins += coins
+	return coins
+end
+
+IslandVisuals.onSellPet = function(player, island, index, id)
+	local d = PlayerData.get(player)
+	if not d or island:GetAttribute("OwnerId") ~= player.UserId then
+		return
+	end
+	if d.pets[index] ~= id then
+		return -- pets changed since the prompt was drawn
+	end
+	table.remove(d.pets, index)
+	local coins = sellPetCoins(d, id)
+	redraw(d)
+	PlayerData.push(player)
+	PlayerData.toast(player, "Sold your " .. id .. " pet for " .. coins .. " coins")
+end
+
 local function placeOnIsland(player, character)
 	local d = PlayerData.get(player)
 	if not d or not d.island then
@@ -153,6 +175,16 @@ local function onPlayerAdded(player)
 	if PlayerData.get(player) or loading[player] then
 		return
 	end
+	local free = false
+	for _, island in ipairs(islands:GetChildren()) do
+		if island:GetAttribute("OwnerId") == 0 then
+			free = true
+		end
+	end
+	if not free then
+		player:Kick("This server is full (every island is taken). Please join another server.")
+		return
+	end
 	loading[player] = true
 	local profile = SaveData.load(player)
 	loading[player] = nil
@@ -174,7 +206,11 @@ local function onPlayerAdded(player)
 
 	-- Another server took this save (player joined somewhere else): stop here.
 	profile.OnSessionEnd:Connect(function()
-		PlayerData.remove(player)
+		if PlayerData.get(player) == d then
+			Stealing.returnEgg(player, "left")
+			PlayerData.remove(player)
+			releaseIsland(d.island)
+		end
 		if player.Parent == Players then
 			player:Kick("Your progress was opened in another server. Please rejoin.")
 		end
@@ -210,6 +246,7 @@ local function setUpNest(island)
 	prompt.HoldDuration = 0
 	prompt.MaxActivationDistance = 12
 	prompt.RequiresLineOfSight = false
+	IslandVisuals.showFor(prompt, "owner")
 	prompt.Parent = nest
 
 	prompt.Triggered:Connect(function(player)
@@ -285,13 +322,7 @@ local function tick()
 				end
 				local kept, replaced = Hatch.placePet(d.pets, id, Config.MaxPets)
 				local sellFor = function(petId)
-					local name, wasShiny = Collection.parse(petId)
-					local egg = Eggs.byName(name)
-					local coins = (egg and egg.value or 0) * Config.Hatch.FullSellMultiplier
-						* (wasShiny and Config.Collection.ShinyRate or 1)
-					coins = math.floor(coins * Income.multiplier(d))
-					d.coins += coins
-					return coins
+					return sellPetCoins(d, petId)
 				end
 				if kept and replaced then
 					local coins = sellFor(replaced)
@@ -334,7 +365,7 @@ PlayerData.BuyEvent.OnServerEvent:Connect(function(player, id)
 	redraw(d)
 	PlayerData.push(player)
 	if id == "rebirth" then
-		PlayerData.toast(player, "Reborn! You now earn x" .. Income.multiplier(d) .. " coins")
+		PlayerData.toast(player, "Reborn! You now earn x" .. string.format("%.2f", Income.multiplier(d)):gsub("%.?0+$", "") .. " coins")
 	else
 		PlayerData.toast(player, "Bought!")
 	end

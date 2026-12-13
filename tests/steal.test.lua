@@ -56,6 +56,12 @@ check("a rain egg slows you even more", Steal.carrySpeed("Rain") < Steal.carrySp
 check("close enough counts as a tag", Steal.isTagged(S.TagDistance))
 check("too far is not a tag", not Steal.isTagged(S.TagDistance + 0.5))
 
+-- A thief who saw a different egg takes nothing.
+local v2 = player()
+v2.nest = { { egg = "Rain", ends = t + 30 } }
+check("wrong expected egg takes nothing", Steal.take(v2, 1, t, 2, "Thunder") == nil and #v2.nest == 1)
+check("right expected egg is taken", Steal.take(v2, 1, t, 2, "Rain") ~= nil and #v2.nest == 0)
+
 if failures > 0 then
 	error(failures .. " test(s) failed")
 end

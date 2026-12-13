@@ -20,6 +20,23 @@ gui.Name = "WeatherEggsHUD"
 gui.ResetOnSpawn = false
 gui.Parent = player:WaitForChild("PlayerGui")
 
+-- 1234 -> "1,234"; 1234567 -> "1.23M". Keeps big numbers readable.
+local function short(n)
+	n = math.floor(n or 0)
+	local units = { { 1e12, "T" }, { 1e9, "B" }, { 1e6, "M" } }
+	for _, u in ipairs(units) do
+		if n >= u[1] then
+			return string.format("%.2f", n / u[1]):gsub("%.?0+$", "") .. u[2]
+		end
+	end
+	local s = tostring(n)
+	repeat
+		local k
+		s, k = s:gsub("^(%d+)(%d%d%d)", "%1,%2")
+	until k == 0
+	return s
+end
+
 local function round(obj, radius)
 	local corner = Instance.new("UICorner")
 	corner.CornerRadius = radius or UDim.new(0.5, 0)
@@ -85,7 +102,14 @@ layout.Padding = UDim.new(0, 6)
 layout.VerticalAlignment = Enum.VerticalAlignment.Center
 layout.Parent = slots
 
+local bagSignature = ""
 local function drawBag(bag, bagSize)
+	-- Only rebuild when the bag changed (the state arrives every second).
+	local sig = bagSize .. ":" .. table.concat(bag, ",")
+	if sig == bagSignature then
+		return
+	end
+	bagSignature = sig
 	for _, child in ipairs(slots:GetChildren()) do
 		if child:IsA("Frame") then
 			child:Destroy()
@@ -119,6 +143,10 @@ local toast = pill("Toast", UDim2.new(0.5, -220, 0, 90), UDim2.new(0, 440, 0, 48
 toast.Visible = false
 local toastText = text(toast, "", 22)
 toastText.TextXAlignment = Enum.TextXAlignment.Center
+toastText.TextScaled = true -- long messages shrink instead of spilling out
+local toastSize = Instance.new("UITextSizeConstraint")
+toastSize.MaxTextSize = 22
+toastSize.Parent = toastText
 local toastId = 0
 
 toastEvent.OnClientEvent:Connect(function(message)
@@ -249,7 +277,7 @@ local function drawShop()
 			button.BackgroundColor3 = Color3.fromRGB(200, 196, 210)
 			button.AutoButtonColor = false
 		else
-			button.Text = tostring(item.price)
+			button.Text = short(item.price)
 			button.BackgroundColor3 = canAfford and YOLK or Color3.fromRGB(230, 220, 200)
 		end
 		round(button)
@@ -266,7 +294,7 @@ local function drawShop()
 				task.delay(3, function()
 					if button.Parent then
 						button:SetAttribute("Armed", false)
-						button.Text = tostring(item.price)
+						button.Text = short(item.price)
 						button.BackgroundColor3 = coins >= item.price and YOLK or Color3.fromRGB(230, 220, 200)
 					end
 				end)
@@ -298,7 +326,7 @@ local onIndex -- set by the index panel below
 local onGuide -- set by the new-player guide below
 stateEvent.OnClientEvent:Connect(function(state)
 	coins = state.coins
-	coinsText.Text = "Coins: " .. tostring(state.coins)
+	coinsText.Text = "Coins: " .. short(state.coins)
 	if state.island and state.island > 0 then
 		islandText.Text = "Island " .. tostring(state.island)
 			.. ((state.streak or 0) > 0 and (" · Day " .. state.streak) or "")
@@ -545,8 +573,8 @@ local function drawIndex()
 	local C = Config.Collection
 	indexTitle.Text = string.format("INDEX %d/%d", found, total)
 	indexSub.Text = string.format("+%d%% coins each. Full set +%d%%%s. Full shiny set +%d%%%s.",
-		C.EntryBonus * 100, C.SetBonus.Normal * 100, normalDone and " (done!)" or "",
-		C.SetBonus.Shiny * 100, shinyDone and " (done!)" or "")
+		math.floor(C.EntryBonus * 100 + 0.5), math.floor(C.SetBonus.Normal * 100 + 0.5), normalDone and " (done!)" or "",
+		math.floor(C.SetBonus.Shiny * 100 + 0.5), shinyDone and " (done!)" or "")
 end
 
 local function toggleIndex()
@@ -633,3 +661,27 @@ onGuide = function(state)
 		beam.Enabled = false
 	end
 end
+
+-- Hide prompts that aren't for you (the server still checks every action):
+-- your own eggs can't be stolen, other people's pets and nests aren't yours.
+local ProximityPromptService = game:GetService("ProximityPromptService")
+local function islandOf(inst)
+	while inst do
+		if inst:GetAttribute("OwnerId") ~= nil then
+			return inst
+		end
+		inst = inst.Parent
+	end
+	return nil
+end
+ProximityPromptService.PromptShown:Connect(function(prompt)
+	local who = prompt:GetAttribute("ShowFor")
+	local island = who and islandOf(prompt)
+	if not island then
+		return
+	end
+	local mine = island:GetAttribute("OwnerId") == player.UserId
+	if (who == "owner" and not mine) or (who == "others" and mine) then
+		prompt.Enabled = false
+	end
+end)
