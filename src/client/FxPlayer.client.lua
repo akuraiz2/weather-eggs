@@ -131,8 +131,8 @@ end
 
 -- Build-up: nest eggs wobble harder and glow in their last seconds.
 local RunService = game:GetService("RunService")
-local baseCFrames = setmetatable({}, { __mode = "k" })
-local glows = setmetatable({}, { __mode = "k" })
+local baseCFrames = {} -- kept until the egg is removed (a lost base made eggs creep up)
+local glows = {}
 local BUILD = 5 -- seconds of build-up
 RunService.RenderStepped:Connect(function()
 	local islands = workspace:FindFirstChild("Map") and workspace.Map:FindFirstChild("Islands")
@@ -152,6 +152,12 @@ RunService.RenderStepped:Connect(function()
 					if not base then
 						base = egg.CFrame
 						baseCFrames[egg] = base
+						egg.AncestryChanged:Connect(function(_, parent)
+							if not parent then
+								baseCFrames[egg] = nil
+								glows[egg] = nil
+							end
+						end)
 					end
 					local k = math.clamp(1 - left / BUILD, 0, 1)
 					local speed = 10 + 30 * k

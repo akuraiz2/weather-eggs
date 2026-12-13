@@ -15,7 +15,7 @@ local player = Players.LocalPlayer
 local INK = Color3.fromRGB(20, 15, 43)
 local SPARKLE = "rbxasset://textures/particles/sparkles_main.dds"
 
-local state = setmetatable({}, { __mode = "k" }) -- [model] = { base, phase, nextHop, ... }
+local state = {} -- [model] = { base, phase, nextHop, ... }; cleared when the model is removed
 
 -- Weather particles, one emitter per pet.
 local WEATHER = {
@@ -69,6 +69,11 @@ local function setup(model)
 		yaw = 0,
 	}
 	state[model] = s
+	model.AncestryChanged:Connect(function(_, parent)
+		if not parent then
+			state[model] = nil
+		end
+	end)
 	return s
 end
 

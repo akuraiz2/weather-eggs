@@ -91,8 +91,7 @@ end
 
 -- A flat ring that grows and fades (landing dust, shockwaves).
 function Fx.ring(pos, color, from, to, time, transparency)
-	local r = Instance.new("Part")
-	r.Shape = Enum.PartType.Cylinder
+	local r = Instance.new("Part") -- a flat square (blocky style)
 	r.Anchored = true
 	r.CanCollide = false
 	r.CanQuery = false
@@ -100,12 +99,12 @@ function Fx.ring(pos, color, from, to, time, transparency)
 	r.Material = Enum.Material.Neon
 	r.Color = color
 	r.Transparency = transparency or 0.3
-	r.Size = Vector3.new(0.15, from, from)
-	r.CFrame = CFrame.new(pos) * CFrame.Angles(0, 0, math.rad(90))
+	r.Size = Vector3.new(from, 0.15, from)
+	r.CFrame = CFrame.new(pos) * CFrame.Angles(0, math.rad(math.random(0, 89)), 0)
 	r.Parent = folder
 	local t = time or 0.45
 	TweenService:Create(r, TweenInfo.new(t, Enum.EasingStyle.Quad, Enum.EasingDirection.Out), {
-		Size = Vector3.new(0.15, to, to),
+		Size = Vector3.new(to, 0.15, to),
 		Transparency = 1,
 	}):Play()
 	Debris:AddItem(r, t + 0.1)
@@ -382,7 +381,6 @@ end
 -- A vertical beam of light that fades (shiny hatch, rebirth).
 function Fx.pillar(pos, color, height, time)
 	local b = Instance.new("Part")
-	b.Shape = Enum.PartType.Cylinder
 	b.Anchored = true
 	b.CanCollide = false
 	b.CanQuery = false
@@ -390,11 +388,11 @@ function Fx.pillar(pos, color, height, time)
 	b.Material = Enum.Material.Neon
 	b.Color = color
 	b.Transparency = 0.2
-	b.Size = Vector3.new(height or 60, 3, 3)
-	b.CFrame = CFrame.new(pos + Vector3.new(0, (height or 60) / 2, 0)) * CFrame.Angles(0, 0, math.rad(90))
+	b.Size = Vector3.new(3, height or 60, 3)
+	b.CFrame = CFrame.new(pos + Vector3.new(0, (height or 60) / 2, 0))
 	b.Parent = folder
 	TweenService:Create(b, TweenInfo.new(time or 1.2, Enum.EasingStyle.Quad, Enum.EasingDirection.In), {
-		Size = Vector3.new(height or 60, 0.2, 0.2),
+		Size = Vector3.new(0.2, height or 60, 0.2),
 		Transparency = 1,
 	}):Play()
 	Debris:AddItem(b, (time or 1.2) + 0.1)

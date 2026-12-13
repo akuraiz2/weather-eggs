@@ -69,56 +69,72 @@ local function block(size, color, cframe, neon)
 	})
 end
 
--- Point on an egg's surface: angle around it, height from -1 (bottom) to 1 (top).
-local function surface(rx, ry, angle, h)
-	local k = math.sqrt(math.max(0, 1 - h * h))
-	return Vector3.new(math.cos(angle) * rx * k, h * ry, math.sin(angle) * rx * k)
+-- Blocky low-fi style: everything is built from small boxes.
+
+-- A box part (anchored or welded later by the caller).
+local function box(name, size, color, cframe, neon)
+	return basePart({
+		Name = name,
+		Size = size,
+		Color = color,
+		CFrame = cframe,
+		Material = neon and Enum.Material.Neon or Enum.Material.SmoothPlastic,
+	})
 end
 
--- An egg. s = scale (1 = field egg size). anchored = true for eggs that never move.
+-- Spot on one face of the egg's body: side 1..4 = front, right, back, left;
+-- u = across the face (-1..1), y = height (studs from the body centre).
+local function faceSpot(cframe, half, side, u, y)
+	local angle = (side - 1) * math.pi / 2
+	local out = CFrame.Angles(0, -angle, 0)
+	return cframe * out * CFrame.new(u * half * 0.7, y, -half - 0.05)
+end
+
+-- An egg made of stacked boxes. s = scale (1 = field egg size).
+-- anchored = true for eggs that never move. The middle box is the root.
 function Models.egg(name, cframe, s, anchored)
 	s = s or 1
 	local egg = Eggs.byName(name)
 	local main = egg and rgb(egg.color) or Color3.new(1, 1, 1)
 	local accent = egg and egg.accent and rgb(egg.accent) or INK
-	local size = Vector3.new(Config.Field.EggSize[1], Config.Field.EggSize[2], Config.Field.EggSize[3]) * s
-	local rx, ry = size.X / 2, size.Y / 2
+	local w = Config.Field.EggSize[1] * s
+	local h = Config.Field.EggSize[2] * s
 
-	local body = ellipsoid(name .. "Egg", size, main, cframe)
+	local bodyCf = cframe * CFrame.new(0, -0.08 * h, 0)
+	local body = box(name .. "Egg", Vector3.new(w, 0.46 * h, w), main, bodyCf)
 	body.Anchored = true
 	body:SetAttribute("EggType", name)
+	-- Layers: bottom, upper, top (narrower = egg shape in blocks).
+	attach(body, box("Layer", Vector3.new(0.72 * w, 0.16 * h, 0.72 * w), main, cframe * CFrame.new(0, -0.39 * h, 0)), anchored)
+	attach(body, box("Layer", Vector3.new(0.8 * w, 0.2 * h, 0.8 * w), main, cframe * CFrame.new(0, 0.25 * h, 0)), anchored)
+	attach(body, box("Layer", Vector3.new(0.5 * w, 0.14 * h, 0.5 * w), main, cframe * CFrame.new(0, 0.42 * h, 0)), anchored)
 
-	if name == "Rain" or name == "Snow" then
-		-- Drops (rain) or flakes (snow): dots spread around the shell.
-		local spots = { { 0, 0.4 }, { 1.3, -0.1 }, { 2.6, 0.45 }, { 3.9, -0.25 }, { 5.2, 0.2 }, { 0.7, -0.55 } }
-		for _, spot in ipairs(spots) do
-			local pos = surface(rx * 0.97, ry * 0.97, spot[1], spot[2])
-			attach(body, ball((name == "Rain" and 0.45 or 0.38) * s, accent, cframe * CFrame.new(pos)), anchored)
+	local half = w / 2
+	local dot = 0.36 * s
+	if name == "Rain" then
+		-- Blue drops: small boxes on every side.
+		for side = 1, 4 do
+			attach(body, box("Drop", Vector3.new(dot, dot * 1.4, 0.12 * s), accent, faceSpot(bodyCf, half, side, -0.5, 0.25 * h)), anchored)
+			attach(body, box("Drop", Vector3.new(dot, dot * 1.4, 0.12 * s), accent, faceSpot(bodyCf, half, side, 0.55, -0.05 * h)), anchored)
+		end
+	elseif name == "Snow" then
+		-- A blocky flake (plus sign) on each side.
+		for side = 1, 4 do
+			local c = faceSpot(bodyCf, half, side, 0, 0)
+			attach(body, box("Flake", Vector3.new(dot * 2.4, dot * 0.55, 0.12 * s), accent, c), anchored)
+			attach(body, box("Flake", Vector3.new(dot * 0.55, dot * 2.4, 0.12 * s), accent, c), anchored)
 		end
 	elseif name == "Sun" then
 		-- An orange band around the middle.
-		local h = -0.05
-		local width = 2 * rx * math.sqrt(1 - h * h) * 1.03
-		local band = basePart({
-			Name = "Band",
-			Shape = Enum.PartType.Cylinder,
-			Size = Vector3.new(0.5 * s, width, width),
-			Color = accent,
-			CFrame = cframe * CFrame.new(0, h * ry, 0) * CFrame.Angles(0, 0, math.rad(90)),
-		})
-		attach(body, band, anchored)
+		attach(body, box("Band", Vector3.new(w * 1.06, 0.15 * h, w * 1.06), accent, bodyCf * CFrame.new(0, 0.02 * h, 0)), anchored)
 	elseif name == "Thunder" then
-		-- A yellow zigzag: short bars tilted up and down around the middle.
-		local count = 8
-		for i = 1, count do
-			local angle = (i - 0.5) / count * 2 * math.pi
-			local pos = surface(rx * 0.99, ry, angle, 0)
-			local tilt = (i % 2 == 0) and 40 or -40
-			local cf = cframe
-				* CFrame.new(pos)
-				* CFrame.Angles(0, -angle + math.pi / 2, 0)
-				* CFrame.Angles(0, 0, math.rad(tilt))
-			attach(body, block(Vector3.new(0.95 * s, 0.32 * s, 0.2 * s), accent, cf, true), anchored)
+		-- A yellow zigzag on each side.
+		for side = 1, 4 do
+			for k = -1, 1 do
+				local tilt = (k == 0) and -35 or 35
+				local c = faceSpot(bodyCf, half, side, k * 0.55, 0) * CFrame.Angles(0, 0, math.rad(tilt))
+				attach(body, box("Zig", Vector3.new(0.75 * s, 0.24 * s, 0.12 * s), accent, c, true), anchored)
+			end
 		end
 		local light = Instance.new("PointLight")
 		light.Color = main
@@ -134,8 +150,9 @@ function Models.egg(name, cframe, s, anchored)
 	return body
 end
 
--- A pet: squat egg body, feet, eyes, and its weather piece on top. Static, so all anchored.
+-- A pet: a box body with box feet and eyes, and its weather piece on top.
 -- id is an egg name or "Shiny <name>": shiny pets get a gold halo and sparkles.
+-- Static, so all anchored.
 function Models.pet(id, cframe)
 	local name, shiny = Collection.parse(id)
 	local egg = Eggs.byName(name)
@@ -144,7 +161,7 @@ function Models.pet(id, cframe)
 
 	local model = Instance.new("Model")
 	model.Name = name .. "Pet"
-	local body = ellipsoid("Body", Vector3.new(3.4, 3, 3.4), main, cframe)
+	local body = box("Body", Vector3.new(3.2, 2.6, 3), main, cframe)
 	body.Anchored = true
 	body.Parent = model
 	model.PrimaryPart = body
@@ -155,55 +172,49 @@ function Models.pet(id, cframe)
 		return part
 	end
 
-	-- Feet and eyes (front of the pet is its -Z side).
-	add(ball(0.9, main, cframe * CFrame.new(-0.75, -1.35, -0.7)))
-	add(ball(0.9, main, cframe * CFrame.new(0.75, -1.35, -0.7)))
-	add(ball(0.6, INK, cframe * CFrame.new(-0.6, 0.25, -1.5)))
-	add(ball(0.6, INK, cframe * CFrame.new(0.6, 0.25, -1.5)))
+	-- Feet, eyes and a little top block (front of the pet is its -Z side).
+	add(box("Foot", Vector3.new(0.9, 0.6, 1), main, cframe * CFrame.new(-0.85, -1.5, -0.5)))
+	add(box("Foot", Vector3.new(0.9, 0.6, 1), main, cframe * CFrame.new(0.85, -1.5, -0.5)))
+	add(box("Eye", Vector3.new(0.5, 0.7, 0.2), INK, cframe * CFrame.new(-0.65, 0.25, -1.55)))
+	add(box("Eye", Vector3.new(0.5, 0.7, 0.2), INK, cframe * CFrame.new(0.65, 0.25, -1.55)))
+	add(box("Head", Vector3.new(2.4, 0.4, 2.2), main, cframe * CFrame.new(0, 1.5, 0)))
 
-	local topY = 1.95
+	local topY = 1.7
 	if name == "Rain" then
-		add(ball(1.0, accent, cframe * CFrame.new(0, topY, 0)))
-		add(block(Vector3.new(0.55, 0.55, 0.55), accent, cframe * CFrame.new(0, topY + 0.55, 0) * CFrame.Angles(0, 0, math.rad(45))))
+		add(box("Drop", Vector3.new(0.9, 0.9, 0.9), accent, cframe * CFrame.new(0, topY + 0.65, 0) * CFrame.Angles(0, 0, math.rad(45))))
+		add(box("Drop", Vector3.new(0.45, 0.45, 0.45), accent, cframe * CFrame.new(0, topY + 1.35, 0)))
 	elseif name == "Snow" then
 		for _, deg in ipairs({ 0, 60, 120 }) do
-			add(block(Vector3.new(0.25, 1.5, 0.25), accent, cframe * CFrame.new(0, topY + 0.3, 0) * CFrame.Angles(0, 0, math.rad(deg))))
+			add(box("Flake", Vector3.new(0.25, 1.5, 0.25), accent, cframe * CFrame.new(0, topY + 0.8, 0) * CFrame.Angles(0, 0, math.rad(deg))))
 		end
-		add(ball(0.5, accent, cframe * CFrame.new(0, topY + 0.3, 0)))
+		add(box("Flake", Vector3.new(0.45, 0.45, 0.45), accent, cframe * CFrame.new(0, topY + 0.8, 0)))
 	elseif name == "Sun" then
-		add(ball(0.95, main, cframe * CFrame.new(0, topY + 0.2, 0), true))
-		for i = 1, 6 do
-			local a = i / 6 * 2 * math.pi
-			add(ball(0.42, accent, cframe * CFrame.new(math.cos(a) * 0.75, topY + 0.2 + math.sin(a) * 0.75, 0)))
+		add(box("Sun", Vector3.new(0.9, 0.9, 0.9), main, cframe * CFrame.new(0, topY + 0.8, 0), true))
+		for k = 1, 8 do
+			local a = k / 8 * 2 * math.pi
+			add(box("Ray", Vector3.new(0.3, 0.3, 0.3), accent, cframe * CFrame.new(math.cos(a) * 0.85, topY + 0.8 + math.sin(a) * 0.85, 0)))
 		end
 	elseif name == "Thunder" then
-		local bolt = {
-			{ 0.25, 0.95, 25 },
-			{ -0.05, 0.45, -35 },
-			{ 0.15, -0.05, 25 },
-		}
+		local bolt = { { 0.25, 1.4, 25 }, { -0.05, 0.9, -35 }, { 0.15, 0.4, 25 } }
 		for _, b in ipairs(bolt) do
-			add(block(Vector3.new(0.35, 0.75, 0.3), accent, cframe * CFrame.new(b[1], topY + b[2], 0) * CFrame.Angles(0, 0, math.rad(b[3])), true))
+			add(box("Bolt", Vector3.new(0.35, 0.75, 0.3), accent, cframe * CFrame.new(b[1], topY + b[2], 0) * CFrame.Angles(0, 0, math.rad(b[3])), true))
 		end
 		local light = Instance.new("PointLight")
 		light.Color = main
 		light.Range = 10
 		light.Parent = body
 	else
-		add(ball(1.1, accent, cframe * CFrame.new(0, topY, 0), true))
+		add(box("Gem", Vector3.new(1, 1, 1), accent, cframe * CFrame.new(0, topY + 0.7, 0) * CFrame.Angles(0, math.rad(45), 0), true))
 		body.Material = Enum.Material.Neon
 	end
 	if shiny then
+		-- A square gold halo made of four bars.
 		local gold = Color3.fromRGB(255, 214, 80)
-		local halo = basePart({
-			Name = "Halo",
-			Shape = Enum.PartType.Cylinder,
-			Size = Vector3.new(0.25, 2.6, 2.6),
-			Color = gold,
-			Material = Enum.Material.Neon,
-			CFrame = cframe * CFrame.new(0, topY + 1.6, 0) * CFrame.Angles(0, 0, math.rad(90)),
-		})
-		add(halo)
+		local y = topY + 2
+		add(box("Halo", Vector3.new(2.2, 0.2, 0.25), gold, cframe * CFrame.new(0, y, -1), true))
+		add(box("Halo", Vector3.new(2.2, 0.2, 0.25), gold, cframe * CFrame.new(0, y, 1), true))
+		add(box("Halo", Vector3.new(0.25, 0.2, 2.2), gold, cframe * CFrame.new(-1, y, 0), true))
+		add(box("Halo", Vector3.new(0.25, 0.2, 2.2), gold, cframe * CFrame.new(1, y, 0), true))
 		local sparkles = Instance.new("Sparkles")
 		sparkles.SparkleColor = gold
 		sparkles.Parent = body

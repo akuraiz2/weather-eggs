@@ -65,9 +65,8 @@ function Field.drop(eggType, x, z, startY, fallSeconds, life)
 		local c = eggType.color
 		local beam = Instance.new("Part")
 		beam.Name = "SkyBeam"
-		beam.Shape = Enum.PartType.Cylinder
-		beam.Size = Vector3.new(120, 1.6, 1.6)
-		beam.CFrame = egg.CFrame * CFrame.new(0, 60, 0) * CFrame.Angles(0, 0, math.rad(90))
+		beam.Size = Vector3.new(1.4, 120, 1.4)
+		beam.CFrame = egg.CFrame * CFrame.new(0, 60, 0)
 		beam.Material = Enum.Material.Neon
 		beam.Color = Color3.fromRGB(c[1], c[2], c[3])
 		beam.Transparency = 0.45

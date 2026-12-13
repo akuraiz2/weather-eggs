@@ -90,9 +90,8 @@ local function strike(event)
 	local yellow = rgb(Eggs.byName("Thunder").accent)
 	local ring = Instance.new("Part")
 	ring.Name = "LightningWarning"
-	ring.Shape = Enum.PartType.Cylinder
-	ring.Size = Vector3.new(0.3, l.Radius * 2, l.Radius * 2)
-	ring.CFrame = CFrame.new(x, Field.top + 0.2, z) * CFrame.Angles(0, 0, math.rad(90))
+	ring.Size = Vector3.new(l.Radius * 2, 0.3, l.Radius * 2)
+	ring.CFrame = CFrame.new(x, Field.top + 0.2, z)
 	ring.Material = Enum.Material.Neon
 	ring.Color = yellow
 	ring.Transparency = 0.7

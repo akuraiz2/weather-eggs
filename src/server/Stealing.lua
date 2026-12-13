@@ -170,9 +170,8 @@ function Stealing.tryTake(player, island, index, eggName)
 		end
 		local dome = Instance.new("Part")
 		dome.Name = "ShieldDome"
-		dome.Shape = Enum.PartType.Ball
-		dome.Size = Vector3.new(16, 16, 16)
-		dome.CFrame = nest.CFrame
+		dome.Size = Vector3.new(15, 10, 15)
+		dome.CFrame = nest.CFrame * CFrame.new(0, 4, 0)
 		dome.Material = Enum.Material.ForceField
 		dome.Color = Color3.fromRGB(91, 227, 176)
 		dome.Anchored = true

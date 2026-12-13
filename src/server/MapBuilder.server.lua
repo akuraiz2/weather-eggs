@@ -29,19 +29,36 @@ local function part(props)
 	return p
 end
 
--- A flat disc: a cylinder turned so its round face points up.
-local function disc(name, center, radius, height, color, parent)
-	return part({
+-- Blocky low-fi style: platforms are square slabs. `facing` turns the slab
+-- (e.g. towards the map centre). Returns the top slab (the walkable part).
+local DIRT = Color3.fromRGB(150, 110, 80)
+local function slab(name, center, radius, height, color, parent, facing, chunky)
+	local cf = CFrame.new(center) * CFrame.Angles(0, facing or 0, 0)
+	local top = part({
 		Name = name,
-		Shape = Enum.PartType.Cylinder,
-		Size = Vector3.new(height, radius * 2, radius * 2),
-		CFrame = CFrame.new(center) * CFrame.Angles(0, 0, math.rad(90)),
+		Size = Vector3.new(radius * 2, height, radius * 2),
+		CFrame = cf,
 		Color = color,
 		Parent = parent,
 	})
+	if chunky then
+		-- Floating-island look: smaller dirt blocks stepping down underneath.
+		for k, f in ipairs({ 0.8, 0.55, 0.3 }) do
+			part({
+				Name = name .. "Under" .. k,
+				Size = Vector3.new(radius * 2 * f, height * 1.2, radius * 2 * f),
+				CFrame = cf * CFrame.new(0, -height * (0.5 + 1.2 * k) + height * 0.6, 0),
+				Color = k == 1 and color:Lerp(DIRT, 0.6) or DIRT,
+				CanCollide = false,
+				CastShadow = false,
+				Parent = parent,
+			})
+		end
+	end
+	return top
 end
 
--- A puffy cloud: a few overlapping balls.
+-- A blocky cloud: a few overlapping cubes.
 local function cloud(name, center, scale, color, parent)
 	local model = Instance.new("Model")
 	model.Name = name
@@ -49,8 +66,7 @@ local function cloud(name, center, scale, color, parent)
 	for idx, o in ipairs(offsets) do
 		part({
 			Name = "Puff" .. idx,
-			Shape = Enum.PartType.Ball,
-			Size = Vector3.new(1, 1, 1) * (scale * o[4]),
+			Size = Vector3.new(1, 0.75, 1) * (scale * o[4]),
 			Position = center + Vector3.new(o[1], o[2], o[3]) * scale,
 			Color = color,
 			CanCollide = false,
@@ -72,7 +88,7 @@ map.Name = "Map"
 
 -- Storm Field in the middle, with the storm cloud above it.
 local fieldCenter = Vector3.new(0, M.BaseY, 0)
-disc("StormField", fieldCenter, M.FieldRadius, M.FieldHeight, rgb(Config.Colors.Field), map)
+slab("StormField", fieldCenter, M.FieldRadius, M.FieldHeight, rgb(Config.Colors.Field), map, 0, true)
 cloud("StormCloud", fieldCenter + Vector3.new(0, M.StormCloudHeight, 0), 22, rgb(Config.Colors.StormCloud), map)
 
 local islands = Instance.new("Folder")
@@ -85,13 +101,15 @@ for i = 1, M.IslandCount do
 	island:SetAttribute("Index", i)
 	island:SetAttribute("OwnerId", 0)
 
-	local base = disc("Ground", v3(Layout.islandCenter(i)), M.IslandRadius, M.IslandHeight, rgb(Config.Colors.Island), island)
+	local c = Layout.islandCenter(i)
+	local facing = math.atan2(-c.x, -c.z) -- square islands turn to face the field
+	local base = slab("Ground", v3(c), M.IslandRadius, M.IslandHeight, rgb(Config.Colors.Island), island, facing, true)
 	island.PrimaryPart = base
 
-	-- Nest: a wooden ring (rim) with a darker inside, like the reference sheet.
-	local nest = disc("Nest", v3(Layout.nestPoint(i)), 6, 2, rgb(Config.Colors.Nest), island)
+	-- Nest: a wooden box with a darker inside, like the reference sheet.
+	local nest = slab("Nest", v3(Layout.nestPoint(i)), 5.5, 2, rgb(Config.Colors.Nest), island, facing)
 	nest.Material = Enum.Material.Wood
-	local inside = disc("NestInside", v3(Layout.nestPoint(i)) + Vector3.new(0, 0.95, 0), 4.9, 0.2, rgb(Config.Colors.NestInside), island)
+	local inside = slab("NestInside", v3(Layout.nestPoint(i)) + Vector3.new(0, 0.95, 0), 4.5, 0.2, rgb(Config.Colors.NestInside), island, facing)
 	inside.Material = Enum.Material.Wood
 	inside.CanCollide = false
 
