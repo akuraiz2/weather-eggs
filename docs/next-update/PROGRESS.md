@@ -31,13 +31,21 @@ Read `START-HERE.md`, `NOTES.md`, `BLUEPRINT.md`, then this file. Step names mat
 
 C1 Studio look (Edit mode line-up, 14 Dec): 34 of 36 read clearly. Fixed after looking: Cosmic Kraken (tentacles now splay out), Wind Glider (shorter wings). Mini Cyclone was redesigned twice (now rings widening upward); the last version wasn't seen because Studio's 3D view stopped capturing.
 
-C2 Studio (14 Dec): gave 3 Raindrop Sprites with DevTools, merged through the remote → toast, MERGED! banner, Rain Grove ★★ (+4/s) in the panel and on the island, Index 18 → 19. Not clicked: the preview dialog itself (the mouse tool can't hit game UI here). Reaksa's save now has 1 extra Raindrop Sprite, 1 Rain Grove and +5,000 test coins.
+C2 Studio (14 Dec): gave 3 Raindrop Sprites with DevTools, merged through the remote → toast, MERGED! banner, Rain Grove ★★ (+4/s) in the panel and on the island, Index 18 → 19. Not clicked: the preview dialog itself (the mouse tool can't hit game UI here). Reaksa's save now has 1 extra Raindrop Sprite, 1 Rain Grove and +5,000 test coins. (D3 test later added ~+4.2M coins and some tokens from a test goal claim.)
+
+## Phase D: progression
+
+| Step | Status | Notes |
+|---|---|---|
+| D1 UTC event schedule + Snowfall + Aurora Night + event goals | Done, tested. Studio: checked 14 Dec | `Events.at(t)`: 4-minute slots from UTC time (Studio 75 s), cycle Thunderstorm, Snowfall, Heatwave, Rainbow Drop, Thunderstorm, Aurora Night; every server shows the same countdown. Snowfall (Snow ×6, Hail ×4, eggs last 1.6×, falling snow), Aurora Night (Aurora ×8 on the isles, night sky + box light ribbons). Each event has a goal (+20/+25 tokens) shown in a pill under the event banner, and every catch during an event gives +1 token (max 30). New server hub `Activity` (catch / nest / hatch / merge). DevTools `activity` command. Tests in `tests/events.test.lua`. Studio: schedule, goal pill, catch tokens checked. Aurora Night sky not looked at yet. |
+| D2 Weather Tokens + token shop | Done, tested. Studio: checked 14 Dec | SHOP → TOKENS tab: Lucky Charm (150/250/400/600/900 tokens) and the running event's egg (straight into the nest, 60–200 by rarity). Rebirth pays +50 tokens. `Config.Tokens`. Tests: `tests/tokens.test.lua`. Studio: tab, maxed charm, Rainbow Egg 200 during Rainbow Drop. |
+| D3 Daily/weekly goals + calendar that never resets | Done, tested. Studio: checked 14 Dec | `src/shared/Goals.lua` (3 daily goals a day from a pool, same for everyone; 5 weekly; all-3 bonus +15; finished-but-unclaimed goals paid at the reset; saved in `goals`). DAILY panel has tabs Calendar / Daily goals / Weekly goals with progress bars, CLAIM / CLAIMED / GO and `!` dots. Calendar never resets (missing a day gives the next gift); "Day N" pill. Tests: `tests/goals.test.lua`, updated rewards/comeback tests. Studio: goals counted, claim pays once (+10 tokens, +10 min coins), panel looked at. |
 
 ## Extras (asked by Reaksa)
 - **Your island glow** (`src/client/MyIsland.client.lua`, numbers in `Config.MyIsland`): only you see a soft mint wall (22 studs tall) around your island's edge that fades out going up and breathes slowly (still with Reduced motion). Studio: checked 14 Dec, visible up close and from the intro camera.
 
 ## Next
-D1: UTC event schedule + Snowfall + Aurora Night + event goals. Owed looks: Mini Cyclone, the merge preview dialog (tap MERGE on a tile).
+D4: area unlocks + gates + Island Lv pill. Owed looks: Mini Cyclone, the merge preview dialog (tap MERGE on a tile).
 
 ## Monetization
 - `docs/next-update/MONETIZATION.md`: Reaksa's hand steps (make products/passes, send ids, Studio test, Managed Pricing check, dashboards).

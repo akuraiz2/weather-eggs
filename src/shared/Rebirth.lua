@@ -15,6 +15,7 @@ end
 -- Reset progress, keep the index, streak and rebirth count (+1).
 function Rebirth.apply(d)
 	d.rebirths = (d.rebirths or 0) + 1
+	d.tokens = (d.tokens or 0) + Config.Tokens.Rebirth
 	d.coins = 0
 	d.coinCarry = 0
 	d.bagLevel = 0

@@ -19,15 +19,37 @@ local rainbow = Events.byName("Rainbow Drop")
 check("events exist", storm and heat and rainbow)
 check("unknown event is nil", Events.byName("Tornado") == nil)
 
--- Never the same event twice in a row.
-for _, roll in ipairs({ 0, 0.3, 0.6, 0.99 }) do
-	check("no repeat after storm, roll " .. roll, Events.pick(roll, "Thunderstorm").name ~= "Thunderstorm")
+-- Fixed UTC schedule: same answer for the same time, cycle in order.
+local E = Config.Events
+for _, name in ipairs(E.Cycle) do
+	check("cycle event exists: " .. name, Events.byName(name) ~= nil)
 end
-check("first pick works", Events.pick(0.5, nil) ~= nil)
+local a = Events.at(0)
+check("slot 0 starts with the first event", a.event and a.event.name == E.Cycle[1] and a.endsAt == a.event.seconds)
+check("next is the second event", a.nextEvent.name == E.Cycle[2] and a.nextAt == E.Slot)
+local quiet = Events.at(E.Slot - 1)
+check("quiet time at the end of a slot", quiet.event == nil and quiet.nextAt == E.Slot)
+local wrap = Events.at(E.Slot * #E.Cycle + 1)
+check("cycle wraps around", wrap.event and wrap.event.name == E.Cycle[1])
+check("studio slots are shorter", Events.at(E.StudioSlot, true).slot == 1)
+check("same time, same answer", Events.at(123456).slot == Events.at(123456).slot)
+local seen = {}
+for i = 0, #E.Cycle - 1 do
+	seen[Events.at(i * E.Slot + 1).event.name] = true
+end
+check("Snowfall and Aurora Night are in the cycle", seen["Snowfall"] and seen["Aurora Night"])
 
-check("gap in range low", Events.gap(0) == Config.Events.Gap.Min)
-check("gap in range high", Events.gap(0.999) <= Config.Events.Gap.Max)
-check("studio gap", Events.gap(0.5, true) == Config.Events.StudioGap)
+-- Event goals.
+local snow = Events.byName("Snowfall")
+check("snowfall goal counts snow", Events.goalStep(snow, "catch", { egg = "Snow" }) == 1)
+check("snowfall goal ignores rain", Events.goalStep(snow, "catch", { egg = "Rain" }) == 0)
+check("heatwave goal counts nest drops", Events.goalStep(heat, "nest", { count = 2 }) == 2)
+local aurora = Events.byName("Aurora Night")
+local Rarity = require("Rarity")
+check("aurora goal needs Epic+", Events.goalStep(aurora, "catch", { egg = "Rain", rarity = "Common" }, Rarity.atLeast) == 0
+	and Events.goalStep(aurora, "catch", { egg = "Tornado", rarity = "Epic" }, Rarity.atLeast) == 1)
+check("no event, no goal", Events.goalStep(nil, "catch", { egg = "Snow" }) == 0)
+check("snowfall eggs last longer", Events.eggLife(snow, "Rain") > Config.Field.DespawnSeconds)
 
 -- Egg lists.
 local function weightOf(list, name)

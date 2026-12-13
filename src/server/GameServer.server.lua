@@ -21,6 +21,7 @@ local Events = require(Shared.Events)
 local Comeback = require(Shared.Comeback)
 local Rewards = require(Shared.Rewards)
 local Collection = require(Shared.Collection)
+local Activity = require(script.Parent.Activity)
 local PetCatalog = require(Shared.PetCatalog)
 local Income = require(Shared.Income)
 local Pets = require(Shared.Pets)
@@ -288,6 +289,7 @@ local function setUpNest(island)
 		d.bag = {}
 		IslandVisuals.nest(island, d.nest, t)
 		PlayerData.push(player)
+		Activity.fire(player, d, "nest", { count = #toNest + #toSell })
 		local parts = {}
 		if #toNest > 0 then
 			table.insert(parts, #toNest .. " hatching")
@@ -338,6 +340,7 @@ local function tick()
 						.. math.floor(Config.Collection.EntryBonus * 100) .. "% coins forever")
 				end
 				local kept, replaced = Pets.add(d, id)
+				Activity.fire(player, d, "hatch", { egg = slot.egg, id = id })
 				local petIndex = nil -- where it stands on the island (nil = inventory only)
 				for k, islandId in ipairs(Pets.island(d)) do
 					if islandId == id then
@@ -425,6 +428,7 @@ PlayerData.PetsEvent.OnServerEvent:Connect(function(player, action, id)
 			end
 			PlayerData.toast(player, msg)
 			PlayerData.fx(player, "merge", { id = result, from = id, rate = info.rateAfter, found = found })
+			Activity.fire(player, d, "merge", { id = result })
 		end
 	elseif action == "sell" and type(id) == "string" then
 		if Pets.remove(d, id) then
@@ -459,8 +463,11 @@ if RunService:IsStudio() then
 			end
 		elseif cmd == "coins" then
 			d.coins += math.clamp(tonumber(a) or 0, 0, 1e12)
+		elseif cmd == "activity" then -- pretend the player did something: ("activity", "catch", { egg = "Rain", ... })
+			Activity.fire(p, d, a, b)
 		elseif cmd == "dump" then
-			return { coins = d.coins, pets = table.clone(d.pets), equipped = table.clone(d.equipped), index = #d.index }
+			return { coins = d.coins, tokens = d.tokens, pets = table.clone(d.pets), equipped = table.clone(d.equipped),
+				index = #d.index, eventGoal = d.eventGoal, goals = d.goals }
 		else
 			return "unknown command"
 		end
@@ -490,12 +497,13 @@ PlayerData.BuyEvent.OnServerEvent:Connect(function(player, id)
 	if not d then
 		return
 	end
-	local ok, result = Hatch.canBuy(d, id)
+	local ctx = { event = WeatherEvents.current(), now = now() }
+	local ok, result = Hatch.canBuy(d, id, ctx)
 	if not ok then
 		PlayerData.toast(player, result)
 		return
 	end
-	Hatch.apply(d, id, result)
+	Hatch.apply(d, id, result, ctx)
 	redraw(d)
 	PlayerData.push(player)
 	if id == "rebirth" and d.island then
@@ -509,6 +517,10 @@ PlayerData.BuyEvent.OnServerEvent:Connect(function(player, id)
 	end
 	if id == "rebirth" then
 		PlayerData.toast(player, "Reborn! You now earn x" .. string.format("%.2f", Income.multiplier(d)):gsub("%.?0+$", "") .. " coins")
+	elseif id == "eventEgg" then
+		PlayerData.toast(player, "A " .. (Config.Tokens.EventEgg[ctx.event.name] or "") .. " egg is in your nest!")
+	elseif id == "luck" then
+		PlayerData.toast(player, "Lucky Charm level " .. d.luckLevel .. "! More shinies.")
 	else
 		PlayerData.toast(player, "Bought!")
 	end

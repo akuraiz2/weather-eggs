@@ -9,6 +9,7 @@ local Eggs = require(Shared.Eggs)
 local Models = require(Shared.Models)
 local Rarity = require(Shared.Rarity)
 local PlayerData = require(script.Parent.PlayerData)
+local Activity = require(script.Parent.Activity)
 
 local Field = {}
 local M = Config.Map
@@ -53,9 +54,11 @@ local function addCatchPrompt(egg, eggType)
 				PlayerData.fxAll("bigCatch", { who = player.DisplayName, egg = eggType.name, rarity = eggType.rarity })
 			end
 		end
+		local zone = egg:GetAttribute("Zone") or "Field"
 		egg:Destroy()
 		table.insert(d.bag, eggType.name)
 		PlayerData.push(player)
+		Activity.fire(player, d, "catch", { egg = eggType.name, rarity = eggType.rarity, zone = zone })
 	end)
 end
 

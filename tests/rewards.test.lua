@@ -26,11 +26,11 @@ check("day 7 is the big gift", day == 7 and gift.egg == "Aurora")
 gift, day = Rewards.claim(d, t + 7 * DAY)
 check("after day 7 the calendar starts again", day == 1 and d.streak == 8)
 gift, day = Rewards.claim(d, t + 9 * DAY)
-check("missing a day resets to day 1", day == 1 and d.streak == 1)
+check("missing a day never resets: next day in the list", day == 2 and d.streak == 9)
 local cal = Rewards.calendar(d, t + 9 * DAY)
-check("calendar shows today claimed", cal.ready == false and cal.day == 1)
-cal = Rewards.calendar(d, t + 10 * DAY)
-check("calendar shows tomorrow ready", cal.ready and cal.day == 2)
+check("calendar shows today claimed", cal.ready == false and cal.day == 2)
+cal = Rewards.calendar(d, t + 20 * DAY)
+check("calendar after a long break: next day ready", cal.ready and cal.day == 3)
 
 -- Spin.
 local s = { spins = 0, nextSpin = 0 }

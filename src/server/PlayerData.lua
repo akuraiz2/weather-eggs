@@ -3,6 +3,8 @@
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
 local Shared = ReplicatedStorage:WaitForChild("Shared")
 local Hatch = require(Shared.Hatch)
+local Events = require(Shared.Events)
+local Goals = require(Shared.Goals)
 local Config = require(Shared.Config)
 local Income = require(Shared.Income)
 local Pets = require(Shared.Pets)
@@ -78,7 +80,12 @@ function PlayerData.push(player)
 		spin = { freeIn = math.ceil(Rewards.freeIn(d, t)), extra = d.spins or 0 },
 		coins = d.coins,
 		tokens = d.tokens or 0,
+		goals = Goals.view(d, t),
 		indexMilestones = d.indexMilestones or 0,
+		eventGoal = d.eventGoal and ReplicatedStorage:GetAttribute("EventName") == d.eventGoal.event and {
+			text = d.eventGoal.text, have = d.eventGoal.have, need = d.eventGoal.need,
+			tokens = d.eventGoal.tokens, done = d.eventGoal.done,
+		} or nil,
 		settings = d.settings, -- the client reads this once, when you join
 		bag = copy(d.bag),
 		bagSize = d.bagSize,
@@ -130,7 +137,7 @@ function PlayerData.push(player)
 		carry = Pets.bonus(d).carry,
 		nestSize = d.nestSize,
 		clouds = copy(d.clouds),
-		shop = Hatch.shopList(d),
+		shop = Hatch.shopList(d, { event = Events.byName(ReplicatedStorage:GetAttribute("EventName") or "") }),
 		alert = PlayerData.alert(d),
 		streak = d.streak or 0,
 		shield = math.max(0, math.ceil((d.shieldUntil or 0) - workspace:GetServerTimeNow())),

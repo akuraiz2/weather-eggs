@@ -97,6 +97,8 @@ function handlers.milestone()
 	end)
 end
 
+handlers.goal = handlers.milestone -- event, daily and weekly goals
+
 function handlers.purchase()
 	Sfx.play("purchase")
 end

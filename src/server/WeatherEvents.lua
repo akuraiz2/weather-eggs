@@ -15,6 +15,8 @@ local Events = require(Shared.Events)
 local PlayerData = require(script.Parent.PlayerData)
 local Field = require(script.Parent.Field)
 local Stealing = require(script.Parent.Stealing)
+local Activity = require(script.Parent.Activity)
+local Rarity = require(Shared.Rarity)
 
 local WeatherEvents = {}
 WeatherEvents.state = { event = nil, eventDrops = 0 }
@@ -125,12 +127,64 @@ local function strike(event)
 	end
 end
 
-local function runEvent(event)
+-- Event goals and catch tokens, per player, for the running event only.
+-- d.eventGoal = { event, startedAt, have, need, done, catchTokens }
+local function goalFor(d, s)
+	local g = d.eventGoal
+	if not g or g.startedAt ~= s.startedAt then
+		local goal = s.event.goal
+		g = { event = s.event.name, text = goal and goal.text, need = goal and goal.count or 0, tokens = goal and goal.tokens or 0,
+			have = 0, done = false, catchTokens = 0, startedAt = s.startedAt }
+		d.eventGoal = g
+	end
+	return g
+end
+
+Activity.on(function(player, d, action, info)
+	local s = WeatherEvents.state
+	if not s.event then
+		return
+	end
+	local g = goalFor(d, s)
+	local changed = false
+	if action == "catch" and g.catchTokens < Config.Events.MaxCatchTokens then
+		local add = math.min(Config.Events.TokenPerCatch, Config.Events.MaxCatchTokens - g.catchTokens)
+		g.catchTokens += add
+		d.tokens = (d.tokens or 0) + add
+		changed = true
+	end
+	if not g.done then
+		local step = Events.goalStep(s.event, action, info, Rarity.atLeast)
+		if step > 0 then
+			g.have = math.min(g.need, g.have + step)
+			changed = true
+			if g.have >= g.need then
+				g.done = true
+				d.tokens = (d.tokens or 0) + g.tokens
+				PlayerData.toast(player, "Event goal done! +" .. g.tokens .. " Weather Tokens")
+				PlayerData.fx(player, "goal", { tokens = g.tokens, text = g.text })
+			end
+		end
+	end
+	if changed then
+		PlayerData.push(player)
+	end
+end)
+
+local function runEvent(event, startedAt, endsAt)
 	local s = WeatherEvents.state
 	s.event = event
+	s.startedAt = startedAt
 	s.eventDrops = 0
 	ReplicatedStorage:SetAttribute("EventName", event.name)
-	ReplicatedStorage:SetAttribute("EventEnds", now() + event.seconds)
+	ReplicatedStorage:SetAttribute("EventEnds", endsAt)
+	for _, player in ipairs(Players:GetPlayers()) do
+		local d = PlayerData.get(player)
+		if d then
+			goalFor(d, s)
+			PlayerData.push(player)
+		end
+	end
 	setTint(event)
 	toastAll(event.name .. "! " .. event.text)
 
@@ -143,8 +197,7 @@ local function runEvent(event)
 		end
 	end
 
-	local endsAt = os.clock() + event.seconds
-	while os.clock() < endsAt do
+	while now() < endsAt do
 		if event.lightning then
 			task.spawn(strike, event)
 			task.wait(event.lightning.Every)
@@ -154,30 +207,36 @@ local function runEvent(event)
 	end
 
 	s.event = nil
+	s.startedAt = nil
 	ReplicatedStorage:SetAttribute("EventName", nil)
 	ReplicatedStorage:SetAttribute("EventEnds", nil)
 	setTint(nil)
 	toastAll("The " .. event.name .. " is over.")
+	for _, player in ipairs(Players:GetPlayers()) do
+		PlayerData.push(player) -- the event egg leaves the token shop
+	end
 end
 
--- Start the schedule (once). Called by GameServer.
+-- Start the schedule (once). Called by GameServer. The schedule comes from
+-- UTC time (Events.at), so every server agrees and the countdown never jumps.
 function WeatherEvents.start()
 	if started then
 		return
 	end
 	started = true
 	task.spawn(function()
-		local last = nil
-		local wait = studio and Config.Events.StudioGap or Config.Events.FirstGap
+		local lastSlot = nil
 		while true do
-			local event = Events.pick(rng:NextNumber(), last)
-			ReplicatedStorage:SetAttribute("NextEvent", event.name)
-			ReplicatedStorage:SetAttribute("NextAt", now() + wait)
-			task.wait(wait)
-			ReplicatedStorage:SetAttribute("NextEvent", nil)
-			runEvent(event)
-			last = event.name
-			wait = Events.gap(rng:NextNumber(), studio)
+			local at = Events.at(now(), studio)
+			ReplicatedStorage:SetAttribute("NextEvent", at.nextEvent and at.nextEvent.name)
+			ReplicatedStorage:SetAttribute("NextAt", at.nextAt)
+			if at.event and at.slot ~= lastSlot then
+				lastSlot = at.slot
+				ReplicatedStorage:SetAttribute("NextEvent", nil)
+				runEvent(at.event, at.startedAt, at.endsAt)
+			else
+				task.wait(0.5)
+			end
 		end
 	end)
 end

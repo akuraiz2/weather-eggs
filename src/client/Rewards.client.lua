@@ -1,4 +1,5 @@
--- DAILY: the 7-day calendar (claim one gift a day; day 7 is a Legendary egg).
+-- DAILY: tabs for the 7-day calendar (one gift a day you play; missing a day
+-- never resets it), daily goals and weekly goals (paid in Weather Tokens).
 -- SPIN: a free lucky wheel (one free spin every 8 hours, plus calendar
 -- spins). The server picks the prize; the wheel just lands on it.
 -- Both open from side buttons, which show a red dot when something is ready.
@@ -59,14 +60,71 @@ end
 
 -- DAILY ---------------------------------------------------------------------
 local DAYS = Config.Comeback.Daily
-local daily = Ui.panel("Daily", 700, 360, "7-DAY REWARDS", Ui.MINT)
-daily.sub.Text = "Claim a gift every day. Day 7 is a Legendary egg. Miss a day and it starts over."
+local daily = Ui.panel("Daily", 700, 440, "DAILY", Ui.MINT)
+local SUBS = {
+	Calendar = "A gift every day you play. Missing a day never resets it: you just get the next one.",
+	Daily = "New goals every day (same for everyone). Forgot to claim? They're paid for you at the reset.",
+	Weekly = "Bigger goals for the whole week. Weather Tokens buy Lucky Charm and event eggs in SHOP.",
+}
+
+-- Tabs: Calendar | Daily goals | Weekly goals.
+local tabRow = Instance.new("Frame")
+tabRow.BackgroundTransparency = 1
+tabRow.Size = UDim2.new(1, 0, 0, 36)
+tabRow.ZIndex = 32
+tabRow.Parent = daily.body
+local tabList = Instance.new("UIListLayout")
+tabList.FillDirection = Enum.FillDirection.Horizontal
+tabList.HorizontalAlignment = Enum.HorizontalAlignment.Center
+tabList.Padding = UDim.new(0, 8)
+tabList.Parent = tabRow
+local pages, tabButtons, tabDots = {}, {}, {}
+local currentTab = "Calendar"
+local drawGoals
+local function showTab(key)
+	currentTab = key
+	for k, page in pairs(pages) do
+		page.Visible = k == key
+		tabButtons[k].BackgroundColor3 = k == key and Ui.MINT or Ui.CREAM
+	end
+	daily.sub.Text = SUBS[key]
+	if key ~= "Calendar" and drawGoals then
+		drawGoals()
+	end
+end
+for i, t in ipairs({ { "Calendar", "CALENDAR" }, { "Daily", "DAILY GOALS" }, { "Weekly", "WEEKLY GOALS" } }) do
+	local b = Ui.button(tabRow, t[2], Ui.CREAM, UDim2.fromOffset(170, 34))
+	b.TextSize = 16
+	b.LayoutOrder = i
+	b.ZIndex = 33
+	tabButtons[t[1]] = b
+	local dot = Ui.label(b, "!", 14, Color3.new(1, 1, 1))
+	dot.Size = UDim2.fromOffset(20, 20)
+	dot.Position = UDim2.new(1, -12, 0, -8)
+	dot.BackgroundTransparency = 0
+	dot.BackgroundColor3 = Ui.CORAL
+	dot.ZIndex = 36
+	dot.Visible = false
+	Ui.round(dot, nil, 2)
+	tabDots[t[1]] = dot
+	local page = Instance.new("Frame")
+	page.BackgroundTransparency = 1
+	page.Position = UDim2.fromOffset(0, 46)
+	page.Size = UDim2.new(1, 0, 1, -46)
+	page.ZIndex = 32
+	page.Visible = false
+	page.Parent = daily.body
+	pages[t[1]] = page
+	b.Activated:Connect(function()
+		showTab(t[1])
+	end)
+end
 
 local row = Instance.new("Frame")
 row.BackgroundTransparency = 1
 row.Size = UDim2.new(1, 0, 0, 150)
 row.ZIndex = 32
-row.Parent = daily.body
+row.Parent = pages.Calendar
 local rowLayout = Instance.new("UIListLayout")
 rowLayout.FillDirection = Enum.FillDirection.Horizontal
 rowLayout.HorizontalAlignment = Enum.HorizontalAlignment.Center
@@ -101,12 +159,12 @@ for i, gift in ipairs(DAYS) do
 	tiles[i] = { frame = tile, check = check, big = big }
 end
 
-local claimButton = Ui.button(daily.body, "CLAIM", Ui.YOLK, UDim2.fromOffset(220, 54))
+local claimButton = Ui.button(pages.Calendar, "CLAIM", Ui.YOLK, UDim2.fromOffset(220, 54))
 claimButton.AnchorPoint = Vector2.new(0.5, 0)
 claimButton.Position = UDim2.new(0.5, 0, 0, 162)
 claimButton.TextSize = 24
 claimButton.ZIndex = 33
-local dailyNote = Ui.label(daily.body, "", 15, Ui.SUB, Enum.Font.GothamBold)
+local dailyNote = Ui.label(pages.Calendar, "", 15, Ui.SUB, Enum.Font.GothamBold)
 dailyNote.Position = UDim2.fromOffset(0, 222)
 dailyNote.ZIndex = 33
 
@@ -148,9 +206,153 @@ claimButton.Activated:Connect(function()
 		dailyNote.Text = result.text
 	end
 end)
+-- Goals pages: one card per goal with a progress bar and a CLAIM button.
+local claimGoalFn = remotes:WaitForChild("ClaimGoal")
+local goalLists = {}
+for _, key in ipairs({ "Daily", "Weekly" }) do
+	local list = Instance.new("ScrollingFrame")
+	list.BackgroundTransparency = 1
+	list.BorderSizePixel = 0
+	list.Size = UDim2.fromScale(1, 1)
+	list.ScrollBarThickness = 5
+	list.AutomaticCanvasSize = Enum.AutomaticSize.Y
+	list.CanvasSize = UDim2.new()
+	list.ZIndex = 32
+	list.Parent = pages[key]
+	local l = Instance.new("UIListLayout")
+	l.Padding = UDim.new(0, 8)
+	l.HorizontalAlignment = Enum.HorizontalAlignment.Center
+	l.SortOrder = Enum.SortOrder.LayoutOrder
+	l.Parent = list
+	local pad = Instance.new("UIPadding")
+	pad.PaddingTop = UDim.new(0, 4)
+	pad.Parent = list
+	goalLists[key] = list
+end
+
+local function claimGoal(kind, id, button)
+	button.Text = "..."
+	local ok, result = pcall(function()
+		return claimGoalFn:InvokeServer(kind, id)
+	end)
+	if not (ok and result and result.ok) then
+		button.Text = "CLAIM"
+	end
+end
+
+local function goalCard(parent, order, text, have, need, reward, claimed, onClaim)
+	local card = Instance.new("Frame")
+	card.Size = UDim2.new(1, -16, 0, 64)
+	card.LayoutOrder = order
+	card.BackgroundColor3 = Color3.new(1, 1, 1)
+	card.ZIndex = 33
+	Ui.round(card, UDim.new(0, 14), 2.5)
+	card.Parent = parent
+	local title = Ui.label(card, text, 17)
+	title.Position = UDim2.fromOffset(14, 6)
+	title.Size = UDim2.new(1, -190, 0, 22)
+	title.TextXAlignment = Enum.TextXAlignment.Left
+	title.ZIndex = 34
+	local barBg = Instance.new("Frame")
+	barBg.Position = UDim2.fromOffset(14, 34)
+	barBg.Size = UDim2.new(1, -300, 0, 16)
+	barBg.BackgroundColor3 = Color3.fromRGB(230, 224, 240)
+	barBg.ZIndex = 34
+	Instance.new("UICorner", barBg).CornerRadius = UDim.new(0.5, 0)
+	barBg.Parent = card
+	local fill = Instance.new("Frame")
+	fill.Size = UDim2.fromScale(math.clamp(have / need, 0, 1), 1)
+	fill.BackgroundColor3 = have >= need and Ui.MINT or Ui.YOLK
+	fill.ZIndex = 35
+	Instance.new("UICorner", fill).CornerRadius = UDim.new(0.5, 0)
+	fill.Parent = barBg
+	local count = Ui.label(card, have .. "/" .. need, 14, Ui.SUB, Enum.Font.GothamBold)
+	count.Position = UDim2.new(1, -280, 0, 32)
+	count.Size = UDim2.fromOffset(70, 20)
+	count.ZIndex = 34
+	local rew = Ui.label(card, reward, 14, Ui.SUB, Enum.Font.GothamBold)
+	rew.Position = UDim2.new(1, -210, 0, 8)
+	rew.Size = UDim2.fromOffset(90, 48)
+	rew.TextWrapped = true
+	rew.ZIndex = 34
+	local done = have >= need
+	local b = Ui.button(card, claimed and "CLAIMED" or (done and "CLAIM" or "GO"), claimed and Ui.CREAM or (done and Ui.YOLK or Ui.CREAM), UDim2.fromOffset(104, 44))
+	b.Position = UDim2.new(1, -114, 0.5, -22)
+	b.TextSize = 17
+	b.ZIndex = 34
+	if done and not claimed then
+		b.Activated:Connect(function()
+			onClaim(b)
+		end)
+	elseif not done then
+		b.Activated:Connect(function()
+			daily.toggle(false) -- GO: back to the game
+		end)
+	end
+	return card
+end
+
+local function rewardText(g)
+	return "+" .. g.tokens .. " tokens" .. (g.incomeMinutes and ("\n+" .. g.incomeMinutes .. " min coins") or "")
+end
+
+drawGoals = function()
+	local g = state.goals
+	for _, key in ipairs({ "Daily", "Weekly" }) do
+		for _, c in ipairs(goalLists[key]:GetChildren()) do
+			if c:IsA("Frame") then
+				c:Destroy()
+			end
+		end
+	end
+	if not g then
+		return
+	end
+	for i, row in ipairs(g.daily) do
+		goalCard(goalLists.Daily, i, row.text, row.have, row.need, rewardText(row), row.claimed, function(b)
+			claimGoal("daily", row.id, b)
+		end)
+	end
+	local doneCount = 0
+	for _, row in ipairs(g.daily) do
+		doneCount += row.have >= row.need and 1 or 0
+	end
+	goalCard(goalLists.Daily, 10, "Finish all 3 goals", doneCount, #g.daily, "+" .. g.allBonus .. " tokens", g.allPaid, function(b)
+		claimGoal("all", nil, b)
+	end)
+	local reset = Ui.label(goalLists.Daily, "New goals in " .. timeText(g.resetIn - (os.clock() - stateAt)), 14, Ui.SUB, Enum.Font.GothamBold)
+	reset.Size = UDim2.new(1, -16, 0, 22)
+	reset.LayoutOrder = 20
+	reset.ZIndex = 33
+	for i, row in ipairs(g.weekly) do
+		goalCard(goalLists.Weekly, i, row.text, row.have, row.need, rewardText(row), row.claimed, function(b)
+			claimGoal("weekly", row.id, b)
+		end)
+	end
+	local wreset = Ui.label(goalLists.Weekly, "New week in " .. timeText(g.weekResetIn - (os.clock() - stateAt)), 14, Ui.SUB, Enum.Font.GothamBold)
+	wreset.Size = UDim2.new(1, -16, 0, 22)
+	wreset.LayoutOrder = 20
+	wreset.ZIndex = 33
+end
+
+-- Something ready to claim in a goals list?
+local function goalsReady(kind)
+	local g = state.goals
+	if not g then
+		return false
+	end
+	for _, row in ipairs(g[kind] or {}) do
+		if row.have >= row.need and not row.claimed then
+			return true
+		end
+	end
+	return kind == "daily" and g.allDone and not g.allPaid
+end
+
 daily.onOpen = function()
-	dailyNote.Text = "Streak: " .. (state.daily.streak or 0) .. " day" .. ((state.daily.streak or 0) == 1 and "" or "s")
+	dailyNote.Text = "Days claimed: " .. (state.daily.streak or 0)
 	drawDaily()
+	showTab(currentTab)
 end
 
 -- SPIN ----------------------------------------------------------------------
@@ -366,12 +568,32 @@ stateEvent.OnClientEvent:Connect(function(s)
 		state.spin = s.spin
 		stateAt = os.clock()
 	end
+	if s.goals then
+		local sig = function(g)
+			local parts = {}
+			for _, list in ipairs({ g.daily, g.weekly }) do
+				for _, r in ipairs(list) do
+					table.insert(parts, r.id .. r.have .. tostring(r.claimed))
+				end
+			end
+			return table.concat(parts, ",") .. tostring(g.allPaid)
+		end
+		local changed = not state.goals or sig(state.goals) ~= sig(s.goals)
+		state.goals = s.goals
+		if changed and daily.isOpen() and currentTab ~= "Calendar" then
+			drawGoals()
+		end
+	end
 end)
 
 -- Refresh dots and open panels once a second (countdowns).
 task.spawn(function()
 	while true do
-		dailyDot.Visible = state.daily.ready == true
+		local dReady, wReady = goalsReady("daily"), goalsReady("weekly")
+		dailyDot.Visible = state.daily.ready == true or dReady or wReady
+		tabDots.Calendar.Visible = state.daily.ready == true
+		tabDots.Daily.Visible = dReady
+		tabDots.Weekly.Visible = wReady
 		spinDot.Visible = (spinsText())
 		if daily.isOpen() then
 			drawDaily()

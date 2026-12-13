@@ -137,7 +137,8 @@ local function pct(x)
 	return math.floor(x * 100 + 0.5) .. "%"
 end
 
-function Hatch.shopList(d)
+-- ctx (optional) = { event = the running event or nil }: adds the token shop.
+function Hatch.shopList(d, ctx)
 	local list = {}
 	local M = Config.Move
 	upgrade(list, d, "bag", "Bag", "bagLevel", "Bigger Bag", "Gear", function()
@@ -181,17 +182,50 @@ function Hatch.shopList(d)
 		price = Rebirth.cost(rebirths),
 		confirm = true, -- the HUD asks twice
 	})
+	-- Token shop (Weather Tokens, earned only).
+	local T = Config.Tokens
+	local luck = d.luckLevel or 0
+	table.insert(list, {
+		id = "luck",
+		name = "Lucky Charm",
+		cat = "Tokens",
+		currency = "tokens",
+		level = luck,
+		max = S.Luck.MaxLevel,
+		desc = luck >= S.Luck.MaxLevel and "Fully upgraded" or ("Shiny chance +" .. pct(luck * S.Luck.Step) .. " -> +" .. pct((luck + 1) * S.Luck.Step) .. ". Kept on rebirth"),
+		price = T.LuckPrices[math.min(luck + 1, #T.LuckPrices)],
+		blocked = luck >= S.Luck.MaxLevel and "Maxed" or nil,
+	})
+	local event = ctx and ctx.event
+	local eggName = event and T.EventEgg[event.name]
+	local egg = eggName and Eggs.byName(eggName)
+	if egg then
+		table.insert(list, {
+			id = "eventEgg",
+			egg = eggName,
+			name = eggName .. " Egg",
+			cat = "Tokens",
+			currency = "tokens",
+			desc = "Only during the " .. event.name .. ". Goes straight into your nest",
+			price = T.EggPrice[egg.rarity] or 200,
+			blocked = #d.nest >= d.nestSize and "Nest full" or nil,
+		})
+	end
 	return list
 end
 
 -- Can this player buy item id? Returns ok, reason or price.
-function Hatch.canBuy(d, id)
-	for _, item in ipairs(Hatch.shopList(d)) do
+function Hatch.canBuy(d, id, ctx)
+	for _, item in ipairs(Hatch.shopList(d, ctx)) do
 		if item.id == id then
 			if item.blocked then
 				return false, item.blocked
 			end
-			if d.coins < item.price then
+			if item.currency == "tokens" then
+				if (d.tokens or 0) < item.price then
+					return false, "Not enough Weather Tokens"
+				end
+			elseif d.coins < item.price then
 				return false, "Not enough coins"
 			end
 			return true, item.price
@@ -201,9 +235,20 @@ function Hatch.canBuy(d, id)
 end
 
 -- Apply a purchase. Call only after canBuy said yes.
-function Hatch.apply(d, id, price)
+-- ctx = { event, now } (needed for the token shop's event egg).
+function Hatch.apply(d, id, price, ctx)
 	if id == "rebirth" then
 		Rebirth.apply(d) -- coins go to 0, so no need to subtract
+		return
+	end
+	if id == "luck" then
+		d.tokens -= price
+		d.luckLevel = (d.luckLevel or 0) + 1
+		return
+	elseif id == "eventEgg" then
+		d.tokens -= price
+		local eggName = Config.Tokens.EventEgg[ctx.event.name]
+		table.insert(d.nest, { egg = eggName, ends = (ctx.now or 0) + Hatch.seconds(eggName, d.clouds) })
 		return
 	end
 	d.coins -= price

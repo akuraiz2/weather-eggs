@@ -12,22 +12,20 @@ end
 Rewards.dayOf = dayOf
 
 -- Daily calendar ----------------------------------------------------------
--- d.streak = days claimed in a row, d.lastGiftDay = UTC day of the last claim.
+-- d.streak = days claimed in total (never resets), d.lastGiftDay = UTC day of
+-- the last claim. The next gift is always the next day in the list, even
+-- after a break: nothing is lost for missing a day.
 
 function Rewards.canClaim(d, now)
 	return d.lastGiftDay ~= dayOf(now)
 end
 
--- The streak you'd have after claiming today (a missed day starts over).
+-- The day count you'd have after claiming today (missed days don't matter).
 function Rewards.nextStreak(d, now)
-	local today = dayOf(now)
-	if d.lastGiftDay == today then
+	if d.lastGiftDay == dayOf(now) then
 		return math.max(1, d.streak or 1)
 	end
-	if d.lastGiftDay == today - 1 then
-		return (d.streak or 0) + 1
-	end
-	return 1
+	return (d.streak or 0) + 1
 end
 
 -- Calendar day 1-7 for a streak.

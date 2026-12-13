@@ -319,6 +319,7 @@ local SECTIONS = {
 	{ key = "Island", label = "ISLAND", color = Color3.fromRGB(91, 227, 176) },
 	{ key = "Clouds", label = "CLOUDS", color = Color3.fromRGB(190, 160, 255) },
 	{ key = "Rebirth", label = "REBIRTH", color = Color3.fromRGB(255, 120, 150) },
+	{ key = "Tokens", label = "TOKENS", color = Color3.fromRGB(110, 220, 200) },
 }
 local SECTION_NOTE = {
 	Gear = "Carry more, walk faster, run longer. Reset on rebirth.",
@@ -326,6 +327,7 @@ local SECTION_NOTE = {
 	Island = "Permanent: kept when you rebirth. More pet spots, prettier island, more shinies.",
 	Clouds = "Put clouds over your island: matching eggs hatch 2x faster.",
 	Rebirth = "Start over for a bigger coin multiplier forever.",
+	Tokens = "Weather Tokens: earned from events, goals and your Index. Never sold for Robux.",
 }
 local ITEM_ICON = {
 	bag = "icon_bag", speed = "icon_upgrade", stamina = "icon_upgrade", nest = "icon_eggs",
@@ -393,7 +395,7 @@ tabs.Parent = panel
 local tabLayout = Instance.new("UIListLayout")
 tabLayout.FillDirection = Enum.FillDirection.Horizontal
 tabLayout.HorizontalAlignment = Enum.HorizontalAlignment.Center
-tabLayout.Padding = UDim.new(0, 8)
+tabLayout.Padding = UDim.new(0, 5)
 tabLayout.Parent = tabs
 local tabButtons = {}
 
@@ -425,6 +427,7 @@ listPad.Parent = list
 
 local lastShop = {}
 local coins = 0
+local tokens = 0
 local shownSignature = ""
 local drawShop
 
@@ -439,10 +442,10 @@ end
 
 for i, s in ipairs(SECTIONS) do
 	local b = Instance.new("TextButton")
-	b.Size = UDim2.new(0, 98, 1, 0)
+	b.Size = UDim2.new(0, 88, 1, 0)
 	b.LayoutOrder = i
 	b.Font = Enum.Font.FredokaOne
-	b.TextSize = 17
+	b.TextSize = 15
 	b.TextColor3 = INK
 	b.Text = s.label
 	round(b)
@@ -482,7 +485,11 @@ local function pips(parent, level, max, color, pos)
 end
 
 drawShop = function()
-	walletText.Text = short(coins)
+	local tokenTab = shopSection == "Tokens"
+	walletText.Text = tokenTab and (short(tokens) .. " tokens") or short(coins)
+	if walletIcon then
+		walletIcon.Visible = not tokenTab
+	end
 	for key, b in pairs(tabButtons) do
 		local on = key == shopSection
 		b.BackgroundColor3 = on and sectionColor(key) or Color3.fromRGB(235, 228, 214)
@@ -514,6 +521,7 @@ drawShop = function()
 			round(tile, UDim.new(0, 14))
 			tile.Parent = card
 			local iconName = ITEM_ICON[item.id]
+				or (item.egg and ("egg_" .. string.lower(item.egg)))
 				or (string.sub(item.id, 1, 6) == "cloud_" and ("cloud_" .. string.lower(string.sub(item.id, 7))))
 			local icon = iconName and Icons.make(iconName, UDim2.new(0, 52, 0, 52), UDim2.new(0.5, -26, 0.5, -26))
 			if icon then
@@ -538,7 +546,8 @@ drawShop = function()
 			desc.Size = UDim2.new(1, -left - 150, 0, 30)
 			desc.Position = UDim2.new(0, left, 0, item.max and 54 or 36)
 
-			local canAfford = coins >= item.price
+			local isToken = item.currency == "tokens"
+			local canAfford = (isToken and tokens or coins) >= item.price
 			local button = Instance.new("TextButton")
 			button.Size = UDim2.new(0, 128, 0, 50)
 			button.Position = UDim2.new(1, -140, 0.5, -25)
@@ -551,7 +560,7 @@ drawShop = function()
 					button.BackgroundColor3 = Color3.fromRGB(200, 196, 210)
 					button.AutoButtonColor = false
 				else
-					button.Text = "   " .. short(item.price)
+					button.Text = isToken and (short(item.price) .. " tokens") or ("   " .. short(item.price))
 					button.BackgroundColor3 = canAfford and YOLK or Color3.fromRGB(230, 220, 200)
 					button.TextTransparency = canAfford and 0 or 0.35
 				end
@@ -559,7 +568,10 @@ drawShop = function()
 			idle()
 			round(button)
 			button.Parent = card
-			if not item.blocked then
+			if isToken then
+				button.TextSize = 17
+			end
+			if not item.blocked and not isToken then
 				local coinIcon = Icons.make("coin", UDim2.new(0, 26, 0, 26), UDim2.new(0, 10, 0.5, -13))
 				if coinIcon then
 					coinIcon.Parent = button
@@ -696,11 +708,11 @@ local onIndex -- set by the index panel below
 local onGuide -- set by the new-player guide below
 stateEvent.OnClientEvent:Connect(function(state)
 	coins = state.coins
-	walletText.Text = short(coins)
+	walletText.Text = shopSection == "Tokens" and (short(state.tokens or 0) .. " tokens") or short(coins)
 	setCoins(state.coins)
 	if state.island and state.island > 0 then
 		islandText.Text = "Island " .. tostring(state.island)
-			.. ((state.streak or 0) > 0 and ("  ·  Day " .. state.streak .. " streak") or "")
+			.. ((state.streak or 0) > 0 and ("  ·  Day " .. state.streak) or "")
 	else
 		islandText.Text = "Server full: no free island"
 	end
@@ -754,9 +766,11 @@ stateEvent.OnClientEvent:Connect(function(state)
 	-- Redraw the shop only when something on it changed, so buttons
 	-- aren't rebuilt under your finger every second.
 	lastShop = state.shop or {}
+	tokens = state.tokens or tokens
 	local sig = {}
 	for _, item in ipairs(lastShop) do
-		table.insert(sig, item.id .. item.price .. (item.blocked or "") .. tostring(coins >= item.price))
+		local have = item.currency == "tokens" and tokens or coins
+		table.insert(sig, item.id .. item.price .. (item.blocked or "") .. tostring(have >= item.price))
 	end
 	local signature = table.concat(sig, "|")
 	if panel.Visible and signature ~= shownSignature then
@@ -787,6 +801,27 @@ eventText.TextWrapped = false -- one line: shrink to fit instead of wrapping
 local eventTextSize = Instance.new("UITextSizeConstraint")
 eventTextSize.MaxTextSize = 20
 eventTextSize.Parent = eventText
+
+-- Event goal: a small pill under the event banner while an event runs.
+local goalPill = pill("EventGoal", UDim2.new(1, -356, 0, 72), UDim2.new(0, 300, 0, 32), CREAM)
+local goalText = text(goalPill, "", 15)
+goalText.TextXAlignment = Enum.TextXAlignment.Center
+goalText.TextScaled = true
+local goalTextSize = Instance.new("UITextSizeConstraint")
+goalTextSize.MaxTextSize = 15
+goalTextSize.Parent = goalText
+goalPill.Visible = false
+stateEvent.OnClientEvent:Connect(function(state)
+	local g = state.eventGoal
+	if g and g.text then
+		goalPill.Visible = true
+		goalPill.BackgroundColor3 = g.done and MINT or CREAM
+		goalText.Text = g.done and ("Goal done!  +" .. g.tokens .. " tokens")
+			or string.format("Goal: %s  %d/%d  ·  +%d tokens", g.text, g.have, g.need, g.tokens)
+	else
+		goalPill.Visible = false
+	end
+end)
 
 local function eventInfo(name)
 	for _, event in ipairs(Config.Events.List) do
@@ -819,6 +854,9 @@ task.spawn(function()
 			eventPill.Visible = true
 		else
 			eventPill.Visible = false
+		end
+		if not running then
+			goalPill.Visible = false
 		end
 		task.wait(0.25)
 	end
@@ -891,10 +929,10 @@ rewardEvent.OnClientEvent:Connect(function(r)
 	if r.daily then
 		-- 7-day calendar: the gift is claimed in the DAILY panel.
 		cardGift.Text = r.gift or "Today's daily gift is already claimed"
-		cardNext.Text = "Claim every day: day 7 is a Legendary egg. Miss a day and it starts over."
+		cardNext.Text = "Day 7 is a Legendary egg. Missing a day never resets your calendar."
 	else
-		cardGift.Text = r.gift and ("Day " .. r.streak .. " streak gift: " .. r.gift) or ("Day " .. r.streak .. " streak. Today's gift is already claimed")
-		cardNext.Text = "Come back tomorrow for " .. r.tomorrow .. ". Miss a day and the streak resets."
+		cardGift.Text = r.gift and ("Day " .. r.streak .. " gift: " .. r.gift) or ("Day " .. r.streak .. ". Today's gift is already claimed")
+		cardNext.Text = "Next time: " .. r.tomorrow .. ". Missing a day never resets it."
 	end
 	card.Visible = true
 	local n = Screen.noticeScale -- smaller on phones
@@ -1104,6 +1142,7 @@ put(multPill, rateRow, 2, UDim2.new(0, 70, 0, 40))
 put(boostRow, topLeft, 4)
 put(shieldPill, topLeft, 3)
 put(eventPill, topRight, 1, UDim2.new(0, 300, 0, 52))
+put(goalPill, topRight, 1.5, UDim2.new(0, 300, 0, 32))
 put(islandPill, topRight, 2, UDim2.new(0, 210, 0, 40))
 nestPill.Visible = false -- the NestCard (NestTray.client) shows the nest now
 coinsText.TextSize = 30

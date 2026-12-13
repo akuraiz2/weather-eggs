@@ -209,10 +209,14 @@ Config.Steal = {
 -- Weather events: every few minutes the sky changes the rules for a while.
 -- Add an event by adding a row; the server and HUD read this list.
 Config.Events = {
-	FirstGap = 60, -- seconds after the server starts before the first event
-	Gap = { Min = 180, Max = 300 }, -- seconds between events
-	StudioGap = 30, -- in Studio, events come this often so you can test them
+	-- Fixed schedule from UTC time: every server shows the same countdown.
+	-- Each slot starts with its event, then quiet time until the next slot.
+	Slot = 240, -- seconds per slot (4 minutes)
+	StudioSlot = 75, -- in Studio, slots are short so you can test them
+	Cycle = { "Thunderstorm", "Snowfall", "Heatwave", "Rainbow Drop", "Thunderstorm", "Aurora Night" },
 	ExtraRoom = 8, -- more eggs may lie on the field during an event
+	TokenPerCatch = 1, -- every egg caught during an event gives this many Weather Tokens
+	MaxCatchTokens = 30, -- at most this many per event
 	List = {
 		{
 			name = "Thunderstorm",
@@ -222,6 +226,16 @@ Config.Events = {
 			eggBoost = { Thunder = 8 }, -- weight multiplier for these eggs
 			spawnSpeed = 1.5, -- eggs fall this much faster
 			lightning = { Every = 2.5, Warn = 1.5, Radius = 8, NearPlayerChance = 0.6 },
+			goal = { text = "Catch 3 Thunder eggs", action = "catch", eggs = { Thunder = true }, count = 3, tokens = 20 },
+		},
+		{
+			name = "Snowfall",
+			seconds = 60,
+			color = { 117, 200, 243 },
+			text = "Snow and Hail eggs everywhere, and they last longer!",
+			eggBoost = { Snow = 6, Hail = 4 },
+			lifeMult = 1.6, -- field eggs last this much longer
+			goal = { text = "Catch 3 Snow or Hail eggs", action = "catch", eggs = { Snow = true, Hail = true }, count = 3, tokens = 20 },
 		},
 		{
 			name = "Heatwave",
@@ -231,6 +245,7 @@ Config.Events = {
 			eggBoost = { Sun = 5 },
 			hatchSpeed = 2, -- nest timers run this much faster
 			melt = { egg = "Snow", seconds = 8 }, -- these field eggs vanish quickly
+			goal = { text = "Drop 2 eggs in your nest", action = "nest", count = 2, tokens = 20 },
 		},
 		{
 			name = "Rainbow Drop",
@@ -239,19 +254,29 @@ Config.Events = {
 			text = "Rainbow eggs are falling! Grab one!",
 			extraEggs = { Rainbow = 15 }, -- event eggs added with this weight
 			maxEventEggs = 5, -- at most this many rainbow eggs per drop
+			goal = { text = "Catch a Rainbow egg", action = "catch", eggs = { Rainbow = true }, count = 1, tokens = 25 },
+		},
+		{
+			name = "Aurora Night",
+			seconds = 60,
+			color = { 110, 220, 200 },
+			text = "Night falls. Aurora eggs land on the Gale Isles!",
+			eggBoost = { Aurora = 8 }, -- Legendary: only falls on the isles and the edge
+			night = true,
+			goal = { text = "Catch an Epic or rarer egg", action = "catch", minRarity = "Epic", count = 1, tokens = 25 },
 		},
 	},
 }
 
 -- Come-back rewards: pets keep earning while you're away (capped), and a
--- daily gift that grows with your streak. Miss a day and the streak resets.
+-- daily gift calendar. Missing a day never resets it (next gift in the list).
 Config.Comeback = {
 	OfflineMaxHours = 4, -- pets earn for at most this long while you're away
 	OfflineShare = 0.5, -- offline pets earn this share of their normal rate
 	OfflineMinSeconds = 60, -- shorter breaks don't show a reward
 	StudioNewDayEachJoin = true, -- in Studio, every join counts as the next day (to test streaks)
 	-- 7-day calendar: claim one gift a day from the DAILY panel. Missing a
-	-- day starts again at day 1. Coin gifts pay at least `coins`, or
+	-- day never resets it. Coin gifts pay at least `coins`, or
 	-- `minutes` of your pets' earnings if that is more.
 	Daily = {
 		{ coins = 500, minutes = 10, label = "Coins" },
@@ -306,6 +331,41 @@ Config.Collection = {
 
 -- Rebirth: give up coins, upgrades, clouds and pets for a permanent coin
 -- multiplier. The index, streak and rebirth count are kept.
+-- Weather Tokens: earned only (events, goals, Index milestones, rebirth).
+-- Never sold for Robux, and no Robux item gives or speeds them up.
+Config.Tokens = {
+	Rebirth = 50, -- each rebirth pays this many
+	LuckPrices = { 150, 250, 400, 600, 900 }, -- Lucky Charm level 1..5 (kept through rebirth)
+	-- The running event's egg, straight into your nest. Price by rarity.
+	EventEgg = { Thunderstorm = "Thunder", Snowfall = "Hail", Heatwave = "Sun", ["Rainbow Drop"] = "Rainbow", ["Aurora Night"] = "Aurora" },
+	EggPrice = { Common = 60, Uncommon = 80, Rare = 100, Epic = 140, Legendary = 180, Mythical = 200 },
+}
+
+-- Daily and weekly goals (in the DAILY panel). Daily: 3 a day, the same for
+-- everyone, picked from the pool by the date. Forgiving: finished goals you
+-- forgot to claim are paid at the reset; nothing is lost for missing a day.
+-- action: "catch" (with rarity / event / zone filters), "hatch", "merge",
+-- "event" (took part in an event), "dailyAll" (finished all daily goals).
+Config.Goals = {
+	DailyCount = 3,
+	AllDailyBonus = 15, -- tokens for finishing all 3
+	Daily = {
+		{ id = "catch25", text = "Catch 25 eggs", action = "catch", count = 25, tokens = 10, incomeMinutes = 10 },
+		{ id = "hatch3", text = "Hatch 3 eggs", action = "hatch", count = 3, tokens = 10 },
+		{ id = "rare3", text = "Catch 3 Rare or better eggs", action = "catch", minRarity = "Rare", count = 3, tokens = 15 },
+		{ id = "event3", text = "Catch 3 eggs during an event", action = "catch", duringEvent = true, count = 3, tokens = 15 },
+		{ id = "isle1", text = "Catch an egg on the Gale Isles", action = "catch", zone = "Isle", count = 1, tokens = 15 },
+		{ id = "merge1", text = "Merge a pet", action = "merge", count = 1, tokens = 20 },
+	},
+	Weekly = {
+		{ id = "catch300", text = "Catch 300 eggs", action = "catch", count = 300, tokens = 60 },
+		{ id = "hatch30", text = "Hatch 30 eggs", action = "hatch", count = 30, tokens = 60 },
+		{ id = "events8", text = "Take part in 8 events", action = "event", count = 8, tokens = 60 },
+		{ id = "merge5", text = "Merge 5 pets", action = "merge", count = 5, tokens = 80 },
+		{ id = "daily3", text = "Finish all daily goals on 3 days", action = "dailyAll", count = 3, tokens = 80 },
+	},
+}
+
 Config.Rebirth = {
 	Base = 25000, -- coins needed for the first rebirth
 	Growth = 3.5, -- each rebirth costs this many times more

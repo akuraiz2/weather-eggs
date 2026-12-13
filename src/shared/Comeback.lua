@@ -35,10 +35,7 @@ function Comeback.streak(streak, lastGiftDay, today)
 	if lastGiftDay == today then
 		return math.max(1, streak), false -- already got today's gift
 	end
-	if lastGiftDay == today - 1 then
-		return streak + 1, true
-	end
-	return 1, true -- first gift, or a day was missed
+	return streak + 1, true -- missed days never reset it
 end
 
 -- The gift for a streak day (cycles every #Daily days).

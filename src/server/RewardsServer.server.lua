@@ -11,8 +11,11 @@ local Store = require(Shared.Store)
 local Hatch = require(Shared.Hatch)
 local Eggs = require(Shared.Eggs)
 local Income = require(Shared.Income)
+local Goals = require(Shared.Goals)
 local PlayerData = require(script.Parent.PlayerData)
 local Guard = require(script.Parent.Guard)
+local Activity = require(script.Parent.Activity)
+local WeatherEvents = require(script.Parent.WeatherEvents)
 
 local remotes = ReplicatedStorage:WaitForChild("Remotes")
 local dailyFn = Instance.new("RemoteFunction")
@@ -92,6 +95,88 @@ spinFn.OnServerInvoke = function(player)
 	busy[player] = nil
 	return result
 end
+
+-- Daily and weekly goals --------------------------------------------------
+
+local goalFn = Instance.new("RemoteFunction")
+goalFn.Name = "ClaimGoal"
+goalFn.Parent = remotes
+
+local function incomeCoins(d, minutes)
+	return math.floor(Income.rate(d) * 60 * (minutes or 0))
+end
+
+-- Pay what the reset auto-claimed (finished goals you forgot to claim).
+local function refresh(player, d)
+	local out = Goals.refresh(d, now())
+	if out.tokens > 0 or out.incomeMinutes > 0 then
+		d.coins += incomeCoins(d, out.incomeMinutes)
+		PlayerData.toast(player, "Goals you finished were claimed for you: +" .. out.tokens .. " Weather Tokens")
+		PlayerData.fx(player, "goal", { tokens = out.tokens })
+		PlayerData.push(player)
+	end
+end
+
+goalFn.OnServerInvoke = function(player, kind, id)
+	local d = PlayerData.get(player)
+	if not d or busy[player] or not Guard.allow(player, "ClaimGoal")
+		or (kind ~= "daily" and kind ~= "weekly" and kind ~= "all")
+		or (kind ~= "all" and not Guard.isString(id, 20)) then
+		return { ok = false }
+	end
+	busy[player] = true
+	refresh(player, d)
+	local r, why = Goals.claim(d, now(), kind, id)
+	local result = { ok = false, text = why }
+	if r then
+		local coins = incomeCoins(d, r.incomeMinutes)
+		d.coins += coins
+		result = { ok = true, text = "+" .. r.tokens .. " Weather Tokens" .. (coins > 0 and (" and +" .. coins .. " coins") or "") }
+		PlayerData.fx(player, "goal", { tokens = r.tokens })
+	end
+	PlayerData.push(player)
+	busy[player] = nil
+	return result
+end
+
+-- Count what players do. "event" = took part in an event (once per event).
+Activity.on(function(player, d, action, info)
+	local t = now()
+	local s = WeatherEvents.state
+	local moved = false
+	if s.event and d.goalEventSeen ~= s.startedAt then
+		d.goalEventSeen = s.startedAt
+		moved = Goals.track(d, t, "event", {}) or moved
+	end
+	info.event = s.event ~= nil
+	moved = Goals.track(d, t, action, info) or moved
+	if moved then
+		PlayerData.push(player)
+	end
+end)
+
+-- On join and at each new day / week: pay forgotten finished goals.
+Players.PlayerAdded:Connect(function(player)
+	for _ = 1, 40 do
+		local d = PlayerData.get(player)
+		if d then
+			task.delay(6, refresh, player, d)
+			return
+		end
+		task.wait(0.5)
+	end
+end)
+task.spawn(function()
+	while true do
+		task.wait(30)
+		for _, player in ipairs(Players:GetPlayers()) do
+			local d = PlayerData.get(player)
+			if d then
+				refresh(player, d)
+			end
+		end
+	end
+end)
 
 Players.PlayerRemoving:Connect(function(player)
 	busy[player] = nil

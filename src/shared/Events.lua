@@ -14,24 +14,40 @@ function Events.byName(name)
 	return nil
 end
 
--- Pick the next event. roll is in [0, 1). Never the same event twice in a row.
-function Events.pick(roll, lastName)
-	local choices = {}
-	for _, event in ipairs(E.List) do
-		if event.name ~= lastName or #E.List == 1 then
-			table.insert(choices, event)
-		end
+-- Where the fixed schedule is at time t (UTC seconds). Returns a table:
+-- event (running now, or nil), endsAt, nextEvent, nextAt, slot (number).
+function Events.at(t, studio)
+	local len = studio and E.StudioSlot or E.Slot
+	local slot = math.floor(t / len)
+	local start = slot * len
+	local event = Events.byName(E.Cycle[slot % #E.Cycle + 1])
+	local nextEvent = Events.byName(E.Cycle[(slot + 1) % #E.Cycle + 1])
+	local out = { slot = slot, nextEvent = nextEvent, nextAt = start + len }
+	if event and t < start + event.seconds then
+		out.event = event
+		out.startedAt = start
+		out.endsAt = start + event.seconds
 	end
-	local i = math.min(#choices, math.floor(roll * #choices) + 1)
-	return choices[i]
+	return out
 end
 
--- Seconds until the next event. roll is in [0, 1).
-function Events.gap(roll, studio)
-	if studio then
-		return E.StudioGap
+-- How much an action moves the running event's goal forward (0 = not at all).
+-- action: "catch" (info.egg, info.rarity) or "nest" (info.count).
+function Events.goalStep(event, action, info, atLeast)
+	local g = event and event.goal
+	if not g or g.action ~= action then
+		return 0
 	end
-	return E.Gap.Min + roll * (E.Gap.Max - E.Gap.Min)
+	if action == "nest" then
+		return info.count or 1
+	end
+	if g.eggs and not g.eggs[info.egg] then
+		return 0
+	end
+	if g.minRarity and not (atLeast and atLeast(info.rarity, g.minRarity)) then
+		return 0
+	end
+	return 1
 end
 
 local function withWeight(egg, weight)
@@ -77,7 +93,7 @@ function Events.eggLife(event, eggName)
 	if event and event.melt and event.melt.egg == eggName then
 		return event.melt.seconds
 	end
-	return Config.Field.DespawnSeconds
+	return Config.Field.DespawnSeconds * (event and event.lifeMult or 1)
 end
 
 -- True if a point (dx, dz from the strike) is inside a lightning strike.

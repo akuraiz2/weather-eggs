@@ -5,6 +5,7 @@ local Eggs = require(script.Parent.Eggs)
 local Collection = require(script.Parent.Collection)
 local Pets = require(script.Parent.Pets)
 local Settings = require(script.Parent.Settings)
+local Goals = require(script.Parent.Goals)
 
 local SaveShape = {}
 
@@ -20,6 +21,7 @@ SaveShape.TEMPLATE = {
 	version = SaveShape.VERSION, -- new profiles start on the current version
 	tokens = 0, -- Weather Tokens (earned only, never sold)
 	indexMilestones = 0, -- Index milestones already paid
+	goals = {}, -- daily / weekly goal progress (Goals.clean)
 	unlocked = { isles = false, edge = false }, -- egg areas opened (kept through rebirth)
 	tutorial = 0, -- last new-player guide step done (TUTORIAL_DONE = finished)
 	settings = {}, -- the player's Settings panel choices
@@ -191,6 +193,7 @@ function SaveShape.toPlayer(saved)
 		readOnly = type(saved.version) == "number" and saved.version > SaveShape.VERSION,
 		tokens = clampInt(saved.tokens, 0, 1e9),
 		indexMilestones = clampInt(saved.indexMilestones, 0, 1000),
+		goals = Goals.clean(saved.goals),
 		unlocked = { isles = unlocked.isles == true, edge = unlocked.edge == true },
 		tutorial = clampInt(saved.tutorial, 0, SaveShape.TUTORIAL_DONE),
 		settings = Settings.clean(saved.settings),
@@ -232,6 +235,7 @@ function SaveShape.write(d, target)
 	target.version = SaveShape.VERSION
 	target.tokens = d.tokens or 0
 	target.indexMilestones = d.indexMilestones or 0
+	target.goals = Goals.clean(d.goals)
 	target.unlocked = { isles = (d.unlocked and d.unlocked.isles) == true, edge = (d.unlocked and d.unlocked.edge) == true }
 	target.tutorial = d.tutorial or 0
 	target.settings = Settings.clean(d.settings)

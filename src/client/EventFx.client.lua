@@ -1,5 +1,6 @@
 -- Weather event visuals (client only): a big announcement, weather around
--- the camera (storm rain, heat shimmer), a rainbow arc in the sky, jagged
+-- the camera (storm rain, heat shimmer, snowfall), Aurora Night's dark sky
+-- and light ribbons, a rainbow arc in the sky, jagged
 -- lightning with flash and shake, and a countdown pulse before events.
 local Players = game:GetService("Players")
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
@@ -87,6 +88,78 @@ local glitter = emitter({
 	LightEmission = 1,
 })
 
+local snow = emitter({
+	Color = ColorSequence.new(Color3.fromRGB(240, 248, 255)),
+	Size = NumberSequence.new({ NumberSequenceKeypoint.new(0, 0.35), NumberSequenceKeypoint.new(1, 0.25) }),
+	Lifetime = NumberRange.new(5, 7),
+	Speed = NumberRange.new(5, 8),
+	Acceleration = Vector3.new(1.5, 0, 0.8), -- a soft sideways drift
+	RotSpeed = NumberRange.new(-60, 60),
+	Rate = 120,
+	LightEmission = 0.2,
+	Transparency = NumberSequence.new({ NumberSequenceKeypoint.new(0, 0.2), NumberSequenceKeypoint.new(1, 1) }),
+})
+
+-- Aurora Night: the sky goes dark blue and slow ribbons of light (rows of
+-- thin neon boxes) wave high above the map.
+local auroraFolder = nil
+local auroraStart = 0
+local AURORA = { Color3.fromRGB(110, 240, 200), Color3.fromRGB(150, 128, 232), Color3.fromRGB(117, 200, 243) }
+local function showAurora(on)
+	if on and not auroraFolder then
+		auroraFolder = Instance.new("Folder")
+		auroraFolder.Name = "AuroraRibbons"
+		for r = 1, 3 do
+			for i = 0, 23 do
+				local p = Instance.new("Part")
+				p.Anchored = true
+				p.CanCollide = false
+				p.CanQuery = false
+				p.CanTouch = false
+				p.CastShadow = false
+				p.Material = Enum.Material.Neon
+				p.Color = AURORA[r]
+				p.Size = Vector3.new(26, 22 + r * 4, 1)
+				p.Transparency = 1
+				p:SetAttribute("Row", r)
+				p:SetAttribute("Step", i)
+				p.Parent = auroraFolder
+				TweenService:Create(p, TweenInfo.new(3), { Transparency = 0.55 + r * 0.08 }):Play()
+			end
+		end
+		auroraStart = os.clock()
+		auroraFolder.Parent = workspace
+	elseif not on and auroraFolder then
+		local f = auroraFolder
+		auroraFolder = nil
+		for _, p in ipairs(f:GetChildren()) do
+			TweenService:Create(p, TweenInfo.new(2), { Transparency = 1 }):Play()
+		end
+		Debris:AddItem(f, 2.2)
+	end
+end
+RunService.Heartbeat:Connect(function()
+	if not auroraFolder then
+		return
+	end
+	local t = os.clock() - auroraStart
+	for _, p in ipairs(auroraFolder:GetChildren()) do
+		local r, i = p:GetAttribute("Row"), p:GetAttribute("Step")
+		local x = (i - 12) * 24
+		local z = -180 + r * 70 + math.sin(i * 0.45 + t * 0.35 + r) * 30
+		local y = 230 + r * 18 + math.sin(i * 0.3 + t * 0.5) * 8
+		p.CFrame = CFrame.new(x, y, z) * CFrame.Angles(0, math.cos(i * 0.45 + t * 0.35 + r) * 0.6, 0)
+	end
+end)
+
+-- Night sky for Aurora Night (tweens the clock and dims the light).
+local dayLight = { ClockTime = Lighting.ClockTime, Brightness = Lighting.Brightness, OutdoorAmbient = Lighting.OutdoorAmbient }
+local function setNight(on)
+	local goal = on and { ClockTime = 21.5, Brightness = math.max(0.6, dayLight.Brightness * 0.45), OutdoorAmbient = Color3.fromRGB(110, 120, 170) }
+		or dayLight
+	TweenService:Create(Lighting, TweenInfo.new(3), goal):Play()
+end
+
 RunService.RenderStepped:Connect(function()
 	weatherBox.CFrame = CFrame.new(camera.CFrame.Position + Vector3.new(0, 30, 0))
 end)
@@ -157,6 +230,13 @@ local function onEventChanged()
 	rain.Enabled = event ~= nil and event.name == "Thunderstorm"
 	heat.Enabled = event ~= nil and event.name == "Heatwave"
 	glitter.Enabled = event ~= nil and event.name == "Rainbow Drop"
+	snow.Enabled = event ~= nil and event.name == "Snowfall"
+	snow.Rate = 120 * Fx.quality()
+	local night = event ~= nil and event.night == true
+	if night ~= (auroraFolder ~= nil) then
+		setNight(night)
+	end
+	showAurora(night)
 	rain.Rate = 600 * Fx.quality()
 	if sunRays then
 		TweenService:Create(sunRays, TweenInfo.new(2), {
