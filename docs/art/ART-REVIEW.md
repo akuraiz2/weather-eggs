@@ -4,6 +4,16 @@ Reviewed 14 Dec 2026 by Claude (every image looked at). Claude Code: **read this
 
 Images are in `docs/art/phase-N/`. They are concept art made in ChatGPT, not game assets. They are copies resized to 1600 px or less (Phase 1 are PNG, the rest JPG).
 
+## 0. Round 2 arrived (15 Dec): this section wins over the tables below
+- **Faces:** `phase-5/faces-v2-face-only.jpg` replaces the cat-head sheet. Face only, 4x4, white background. Order, row by row: neutral, happy, happy-closed (^ ^), flat/sleepy, surprised (small o mouth), star eyes with tongue, shy (blush lines), angry with sparks, sad with tears, sleeping (zzz), laughing (> <), wink, determined, dizzy swirl, heart eyes, sparkle eyes. For a texture: turn the dark ink into alpha, keep pink as colour.
+- **Aurora** (`phase-4/aurora-family.jpg`): Aurora Wisp, Aurora Stag, Northern Spirit. READY. Replaces the fox sheet.
+- **Rainbow** (`phase-4/rainbow-family.jpg`): Rainbow Cube, Prism Pup (winged four-legged), Rainbow Phoenix. READY. Replaces the hound sheet. Phoenix tail fan: 5 to 6 thin slabs.
+- **Cosmic** (`phase-4/cosmic-family.jpg`): Star Speck, Orbit Ray, Cosmic Kraken. READY. Kraken: 6 block tentacles. Orbit Ray tail: 5 small boxes in steps.
+- **Thunderstorm** mood: `phase-7/mood-thunderstorm.jpg`.
+- **Name sign:** `phase-8/island-v4-tall-posts.jpg` is the one to use (tall posts, big glowing board; it hides some stands from this angle, so make the board high and the posts thin). `island-v3` is the older low gate.
+- **Name tag frames:** `phase-9/name-tag-frames.jpg`, 7 frames: white, green, blue, purple, gold, pink-gold, rainbow.
+- All 12 pet families now have a sheet. Black-background face sheet was not made: not needed.
+
 ## 1. Rules about which image wins
 | Topic | Source of truth | Ignore |
 |---|---|---|
