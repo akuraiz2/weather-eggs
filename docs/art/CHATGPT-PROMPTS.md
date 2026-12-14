@@ -166,6 +166,10 @@ Pets:
 
 Colours per family (give them to ChatGPT too): Rain #8CA7C9 / #5E789E. Snow #FFFFFF / #E6F3FF. Sun #FFF7C2 / #FFE57A. Thunder #6A4BA8 / #442F75. Wind #C8FAE1 / #78D2AA. Hail #DCF4FF / #8CBEEB. Fog #DEE2EC / #B0B6C8. Tornado #BEC8D2 / #78828F. Aurora #8CF5D7 / #AA78FA. Eclipse: dark navy with gold. Cosmic: deep violet with star specks. Rainbow: pastel stripes with pink #FF78C8.
 
+**Use the Rain sheet as the layout for every other family.** The Rain result (hero view, small front/side/back, exploded boxes, and a view in the world with its effect) is the target. Upload it to each new family chat and add: "Use exactly this layout and style for the {FAMILY} family."
+Keep the box budget: stage 1 and 2 about 6 to 14 boxes, stage 3 up to about 18. Rings are 4 slabs (a square ring), clouds are 3 boxes, and glowing leg patterns are 2 thin bars, not many tiny pixels.
+For measuring, add as a second message: "Now draw front, side and top views of each pet large, to the same scale, on a grid where 1 square = 1 stud."
+
 If a pet looks weak: "Redo pet 2 only. Give it a stronger silhouette and 4 more small detail boxes."
 
 **Then tell Claude Code (one family at a time):**
