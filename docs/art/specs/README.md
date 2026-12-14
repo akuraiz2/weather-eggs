@@ -20,4 +20,7 @@ Why this exists: Claude Code builds badly when it only "looks" at a picture. A s
 | Family | Spec | State |
 |---|---|---|
 | Rain | `rain.md` | written, untested in Studio |
-| Others | not written | wait for Rain to pass the Studio check, then repeat |
+| Snow | `snow.md` | written, untested |
+| Sun | `sun.md` | written, untested |
+| Thunder | `thunder.md` | written, untested |
+| Others | not written yet | after Rain passes |
