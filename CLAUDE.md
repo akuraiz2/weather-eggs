@@ -8,6 +8,9 @@ A blocky low-fi Roblox simulator: catch weather eggs in the Storm Field, hatch t
 ## Next big update (current focus)
 Before any work on the next update, read `docs/next-update/START-HERE.md` and follow it. It points to the master brief, the reference images, and the progress files.
 
+## Art references (read before any art, VFX, pet or animation work)
+Read `docs/art/ART-REVIEW.md` first. It says which concept image is the source of truth, which pet families are ready, the box budget, and how to work (one family or effect per session, compare screenshots with the reference, stop after 3 tries).
+
 ## Style rules
 - Everything is made of **boxes** (blocky low-fi), not spheres or cylinders.
 - Colours come from `src/shared/Config.lua` (egg `color`/`accent`), matching the reference sheet.
