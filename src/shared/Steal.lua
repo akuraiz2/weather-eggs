@@ -1,5 +1,6 @@
 -- Pure stealing rules. Takes plain tables, so tests can run outside Studio.
 local Config = require(script.Parent.Config)
+local Hatch = require(script.Parent.Hatch)
 
 local Steal = {}
 local S = Config.Steal
@@ -48,7 +49,7 @@ end
 
 -- Put a carried egg into a nest if there's room. Returns true if it fit.
 function Steal.place(owner, carried, now)
-	if #owner.nest >= owner.nestSize then
+	if #owner.nest >= Hatch.nestCap(owner) then
 		return false
 	end
 	table.insert(owner.nest, { egg = carried.egg, ends = now + carried.remaining })

@@ -15,6 +15,7 @@ local LIMITS = {
 	ClaimDaily = { 1, 2 },
 	Spin = { 1, 2 },
 	Settings = { 2, 5 },
+	Tutorial = { 2, 4 },
 	ClaimGoal = { 2, 4 },
 }
 

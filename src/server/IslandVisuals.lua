@@ -310,8 +310,68 @@ function IslandVisuals.tier(island, tier)
 	end
 end
 
+-- Showcase pedestal by the entrance (left of the path): a tall stepped
+-- block with a gold trim; the chosen pet stands on top, a little bigger.
+-- id "" = an empty pedestal with a "Showcase" sign.
+function IslandVisuals.showcase(island, id)
+	local ground = island:FindFirstChild("Ground")
+	if not ground then
+		return
+	end
+	local folder = folderIn(island, "Showcase")
+	if folder:GetAttribute("Id") == id and #folder:GetChildren() > 0 then
+		return -- already showing this
+	end
+	clear(folder)
+	folder:SetAttribute("Id", id)
+	local base = ground.CFrame * CFrame.new(-9, ground.Size.Y / 2, 17)
+	local function block(name, size, y, color, neon)
+		local p = Instance.new("Part")
+		p.Name = name
+		p.Anchored = true
+		p.Size = size
+		p.CFrame = base * CFrame.new(0, y, 0)
+		p.Color = color
+		p.Material = neon and Enum.Material.Neon or Enum.Material.SmoothPlastic
+		p.TopSurface = Enum.SurfaceType.Smooth
+		p.Parent = folder
+		return p
+	end
+	block("ShowBase", Vector3.new(5, 0.8, 5), 0.4, Color3.fromRGB(150, 140, 175))
+	block("ShowColumn", Vector3.new(3.6, 2.6, 3.6), 2.1, Color3.fromRGB(226, 222, 232))
+	block("ShowTrim", Vector3.new(4.2, 0.35, 4.2), 3.5, GOLD, id ~= "")
+	local top = block("ShowTop", Vector3.new(4.4, 0.4, 4.4), 3.85, Color3.fromRGB(196, 190, 205))
+	if id == "" then
+		return
+	end
+	local at = top.Position + Vector3.new(0, 0.2 + 1.8, 0)
+	local look = (ground.CFrame * CFrame.new(-9, 0, 40)).Position
+	local ok, model = pcall(Models.pet, id, CFrame.lookAt(at, Vector3.new(look.X, at.Y, look.Z)))
+	if ok and model then
+		model:ScaleTo(model:GetScale() * 1.25)
+		model.Name = "ShowcasePet"
+		model.Parent = folder
+		nameplate(model, id)
+		local star = Instance.new("BillboardGui")
+		star.Size = UDim2.fromOffset(140, 26)
+		star.StudsOffsetWorldSpace = Vector3.new(0, 1.2, 0)
+		star.Adornee = top
+		star.MaxDistance = 90
+		local label = Instance.new("TextLabel")
+		label.Size = UDim2.fromScale(1, 1)
+		label.BackgroundTransparency = 1
+		label.Font = Enum.Font.FredokaOne
+		label.TextScaled = true
+		label.Text = "★ SHOWCASE ★"
+		label.TextColor3 = GOLD
+		label.TextStrokeTransparency = 0.3
+		label.Parent = star
+		star.Parent = folder
+	end
+end
+
 function IslandVisuals.clearAll(island)
-	for _, name in ipairs({ "NestEggs", "Pets" }) do
+	for _, name in ipairs({ "NestEggs", "Pets", "Showcase" }) do
 		local f = island:FindFirstChild(name)
 		if f then
 			clear(f)

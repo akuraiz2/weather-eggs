@@ -342,6 +342,7 @@ Config.Collection = {
 -- Never sold for Robux, and no Robux item gives or speeds them up.
 Config.Tokens = {
 	Rebirth = 50, -- each rebirth pays this many
+	Tutorial = 30, -- finishing the new-player guide
 	LuckPrices = { 150, 250, 400, 600, 900 }, -- Lucky Charm level 1..5 (kept through rebirth)
 	-- The running event's egg, straight into your nest. Price by rarity.
 	EventEgg = { Thunderstorm = "Thunder", Snowfall = "Hail", Heatwave = "Sun", ["Rainbow Drop"] = "Rainbow", ["Aurora Night"] = "Aurora" },
@@ -374,7 +375,7 @@ Config.Goals = {
 }
 
 Config.Rebirth = {
-	Base = 25000, -- coins needed for the first rebirth
+	Base = 150000, -- coins needed for the first rebirth (sim: ~1 h for a steady player)
 	Growth = 3.5, -- each rebirth costs this many times more
 	Boost = 0.5, -- each rebirth adds +0.5x coins (x1.5, x2, x2.5 ...)
 }
@@ -408,8 +409,8 @@ Config.Store = {
 	StudioFreeTest = true,
 	-- Boosts last an hour and stack (buying again adds another hour).
 	Boosts = {
-		{ key = "coins2x", id = 0, robux = 79, name = "2x Coins", desc = "Double coins from everything", minutes = 60, color = { 255, 201, 60 } },
-		{ key = "hatch2x", id = 0, robux = 59, name = "2x Hatch Speed", desc = "Every nest hatches twice as fast", minutes = 60, color = { 255, 150, 190 } },
+		{ key = "coins2x", id = 0, robux = 79, name = "2x Coins", desc = "Double coins from everything for 1 hour (stacks)", minutes = 60, color = { 255, 201, 60 } },
+		{ key = "hatch2x", id = 0, robux = 59, name = "2x Hatch Speed", desc = "Every nest hatches twice as fast for 1 hour (stacks)", minutes = 60, color = { 255, 150, 190 } },
 	},
 	Coins = {
 		-- coins = this many minutes of your current income, but at least `min`.
@@ -439,6 +440,7 @@ Config.Store = {
 		{ key = "slots", id = 0, robux = 199, name = "+2 Pet Slots", desc = "Equip 5 pets instead of 3" },
 		{ key = "bag", id = 0, robux = 149, name = "Mega Bag", desc = "+5 bag space forever", bag = 5 },
 		{ key = "turbo", id = 0, robux = 129, name = "Turbo Shoes", desc = "+6 walk speed and 2x stamina forever", walk = 6, stamina = 2 },
+		{ key = "nest3", id = 0, robux = 149, name = "+3 Nest Slots", desc = "Hatch 3 more eggs at once forever", nest = 3 },
 	},
 }
 
@@ -455,7 +457,7 @@ Config.Sound = {
 	EventMusicDuck = 0.7, -- music volume share during weather events
 	Sfx = {
 		catch = { id = 106984966606682, volume = 0.6 }, -- cartoon pop
-		coins = { id = 130378474223829, volume = 0.4 },
+		coins = { id = 130378474223829, volume = 0.4, gap = 0.12 }, -- soft tick, at most one per 0.12 s
 		drop = { id = 86074928120719, volume = 0.45 },
 		crack = { id = 9113959343, volume = 0.5 },
 		rare = { id = 1840076509, volume = 0.45 }, -- short sting

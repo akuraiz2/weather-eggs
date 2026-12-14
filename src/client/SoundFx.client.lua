@@ -99,6 +99,7 @@ end
 
 handlers.goal = handlers.milestone -- event, daily and weekly goals
 handlers.unlock = handlers.milestone -- a new egg area opened
+handlers.showcase = handlers.milestone -- a pet went on the showcase pedestal
 
 function handlers.purchase()
 	Sfx.play("purchase")
@@ -230,49 +231,22 @@ end
 -- Music --------------------------------------------------------------------------
 Sfx.startMusic()
 
--- Two small toggles bottom-left: music and sound effects.
-local gui = Ui.hud()
-local row = Instance.new("Frame")
-row.Name = "SoundToggles"
-row.BackgroundTransparency = 1
-row.Size = UDim2.fromOffset(160, 36)
--- In the top-left stack (under the money), clear of the phone thumbstick.
-local topLeft = gui:WaitForChild("TopLeft", 10)
-row.LayoutOrder = 9
-row.Parent = topLeft or gui
-local layout = Instance.new("UIListLayout")
-layout.FillDirection = Enum.FillDirection.Horizontal
-layout.Padding = UDim.new(0, 8)
-layout.Parent = row
-
--- Music and sounds follow the saved settings (these pills move into the
--- Settings panel in the HUD redesign).
+-- Music and sounds follow the saved settings (Settings panel). The HUD's
+-- speaker button mutes everything for now without changing them.
 local apply = { music = Sfx.setMusic, sfx = Sfx.setEffects }
-local refreshers = {}
-local function toggle(label, key)
-	local b = Ui.button(row, label, Ui.CREAM, UDim2.fromOffset(76, 36))
-	b.TextSize = 15
-	local function refresh()
-		local on = PlayerSettings.get(key)
-		b.BackgroundColor3 = on and Ui.MINT or Color3.fromRGB(200, 190, 210)
-		b.TextTransparency = on and 0 or 0.45
-	end
-	refreshers[key] = refresh
-	b.Activated:Connect(function()
-		PlayerSettings.set(key, not PlayerSettings.get(key))
-	end)
-	refresh()
+local muted = false
+local function applyAll()
+	Sfx.setMusic(not muted and PlayerSettings.get("music"))
+	Sfx.setEffects(not muted and PlayerSettings.get("sfx"))
 end
-toggle("MUSIC", "music")
-toggle("SFX", "sfx")
-for key, set in pairs(apply) do
-	set(PlayerSettings.get(key))
-end
-PlayerSettings.changed:Connect(function(key, value)
+applyAll()
+local gui = Ui.hud()
+gui:GetAttributeChangedSignal("Muted"):Connect(function()
+	muted = gui:GetAttribute("Muted") == true
+	applyAll()
+end)
+PlayerSettings.changed:Connect(function(key)
 	if apply[key] then
-		apply[key](value)
-	end
-	if refreshers[key] then
-		refreshers[key]()
+		applyAll()
 	end
 end)

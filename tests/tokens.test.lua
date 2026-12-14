@@ -49,6 +49,10 @@ local r = player(10)
 Rebirth.apply(r)
 check("rebirth pays tokens", r.tokens == 10 + Config.Tokens.Rebirth)
 
+-- +3 Nest Slots pass.
+check("nest cap without the pass", Hatch.nestCap({ nestSize = 4 }) == 4)
+check("nest cap with the pass", Hatch.nestCap({ nestSize = 4, passes = { nest3 = true } }) == 7)
+
 if failures > 0 then
 	error(failures .. " test(s) failed")
 end

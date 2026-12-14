@@ -81,6 +81,15 @@ for _, egg in ipairs(Config.Eggs) do
 	check(egg.name .. " merges to stage 3", okA and okB and b == egg.name .. "#3" and Hatch.petRate(b) > Hatch.petRate(a))
 end
 
+-- Showcase.
+local sc = { pets = { "Rain", "Snow" }, equipped = {}, showcase = "" }
+check("showcase an owned pet", Pets.setShowcase(sc, "Snow") and sc.showcase == "Snow")
+check("cannot showcase a pet you don't own", not Pets.setShowcase(sc, "Cosmic") and sc.showcase == "Snow")
+check("picking it again takes it down", Pets.setShowcase(sc, "Snow") and sc.showcase == "")
+Pets.setShowcase(sc, "Rain")
+table.remove(sc.pets, 1)
+check("sold pet leaves the showcase", Pets.checkShowcase(sc) == "")
+
 if failures > 0 then
 	error(failures .. " test(s) failed")
 end

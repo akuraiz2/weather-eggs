@@ -129,6 +129,7 @@ local function draw()
 		copies[id] = (copies[id] or 0) + 1
 	end
 	local mergeShown = {}
+	local showShown = {}
 	for i, item in ipairs(items) do
 		local name, shiny = Collection.parse(item.id)
 		local _, _, stage = PetCatalog.parse(item.id)
@@ -210,6 +211,27 @@ local function draw()
 			Ui.round(check, nil, 2)
 		end
 
+		-- Showcase: the star puts this pet on the pedestal by your island's
+		-- entrance (tap again to take it down). One star per kind of pet.
+		if not showShown[item.id] then
+			showShown[item.id] = true
+			local on = state.showcase == item.id
+			local star = Instance.new("TextButton")
+			star.Size = UDim2.fromOffset(26, 26)
+			star.Position = UDim2.new(1, -50, 0, -6)
+			star.BackgroundColor3 = on and Ui.YOLK or Ui.CREAM
+			star.Font = Enum.Font.GothamBold
+			star.TextSize = 15
+			star.TextColor3 = on and Ui.INK or Color3.fromRGB(150, 140, 175)
+			star.Text = "★"
+			star.ZIndex = 36
+			Ui.round(star, nil, 2)
+			star.Parent = tile
+			star.Activated:Connect(function()
+				petsEvent:FireServer("showcase", item.id)
+			end)
+		end
+
 		-- Sell: tap the coin button, then tap again within 3 seconds.
 		local sell = Instance.new("TextButton")
 		sell.Size = UDim2.fromOffset(26, 26)
@@ -274,10 +296,11 @@ stateEvent.OnClientEvent:Connect(function(s)
 	state.coins = s.coins or state.coins
 	state.inventory = s.inventory or {}
 	state.equipped = s.equipped or {}
+	state.showcase = s.showcase or ""
 	state.equipSlots = s.equipSlots or Config.Pets.EquipSlots
 	state.inventorySize = s.inventorySize
 	state.bonus = s.bonus or state.bonus
-	local sig = table.concat(state.inventory, ",") .. "|" .. table.concat(state.equipped, ",") .. "|" .. state.equipSlots
+	local sig = table.concat(state.inventory, ",") .. "|" .. table.concat(state.equipped, ",") .. "|" .. state.equipSlots .. "|" .. state.showcase
 	if sig ~= signature then
 		signature = sig
 		if panel.isOpen() then
@@ -294,9 +317,33 @@ clear.Activated:Connect(function()
 	petsEvent:FireServer("clear")
 end)
 
-Ui.sideTile("PetsButton", "icon_pets", "PETS", "P", Color3.fromRGB(255, 150, 190), 2, function()
+local petsTile = Ui.sideTile("PetsButton", "icon_pets", "PETS", "P", Color3.fromRGB(255, 150, 190), 2, function()
 	panel.toggle()
 end)
+
+-- "!" dot: a merge is ready (3+ of one pet, not fully grown), or the
+-- new-player guide is pointing here.
+local showDot = Ui.dot(petsTile)
+local function mergeReady()
+	local copies = {}
+	for _, id in ipairs(state.inventory) do
+		copies[id] = (copies[id] or 0) + 1
+	end
+	for id, n in pairs(copies) do
+		local _, _, stage = Collection.parse(id)
+		local nextStage = Config.Pets.Stages[(stage or 1) + 1]
+		if nextStage and n >= nextStage.merge then
+			return true
+		end
+	end
+	return false
+end
+local hudGui = Ui.hud()
+local function refreshDot()
+	showDot(mergeReady() or hudGui:GetAttribute("GuideKey") == "PetsButton")
+end
+hudGui:GetAttributeChangedSignal("GuideKey"):Connect(refreshDot)
+stateEvent.OnClientEvent:Connect(refreshDot)
 UserInputService.InputBegan:Connect(function(input, processed)
 	if not processed and input.KeyCode == Enum.KeyCode.P then
 		panel.toggle()

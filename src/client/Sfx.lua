@@ -82,14 +82,27 @@ local function pooled(name)
 	return pool[pool.i], info
 end
 
+local lastAt = {}
 function Sfx.play(name, opts)
+	-- Sounds with a gap (coins) play at most once per gap, with a tiny
+	-- random pitch so repeats don't sound robotic.
+	local spec = S.Sfx[name]
+	local wobble = 1
+	if spec and spec.gap then
+		local t = os.clock()
+		if lastAt[name] and t - lastAt[name] < spec.gap then
+			return
+		end
+		lastAt[name] = t
+		wobble = 0.95 + math.random() * 0.1
+	end
 	local p, info = pooled(name)
 	if not p then
 		return
 	end
 	opts = opts or {}
 	p.Volume = (info.volume or 1) * (opts.volume or 1)
-	p.PlaybackSpeed = (info.pitch or 1) * (opts.pitch or 1)
+	p.PlaybackSpeed = (info.pitch or 1) * (opts.pitch or 1) * wobble
 	p.TimePosition = 0
 	p:Play()
 end

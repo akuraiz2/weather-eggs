@@ -22,6 +22,32 @@ local Comeback = require(Shared.Comeback)
 local Rewards = require(Shared.Rewards)
 local Collection = require(Shared.Collection)
 local Activity = require(script.Parent.Activity)
+local Tutorial = require(Shared.Tutorial)
+
+-- New-player guide: each step finishes on its action (catch, nest, ...).
+local function tutorialAction(player, d, action)
+	local result = Tutorial.advance(d, action)
+	if result == "done" then
+		PlayerData.toast(player, "Guide finished! +" .. Config.Tokens.Tutorial .. " Weather Tokens. Have fun!")
+		PlayerData.fx(player, "goal", { tokens = Config.Tokens.Tutorial })
+	end
+	if result then
+		PlayerData.push(player)
+	end
+end
+Activity.on(tutorialAction)
+PlayerData.TutorialEvent.OnServerEvent:Connect(function(player, what)
+	local d = PlayerData.get(player)
+	if not d or not Guard.allow(player, "Tutorial") then
+		return
+	end
+	if what == "index" then
+		tutorialAction(player, d, "index")
+	elseif what == "skip" then
+		Tutorial.skip(d)
+		PlayerData.push(player)
+	end
+end)
 local PetCatalog = require(Shared.PetCatalog)
 local Income = require(Shared.Income)
 local Pets = require(Shared.Pets)
@@ -77,6 +103,7 @@ local function redraw(d)
 		IslandVisuals.pets(d.island, Pets.island(d), Pets.capacity(d))
 		IslandVisuals.clouds(d.island, d.clouds)
 		IslandVisuals.tier(d.island, d.islandTier or 0)
+		IslandVisuals.showcase(d.island, Pets.checkShowcase(d))
 	end
 end
 PlayerData.redraw = redraw -- the store redraws after giving pets or island tiers
@@ -283,7 +310,7 @@ local function setUpNest(island)
 			return
 		end
 		-- Best eggs go into free nest slots to hatch; the rest sell now.
-		local toNest, toSell = Hatch.split(d.bag, d.nestSize - #d.nest)
+		local toNest, toSell = Hatch.split(d.bag, Hatch.nestCap(d) - #d.nest)
 		local t = now()
 		for _, name in ipairs(toNest) do
 			table.insert(d.nest, { egg = name, ends = t + Hatch.seconds(name, d.clouds) })
@@ -412,11 +439,16 @@ PlayerData.PetsEvent.OnServerEvent:Connect(function(player, action, id)
 		local ok, why = Pets.equip(d, id)
 		if not ok then
 			PlayerData.toast(player, why)
+		else
+			Activity.fire(player, d, "equip", { id = id })
 		end
 	elseif action == "unequip" and type(id) == "string" then
 		Pets.unequip(d, id)
 	elseif action == "best" then
 		Pets.equipBest(d)
+		if #(d.equipped or {}) > 0 then
+			Activity.fire(player, d, "equip", {})
+		end
 	elseif action == "clear" then
 		d.equipped = {}
 	elseif action == "merge" and type(id) == "string" then
@@ -434,6 +466,15 @@ PlayerData.PetsEvent.OnServerEvent:Connect(function(player, action, id)
 			PlayerData.toast(player, msg)
 			PlayerData.fx(player, "merge", { id = result, from = id, rate = info.rateAfter, found = found })
 			Activity.fire(player, d, "merge", { id = result })
+		end
+	elseif action == "showcase" and type(id) == "string" then
+		if Pets.setShowcase(d, id) then
+			if d.showcase ~= "" then
+				PlayerData.toast(player, PetCatalog.name(id) .. " is on your showcase pedestal!")
+				PlayerData.fx(player, "showcase", { id = id })
+			else
+				PlayerData.toast(player, "Showcase cleared")
+			end
 		end
 	elseif action == "sell" and type(id) == "string" then
 		if Pets.remove(d, id) then

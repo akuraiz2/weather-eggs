@@ -9,6 +9,19 @@ local Hatch = {}
 local H = Config.Hatch
 local S = Config.Shop
 
+-- How many eggs the nest holds: upgrades plus the +3 Nest Slots pass.
+function Hatch.nestCap(d)
+	local extra = 0
+	if d.passes and d.passes.nest3 then
+		for _, p in ipairs(Config.Store.Passes) do
+			if p.key == "nest3" then
+				extra = p.nest or 0
+			end
+		end
+	end
+	return (d.nestSize or Config.StartNestSize) + extra
+end
+
 function Hatch.hasCloud(clouds, weather)
 	for _, c in ipairs(clouds) do
 		if c == weather then
@@ -208,7 +221,7 @@ function Hatch.shopList(d, ctx)
 			currency = "tokens",
 			desc = "Only during the " .. event.name .. ". Goes straight into your nest",
 			price = T.EggPrice[egg.rarity] or 200,
-			blocked = #d.nest >= d.nestSize and "Nest full" or nil,
+			blocked = #d.nest >= Hatch.nestCap(d) and "Nest full" or nil,
 		})
 	end
 	return list

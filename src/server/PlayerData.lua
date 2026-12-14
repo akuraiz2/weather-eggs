@@ -30,6 +30,7 @@ PlayerData.RewardEvent = remote("Reward") -- server shows the come-back card
 PlayerData.PetsEvent = remote("Pets") -- client asks to equip / unequip / sell pets
 local fxEvent = remote("Fx") -- server asks clients to play an effect
 PlayerData.SettingsEvent = remote("Settings") -- client saves one Settings panel choice
+PlayerData.TutorialEvent = remote("Tutorial") -- client: opened the Index ("index") or "skip"
 remotes.Parent = ReplicatedStorage
 
 function PlayerData.create(player, fields)
@@ -80,6 +81,7 @@ function PlayerData.push(player)
 		spin = { freeIn = math.ceil(Rewards.freeIn(d, t)), extra = d.spins or 0 },
 		coins = d.coins,
 		tokens = d.tokens or 0,
+		tutorial = d.tutorial or 0,
 		unlocked = { isles = (d.unlocked or {}).isles == true, edge = (d.unlocked or {}).edge == true },
 		goals = Goals.view(d, t),
 		indexMilestones = d.indexMilestones or 0,
@@ -104,6 +106,7 @@ function PlayerData.push(player)
 		inventory = copy(d.pets),
 		inventorySize = Config.Pets.InventorySize,
 		equipped = copy(d.equipped or {}),
+		showcase = d.showcase or "",
 		equipSlots = Pets.slots(d),
 		bonus = Pets.bonus(d),
 		store = (function()
@@ -136,7 +139,7 @@ function PlayerData.push(player)
 			return out
 		end)(),
 		carry = Pets.bonus(d).carry,
-		nestSize = d.nestSize,
+		nestSize = Hatch.nestCap(d),
 		clouds = copy(d.clouds),
 		shop = Hatch.shopList(d, { event = Events.byName(ReplicatedStorage:GetAttribute("EventName") or "") }),
 		alert = PlayerData.alert(d),

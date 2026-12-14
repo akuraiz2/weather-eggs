@@ -395,7 +395,15 @@ search:GetPropertyChangedSignal("Text"):Connect(function()
 	end
 end)
 
-panel.onOpen = panel.redraw
+local tutorialEvent = remotes:WaitForChild("Tutorial")
+local seen = nil -- Index count when you last opened it (the dot shows new ones)
+local showDot = function() end
+panel.onOpen = function()
+	seen = #state.index
+	showDot(false)
+	tutorialEvent:FireServer("index") -- the new-player guide's Index step
+	panel.redraw()
+end
 stateEvent.OnClientEvent:Connect(function(s)
 	local before = #state.index
 	state.index = s.index or state.index
@@ -404,11 +412,24 @@ stateEvent.OnClientEvent:Connect(function(s)
 	state.tokens = s.tokens or state.tokens
 	if panel.isOpen() and #state.index ~= before then
 		panel.redraw()
+		seen = #state.index
 	end
+	seen = seen or #state.index
+	showDot(#state.index > seen or Ui.hud():GetAttribute("GuideKey") == "IndexButton")
 end)
 
 -- The HUD's INDEX button and the I key.
 local hud = Ui.hud()
+task.spawn(function()
+	local side = hud:WaitForChild("Side", 20)
+	local indexButton = side and side:WaitForChild("IndexButton", 20)
+	if indexButton then
+		showDot = Ui.dot(indexButton)
+	end
+end)
+hud:GetAttributeChangedSignal("GuideKey"):Connect(function()
+	showDot((seen and #state.index > seen) or hud:GetAttribute("GuideKey") == "IndexButton")
+end)
 hud:GetAttributeChangedSignal("ToggleIndex"):Connect(function()
 	panel.toggle()
 end)

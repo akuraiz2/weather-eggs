@@ -28,6 +28,7 @@ function Rebirth.apply(d)
 	d.clouds = {}
 	d.pets = {}
 	d.equipped = {} -- equipped pets are pets too: they go with the rest
+	d.showcase = "" -- the showcased pet goes too
 	d.nest = {}
 	d.bag = {}
 end

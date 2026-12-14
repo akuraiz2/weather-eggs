@@ -61,6 +61,28 @@ function Pets.fix(d)
 end
 
 -- Owned pets that are not equipped.
+-- Showcase: one owned pet shown big on the pedestal by your island's
+-- entrance. d.showcase = pet id or "" (none). Cleared when it's no longer owned.
+function Pets.setShowcase(d, id)
+	if id == "" or id == d.showcase then
+		d.showcase = "" -- picking it again takes it down
+		return true
+	end
+	if count(d.pets, id) == 0 then
+		return false
+	end
+	d.showcase = id
+	return true
+end
+
+function Pets.checkShowcase(d)
+	local id = d.showcase or ""
+	if id ~= "" and count(d.pets, id) == 0 then
+		d.showcase = ""
+	end
+	return d.showcase or ""
+end
+
 function Pets.unequipped(d)
 	local rest = {}
 	for _, id in ipairs(d.pets) do

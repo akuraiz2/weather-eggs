@@ -9,6 +9,8 @@ local Eggs = require(Shared.Eggs)
 local Config = require(Shared.Config)
 local Icons = require(Shared.Icons)
 local Screen = require(script.Parent:WaitForChild("Screen")) -- layout mode and scales
+local Ui = require(script.Parent:WaitForChild("Ui"))
+local Rebirth = require(Shared.Rebirth)
 local remotes = ReplicatedStorage:WaitForChild("Remotes")
 local stateEvent = remotes:WaitForChild("State")
 local toastEvent = remotes:WaitForChild("Toast")
@@ -426,6 +428,7 @@ listPad.PaddingBottom = UDim.new(0, 8)
 listPad.Parent = list
 
 local lastShop = {}
+local rebirthCount = 0
 local coins = 0
 local tokens = 0
 local shownSignature = ""
@@ -581,17 +584,23 @@ drawShop = function()
 				if item.blocked then
 					return
 				end
-				-- Big choices (rebirth) need a second tap within 3 seconds.
-				if item.confirm and button:GetAttribute("Armed") ~= true then
-					button:SetAttribute("Armed", true)
-					button.Text = "Sure?"
-					button.BackgroundColor3 = Color3.fromRGB(255, 107, 107)
-					task.delay(3, function()
-						if button.Parent then
-							button:SetAttribute("Armed", false)
-							idle()
-						end
-					end)
+				-- Rebirth: a preview of what you gain, what resets and what stays.
+				if item.id == "rebirth" then
+					local nextMult = Rebirth.multiplier((rebirthCount or 0) + 1)
+					Ui.confirm({
+						title = "Rebirth " .. ((rebirthCount or 0) + 1) .. "?",
+						width = 480,
+						height = 300,
+						text = "You gain:  x" .. nextMult .. " coins forever, +" .. Config.Tokens.Rebirth .. " Weather Tokens\n\n"
+							.. "Resets:  coins, gear, nest upgrades, clouds and pets\n\n"
+							.. "You keep:  your Index, Island level, Lucky Charm, tokens, areas and calendar",
+						yes = "Rebirth!",
+						no = "Not now",
+						color = Color3.fromRGB(255, 120, 150),
+						onYes = function()
+							buyEvent:FireServer(item.id)
+						end,
+					})
 					return
 				end
 				buyEvent:FireServer(item.id)
@@ -767,6 +776,7 @@ stateEvent.OnClientEvent:Connect(function(state)
 	-- aren't rebuilt under your finger every second.
 	lastShop = state.shop or {}
 	tokens = state.tokens or tokens
+	rebirthCount = state.rebirths or rebirthCount
 	local sig = {}
 	for _, item in ipairs(lastShop) do
 		local have = item.currency == "tokens" and tokens or coins
@@ -966,7 +976,7 @@ end)
 
 -- New-player guide: one step at a time, with a glowing line pointing the way.
 -- Players who already have pets and an upgrade never see it.
-local guidePill = pill("Guide", UDim2.new(0.5, -230, 1, -160), UDim2.new(0, 460, 0, 48), MINT)
+local guidePill = pill("Guide", UDim2.new(0.5, -230, 1, -160), UDim2.new(0, 600, 0, 48), MINT)
 guidePill.Visible = false
 local guideText = text(guidePill, "", 20)
 guideText.TextXAlignment = Enum.TextXAlignment.Center
@@ -989,27 +999,50 @@ targetAttach.Parent = workspace.Terrain
 beam.Attachment1 = targetAttach
 
 local map = workspace:WaitForChild("Map")
+local Tutorial = require(Shared.Tutorial)
+local tutorialEvent = remotes:WaitForChild("Tutorial")
+
+-- Skip: a small button on the right of the guide pill.
+local skip = Instance.new("TextButton")
+skip.Name = "Skip"
+skip.Size = UDim2.new(0, 56, 0, 30)
+skip.Position = UDim2.new(1, -62, 0.5, -15)
+skip.BackgroundColor3 = CREAM
+skip.Font = Enum.Font.FredokaOne
+skip.TextSize = 14
+skip.TextColor3 = INK
+skip.Text = "Skip"
+round(skip)
+skip.Parent = guidePill
+guideText.Size = UDim2.new(1, -70, 1, 0)
+skip.Activated:Connect(function()
+	tutorialEvent:FireServer("skip")
+end)
+
+-- The current guide step from the saved progress: text, where the line
+-- points, and which side button gets a dot (gui attribute GuideKey).
 local function guideStep(state)
-	if (state.rebirths or 0) > 0 or ((state.pets or 0) > 0 and (state.upgrades or 0) > 0) then
+	local step = Tutorial.current({ tutorial = state.tutorial or 0 })
+	if not step then
 		return nil
 	end
-	if (state.pets or 0) > 0 then
-		return "Open the SHOP (Q) and buy an upgrade", nil
-	end
-	if (state.hatching or 0) > 0 then
-		return "Your eggs are hatching! Catch more while you wait", nil
-	end
-	if #(state.bag or {}) > 0 then
+	local n = (state.tutorial or 0) + 1
+	local textLine = "Step " .. n .. "/" .. #Tutorial.Steps .. ":  " .. step.text
+	local target = nil
+	if step.target == "nest" then
 		local island = map:FindFirstChild("Islands") and map.Islands:FindFirstChild("Island" .. tostring(state.island))
 		local nest = island and island:FindFirstChild("Nest")
-		return "Take your eggs home: press E at your nest", nest and nest.Position
+		target = nest and nest.Position
+	elseif step.target == "field" then
+		local field = map:FindFirstChild("FieldSpawn")
+		target = field and field.Position
 	end
-	local field = map:FindFirstChild("FieldSpawn")
-	return "Go to the Storm Field and catch falling eggs (E)", field and field.Position
+	return textLine, target, step.key
 end
 
 onGuide = function(state)
-	local message, target = guideStep(state)
+	local message, target, key = guideStep(state)
+	gui:SetAttribute("GuideKey", key)
 	guidePill.Visible = message ~= nil
 	guideText.Text = message or ""
 	local root = player.Character and player.Character:FindFirstChild("HumanoidRootPart")

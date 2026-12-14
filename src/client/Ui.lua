@@ -357,7 +357,8 @@ function Ui.confirm(opts)
 	box.Name = "Dialog"
 	box.AnchorPoint = Vector2.new(0.5, 0.5)
 	box.Position = UDim2.fromScale(0.5, 0.5)
-	box.Size = UDim2.fromOffset(420, 220)
+	local boxH = opts.height or 220
+	box.Size = UDim2.fromOffset(opts.width or 420, boxH)
 	box.BackgroundColor3 = Ui.Theme.Cream
 	box.ZIndex = Ui.Z.Dialog + 1
 	Ui.round(box, UDim.new(0, 22))
@@ -371,7 +372,7 @@ function Ui.confirm(opts)
 	title.ZIndex = box.ZIndex + 1
 	local body = Ui.label(box, opts.text or "", 17, Ui.SUB, Enum.Font.GothamMedium)
 	body.Position = UDim2.fromOffset(20, 54)
-	body.Size = UDim2.new(1, -40, 0, 90)
+	body.Size = UDim2.new(1, -40, 0, boxH - 130)
 	body.TextWrapped = true
 	body.TextYAlignment = Enum.TextYAlignment.Top
 	body.ZIndex = box.ZIndex + 1

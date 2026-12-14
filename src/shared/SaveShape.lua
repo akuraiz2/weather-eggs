@@ -24,6 +24,7 @@ SaveShape.TEMPLATE = {
 	goals = {}, -- daily / weekly goal progress (Goals.clean)
 	unlocked = { isles = false, edge = false }, -- egg areas opened (kept through rebirth)
 	tutorial = 0, -- last new-player guide step done (TUTORIAL_DONE = finished)
+	showcase = "", -- pet id on the showcase pedestal ("" = none; reset with pets)
 	settings = {}, -- the player's Settings panel choices
 	coins = 0,
 	bagLevel = 0,
@@ -109,6 +110,7 @@ function SaveShape.toPlayer(saved)
 	local bagLevel = clampInt(saved.bagLevel, 0, Config.Shop.Bag.MaxLevel)
 	local nestLevel = clampInt(saved.nestLevel, 0, Config.Shop.Nest.MaxLevel)
 	local nestSize = Config.StartNestSize + nestLevel
+	local nestRoom = nestSize + ((type(saved.passes) == "table" and saved.passes.nest3 == true) and 3 or 0)
 
 	local pets = {}
 	for _, name in ipairs(type(saved.pets) == "table" and saved.pets or {}) do
@@ -134,7 +136,7 @@ function SaveShape.toPlayer(saved)
 
 	local nest = {}
 	for _, slot in ipairs(type(saved.nest) == "table" and saved.nest or {}) do
-		if type(slot) == "table" and knownEgg(slot.egg) and type(slot.ends) == "number" and #nest < nestSize then
+		if type(slot) == "table" and knownEgg(slot.egg) and type(slot.ends) == "number" and #nest < nestRoom then
 			table.insert(nest, { egg = slot.egg, ends = slot.ends })
 		end
 	end
@@ -196,6 +198,7 @@ function SaveShape.toPlayer(saved)
 		goals = Goals.clean(saved.goals),
 		unlocked = { isles = unlocked.isles == true, edge = unlocked.edge == true },
 		tutorial = clampInt(saved.tutorial, 0, SaveShape.TUTORIAL_DONE),
+		showcase = type(saved.showcase) == "string" and #saved.showcase <= 40 and saved.showcase or "",
 		settings = Settings.clean(saved.settings),
 		equipped = equipped,
 		passes = passes,
@@ -238,6 +241,7 @@ function SaveShape.write(d, target)
 	target.goals = Goals.clean(d.goals)
 	target.unlocked = { isles = (d.unlocked and d.unlocked.isles) == true, edge = (d.unlocked and d.unlocked.edge) == true }
 	target.tutorial = d.tutorial or 0
+	target.showcase = d.showcase or ""
 	target.settings = Settings.clean(d.settings)
 	target.coins = d.coins
 	target.bagLevel = d.bagLevel

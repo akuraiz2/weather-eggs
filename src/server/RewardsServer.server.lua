@@ -36,7 +36,7 @@ end
 local function give(player, d, prize)
 	local t = now()
 	if prize.egg then
-		if #d.nest < d.nestSize then
+		if #d.nest < Hatch.nestCap(d) then
 			table.insert(d.nest, { egg = prize.egg, ends = t + Hatch.seconds(prize.egg, d.clouds) })
 			if PlayerData.redraw then
 				PlayerData.redraw(d)
