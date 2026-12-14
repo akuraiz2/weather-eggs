@@ -62,6 +62,7 @@ Pet ids stay the same (`Rain`, `Rain#2`, `Rain#3`). Only display names and shape
 - Cheek boxes and the face plate are always present on stage 1. Stage 2 and 3 may use angry eyes (slanted dark slits), as drawn.
 
 ## 4. How Claude Code should work (quality over speed)
+0. **Read the family spec in `docs/art/specs/` first** (exact box numbers made from the sheet). Build from the numbers, then compare screenshots with the sheet. `specs/README.md` explains the method. Only Rain has a spec so far.
 1. One family, one effect, or one animation per session. `/clear` between them.
 2. Before building, write 3 to 5 lines in `docs/art/NOTES.md`: what you will build, the boxes or layers, and what you will cut.
 3. Build, then take 2 to 3 screenshots from the same angle as the reference and list what differs.
