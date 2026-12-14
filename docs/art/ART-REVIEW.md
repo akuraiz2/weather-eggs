@@ -13,7 +13,7 @@ Images are in `docs/art/phase-N/`. They are concept art made in ChatGPT, not gam
 | Pet designs | `phase-4/*-family.jpg` | pet looks in phase 6 and phase 9 |
 | Pet movement and timing | `phase-6/motion-*.jpg` | pet looks in phase 6 |
 | Sky, light and weather mood | `phase-7/*` | the exact island layout (use the real map) |
-| Island, tiers, name signs | `phase-8/*` | |
+| Island, tiers, name signs | `phase-8/*`; for the name sign use `island-v3-tall-sign.jpg` (glowing gate board with corner lights, on two posts at the bridge) | the low board in `island-v2.jpg` |
 | Rarity glow | `phase-9/rarity-auras.jpg` | the cube pet shape |
 | Particle textures | `phase-1/*` | |
 
