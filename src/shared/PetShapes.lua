@@ -283,9 +283,9 @@ local function rainStage3(b)
 end
 
 Pets.Rain = {
-	{ {}, rainStage1 },
-	{ {}, rainStage2 },
-	{ {}, rainStage3 },
+	{ { custom = true }, rainStage1 },
+	{ { custom = true }, rainStage2 },
+	{ { custom = true }, rainStage3 },
 }
 
 Pets.Snow = {
@@ -588,8 +588,8 @@ function PetShapes.build(id)
 	local b = builder()
 	local opts = row and row[1] or {}
 	local frame
-	if name == "Rain" then
-		-- Rain has a literal spec, so its feature callback owns the whole model.
+	if opts.custom then
+		-- Built from a literal spec (docs/art/specs): the callback owns the whole model.
 		frame = {}
 	else
 		frame = Plans[plan](b, opts)
