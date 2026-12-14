@@ -8,14 +8,14 @@
 -- Colour keys: main, accent (the egg's colours), light, dark, white, ink,
 -- gold, cloud. The first box is the root ("Body").
 --
--- Rules: boxes only; at most 14 boxes plus the face (2 eyes + 2 shines);
--- eyes are named Eye / EyeShine (PetLife blinks them); "???" pets name their
--- glowing boxes CosmicGlow (RarityFx colour-cycles them).
+-- Rules: boxes only; at most 28 body boxes plus the face; eyes are named
+-- Eye / EyeShine (PetLife blinks them); "???" pets name their glowing boxes
+-- CosmicGlow (RarityFx colour-cycles them).
 local PetCatalog = require(script.Parent.PetCatalog)
 
 local PetShapes = {}
 PetShapes.GROUND = -1.8
-PetShapes.MAX_BODY_PARTS = 14
+PetShapes.MAX_BODY_PARTS = 28
 
 local function builder()
 	local b = { parts = {}, top = 0 }
@@ -182,27 +182,110 @@ end
 -- features(b, frame) }. Plans must match PetCatalog.
 local Pets = {}
 
+local function rainFace(b, scale, y, z, plate, mouth, cheeks, eyes, shines)
+	scale = scale or 1
+	if plate then
+		b.add("FacePlate", { 2.3 * scale, 1.7 * scale, 0.2 }, { 0, y + 0.2 * scale, z - 0.05 }, "plate")
+	end
+	for _, sx in ipairs(SIDES) do
+		b.add("Eye", { 0.45 * scale, 0.8 * scale, 0.15 }, { sx * 0.65 * scale, y + 0.35 * scale, z - 0.18 }, eyes or "ink")
+		b.add("EyeShine", { 0.18 * scale, 0.18 * scale, 0.1 }, { sx * 0.58 * scale, y + 0.62 * scale, z - 0.28 }, shines or "white")
+	end
+	if mouth then
+		b.add("Mouth", { 0.5 * scale, 0.14 * scale, 0.12 }, { 0, y - 0.15 * scale, z - 0.18 }, "ink")
+		for _, sx in ipairs(SIDES) do
+			b.add("MouthEnd", { 0.14 * scale, 0.14 * scale, 0.12 }, { sx * 0.32 * scale, y - 0.05 * scale, z - 0.18 }, "ink")
+		end
+	end
+	if cheeks then
+		for _, sx in ipairs(SIDES) do
+			b.add("Cheek", { 0.45 * scale, 0.35 * scale, 0.12 }, { sx * 1.0 * scale, y - 0.05 * scale, z - 0.18 }, "pink")
+		end
+	end
+end
+
+local function rainStage1(b)
+	b.add("Body", { 3.2, 2.6, 3.0 }, { 0, 0, 0 }, "main")
+	b.add("Cap", { 2.8, 0.35, 2.6 }, { 0, 1.45, 0 }, "light")
+	for _, sx in ipairs(SIDES) do
+		b.add("Nub", { 0.8, 1.3, 1.1 }, { sx * 2.0, -0.2, 0.1 }, "dark")
+		b.add("Foot", { 1.0, 0.7, 1.2 }, { sx * 0.9, -1.45, -0.2 }, "dark")
+	end
+	b.add("GemCore", { 0.9, 1.5, 0.9 }, { 0, 2.35, 0 }, "gem", { 0, 45, 0 })
+	b.add("GemTip", { 0.5, 0.5, 0.5 }, { 0, 3.35, 0 }, "gemlight", { 0, 45, 0 })
+	b.add("GemShine", { 0.25, 0.7, 0.1 }, { -0.2, 2.5, -0.47 }, "white", nil, true)
+	rainFace(b, 1, 0, -1.5, true, true, true)
+end
+
+local function rainStage2(b)
+	b.add("Body", { 3.4, 1.9, 3.6 }, { 0, 0.15, 0.3 }, "main")
+	b.add("Head", { 2.6, 2.2, 2.2 }, { 0, 1.0, -2.1 }, "main")
+	for _, sx in ipairs(SIDES) do
+		b.add("Ear", { 0.5, 1.5, 1.0 }, { sx * 1.55, 1.0, -2.1 }, "dark", { 0, 0, -sx * 10 })
+	end
+	for _, sx in ipairs(SIDES) do
+		for _, z in ipairs({ -0.9, 1.4 }) do
+			b.add("LegTop", { 0.9, 0.8, 0.9 }, { sx * 1.15, -0.4, z }, "dark")
+			b.add("LegGlow", { 0.9, 1.0, 0.9 }, { sx * 1.15, -1.3, z }, "glow", nil, true)
+		end
+	end
+	b.add("Tail", { 0.5, 0.5, 1.0 }, { 0, 0.5, 2.4 }, "dark", { 25, 0, 0 })
+	b.add("CloudBase", { 3.6, 0.55, 2.8 }, { 0, 1.45, 0.7 }, "cloud")
+	b.add("CloudMid", { 2.6, 0.5, 2.0 }, { 0, 2.15, 0.6 }, "cloud")
+	b.add("CloudTop", { 1.4, 0.4, 1.0 }, { -0.3, 2.6, 0.5 }, "cloud")
+	for _, sx in ipairs(SIDES) do
+		for _, z in ipairs({ -0.2, 1.6 }) do
+			b.add("Drip", { 0.22, 1.2, 0.22 }, { sx * 1.95, 0.6, z }, "glow", nil, true)
+		end
+	end
+	b.add("GemCore", { 0.8, 1.3, 0.8 }, { 0, 2.8, -2.1 }, "gem", { 0, 45, 0 })
+	b.add("GemTip", { 0.4, 0.4, 0.4 }, { 0, 3.5, -2.1 }, "gemlight", { 0, 45, 0 })
+	b.add("GemShine", { 0.2, 0.6, 0.1 }, { -0.15, 2.9, -2.45 }, "white", nil, true)
+	rainFace(b, 0.85, 1.0, -3.2, true, true, true)
+end
+
+local function rainStage3(b)
+	b.add("Body", { 3.4, 3.0, 6.5 }, { 0, 1.5, 0.3 }, "navy")
+	b.add("Belly", { 3.0, 0.9, 5.6 }, { 0, 0.4, -0.3 }, "cream")
+	b.add("Snout", { 2.8, 2.4, 1.2 }, { 0, 1.3, -3.4 }, "navy")
+	b.add("TailA", { 2.0, 2.0, 1.6 }, { 0, 2.3, 4.2 }, "navy")
+	b.add("TailB", { 1.4, 1.4, 1.4 }, { 0, 3.0, 5.4 }, "navy")
+	b.add("Fluke", { 3.6, 0.4, 1.5 }, { 0, 3.9, 6.0 }, "dark")
+	for _, sx in ipairs(SIDES) do
+		b.add("Flipper", { 0.4, 0.5, 2.2 }, { sx * 2.0, 0.7, -0.9 }, "light", { 0, 0, sx * 25 })
+	end
+	for _, sx in ipairs(SIDES) do
+		for _, z in ipairs({ -1.4, 2.0 }) do
+			b.add("Leg", { 0.55, 1.8, 0.55 }, { sx * 1.0, -0.9, z }, "glow", nil, true)
+		end
+	end
+	b.add("CloudBase", { 3.0, 0.6, 3.2 }, { 0, 3.3, 0.8 }, "cloud")
+	b.add("CloudMid", { 2.2, 0.5, 2.2 }, { 0, 3.85, 0.7 }, "cloud")
+	b.add("CloudTop", { 1.3, 0.4, 1.3 }, { 0.2, 4.3, 0.6 }, "cloud")
+	for _, z in ipairs({ 0.4, 1.6 }) do
+		for _, sx in ipairs(SIDES) do
+			b.add("Drip", { 0.22, 1.4, 0.22 }, { sx * 1.9, 2.4, z }, "glow", nil, true)
+		end
+	end
+	b.add("HaloFront", { 4.2, 0.35, 0.6 }, { 0, 5.6, -1.5 }, "cloud")
+	b.add("HaloBack", { 4.2, 0.35, 0.6 }, { 0, 5.6, 2.1 }, "cloud")
+	b.add("HaloLeft", { 0.6, 0.35, 3.0 }, { -1.8, 5.6, 0.3 }, "cloud")
+	b.add("HaloRight", { 0.6, 0.35, 3.0 }, { 1.8, 5.6, 0.3 }, "cloud")
+	b.add("GemCore", { 0.8, 1.4, 0.8 }, { 0, 5.9, 0.3 }, "gem", { 0, 45, 0 }, true)
+	b.add("GemTip", { 0.4, 0.4, 0.4 }, { 0, 6.8, 0.3 }, "gemlight", { 0, 45, 0 })
+	b.add("GemShine", { 0.2, 0.7, 0.1 }, { -0.15, 6.0, -0.07 }, "white", nil, true)
+	for _, sx in ipairs(SIDES) do
+		b.add("Eye", { 0.5, 0.6, 0.15 }, { sx * 0.95, 1.8, -4.05 }, "ink")
+		b.add("EyeShine", { 0.2, 0.2, 0.1 }, { sx * 0.85, 2.0, -4.15 }, "white")
+		b.add("Cheek", { 0.5, 0.4, 0.12 }, { sx * 1.25, 1.2, -4.05 }, "pink")
+	end
+	b.add("Mouth", { 0.9, 0.12, 0.12 }, { 0, 1.0, -4.05 }, "ink")
+end
+
 Pets.Rain = {
-	{ {}, function(b)
-		b.add("Drop", { 0.9, 0.9, 0.9 }, { 0, 2.3, 0 }, "accent", { 0, 0, 45 })
-		b.add("Drop", { 0.45, 0.45, 0.45 }, { 0, 3.0, 0 }, "accent")
-	end },
-	{ {}, function(b, f)
-		b.add("Cloud", { 2.8, 0.9, 2.4 }, { 0, f.back + 0.45, 0.8 }, "cloud")
-		b.add("Cloud", { 1.6, 0.7, 1.4 }, { -0.5, f.back + 1.1, 0.9 }, "cloud")
-		for _, sx in ipairs(SIDES) do
-			b.add("Streak", { 0.18, 1.3, 0.18 }, { sx * 1.85, f.back - 0.5, 0.8 }, "accent", nil, true)
-			b.add("Ear", { 0.5, 0.6, 0.4 }, { sx * 0.75, f.headTop + 0.25, f.head[3] + 0.3 }, "dark")
-		end
-	end },
-	{ {}, function(b, f)
-		b.add("Cloud", { 2.6, 0.7, 2.0 }, { 0, f.back + 0.9, 0.6 }, "cloud")
-		b.add("Cloud", { 1.4, 0.6, 1.4 }, { 0.7, f.back + 1.4, 0.4 }, "cloud")
-		b.add("Spout", { 0.4, 0.6, 0.4 }, { 0, f.back + 0.3, -0.6 }, "accent", nil, true)
-		for _, sx in ipairs(SIDES) do
-			b.add("Drip", { 0.25, 0.5, 0.25 }, { sx * 2.6, -1.2, -0.4 }, "accent", nil, true)
-		end
-	end },
+	{ {}, rainStage1 },
+	{ {}, rainStage2 },
+	{ {}, rainStage3 },
 }
 
 Pets.Snow = {
@@ -504,7 +587,13 @@ function PetShapes.build(id)
 	local plan = info and info.plan or "CUBE"
 	local b = builder()
 	local opts = row and row[1] or {}
-	local frame = Plans[plan](b, opts)
+	local frame
+	if name == "Rain" then
+		-- Rain has a literal spec, so its feature callback owns the whole model.
+		frame = {}
+	else
+		frame = Plans[plan](b, opts)
+	end
 	if row then
 		row[2](b, frame)
 	end

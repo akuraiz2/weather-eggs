@@ -295,6 +295,10 @@ function Models.pet(id, cframe)
 	local palette = {
 		main = main, accent = accent, light = main:Lerp(WHITE, 0.45), dark = dark,
 		white = WHITE, ink = INK, gold = GOLD, cloud = CLOUD,
+		navy = Color3.fromRGB(62, 91, 140), cream = Color3.fromRGB(232, 237, 245),
+		plate = Color3.fromRGB(238, 242, 250), pink = Color3.fromRGB(244, 160, 184),
+		gem = Color3.fromRGB(124, 196, 255), gemlight = Color3.fromRGB(214, 240, 255),
+		glow = Color3.fromRGB(110, 198, 255),
 	}
 	local shape = PetShapes.build(id)
 

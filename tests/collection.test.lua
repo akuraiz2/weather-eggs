@@ -51,7 +51,7 @@ check("set bonus added", math.abs(Collection.multiplier(index) - (1 + (KINDS + 1
 -- Rebirth.
 check("rebirth cost grows", Rebirth.cost(1) == Rebirth.cost(0) * Config.Rebirth.Growth)
 check("rebirth mult", Rebirth.multiplier(2) == 2)
-local d = SaveShape.toPlayer({ coins = 30000, bagLevel = 3, nestLevel = 2, warmLevel = 2, islandTier = 2, luckLevel = 1, pets = { "Thunder" }, clouds = { "Sun" }, index = { "Thunder" }, streak = 4 })
+local d = SaveShape.toPlayer({ coins = Rebirth.cost(0), bagLevel = 3, nestLevel = 2, warmLevel = 2, islandTier = 2, luckLevel = 1, pets = { "Thunder" }, clouds = { "Sun" }, index = { "Thunder" }, streak = 4 })
 d.bag = { "Rain" }
 check("rebirth in shop", Hatch.canBuy(d, "rebirth"))
 Hatch.apply(d, "rebirth", Rebirth.cost(0))

@@ -12,7 +12,11 @@ local function check(name, cond)
 	end
 end
 
-local KEYS = { main = true, accent = true, light = true, dark = true, white = true, ink = true, gold = true, cloud = true }
+local KEYS = {
+	main = true, accent = true, light = true, dark = true, white = true, ink = true,
+	gold = true, cloud = true, navy = true, cream = true, plate = true, pink = true,
+	gem = true, gemlight = true, glow = true,
+}
 local TOUCHES = { CUBE = true, BLOB = true, QUAD = true, BIG = true, BIRD = true, SERPENT = true }
 local G = PetShapes.GROUND
 local seen = {}
@@ -35,7 +39,7 @@ for egg, rows in pairs(PetCatalog.Families) do
 					eyes += 1
 				elseif p.n == "EyeShine" then
 					shines += 1
-				else
+				elseif p.n ~= "FacePlate" and p.n ~= "Mouth" and p.n ~= "MouthEnd" and p.n ~= "Cheek" then
 					body += 1
 				end
 				local c = p.c
