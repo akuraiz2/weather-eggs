@@ -100,6 +100,14 @@ Track A (look) goes first because that's where the game is weakest. Track B fini
 | Eggs | | |
 | Map props | | |
 
+## 6b. Blender live (Blender MCP)
+Reaksa likes to watch models being built in his own Blender. Setup once (Windows PowerShell):
+1. `winget install --id=astral-sh.uv -e`, then open a NEW terminal.
+2. `uvx mcp-for-blender setup` (pick Claude Code; it also installs the Blender addon). Manual fallback: `claude mcp add blender uvx mcp-for-blender` and `uvx mcp-for-blender install-addon`.
+3. Blender: Edit → Preferences → Add-ons → enable "Blender MCP" (turn telemetry off in its preferences). In the 3D view press N → BlenderMCP tab → Connect.
+4. Restart Claude Code, check `/mcp` shows `blender`.
+Then Claude Code builds through the MCP: one module at a time, viewport screenshot after each.
+
 ## 7. Things only Reaksa can do (ask, then wait)
 - Install Blender (blender.org, default folder).
 - Import FBX files and upload `palette.png` in Studio, then paste the asset ids (unless he gives an Open Cloud API key).

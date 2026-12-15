@@ -11,6 +11,16 @@ COLOR: Pearl white, ivory, champagne gold, luminous yellow and celestial blue.
 DETAILS: layered voxel feathers; intricate gold block armor; glowing voxel eyes; block-built celestial crown; luminous chest core; floating golden halo rings; pixelated magical particles.
 BLENDER: Use actual cube-based meshes and organized geometry. Do not use smooth sculpting as the primary modeling method. Use bevel modifiers sparingly. Keep the stepped voxel silhouette. Provide consistent front, back, left, right, top, bottom and three-quarter views. Each view must depict the same model. The final result should resemble an extraordinarily detailed Minecraft-inspired mythical dragon sculpture, with the visual complexity of a premium fantasy game asset.
 
+## Build it LIVE in Reaksa's Blender (required)
+Reaksa wants to watch it being built in his own Blender window, not get a picture.
+- Use the Blender MCP (`mcp-for-blender`) connected to his open Blender 5.3. Build module by module in this order, so he sees each part appear: Body, Legs, Neck, Head + crown, Chest core, Wings, Tail, Armour, Halo, Particles.
+- One collection per module, named objects, clean pivots. Glowing objects end in `_Neon` with emissive materials.
+- After each module: take a viewport screenshot (MCP tool), compare with `reference-sheet.jpg`, fix, then say in one line what was added.
+- The design follows `reference-sheet.jpg`, NOT the v1 look. v1 code (`celestial_dragon.py`) can be reused only for its helpers (voxel grid, outside-faces mesher, palette).
+- Viewport: Material Preview or Rendered (EEVEE), dark celestial world colour, so he sees the glow.
+- When done: save `build/blender/CelestialDragon.blend`, then render the 7 views (below).
+- If the MCP is not connected: stop and give Reaksa the setup steps from GAME-MASTER.md, don't fall back to background renders.
+
 ## What v1 gets wrong vs the sheet (fix these first)
 1. Head too small. The sheet's head is huge, roaring (open jaw, red mouth, white teeth), with a gold block crown and gold armour plates on the snout.
 2. Neck too short and straight: make it a long S-curve.
