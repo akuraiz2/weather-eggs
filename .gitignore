@@ -2,3 +2,4 @@
 *.rbxl.lock
 *.rbxlx
 node_modules/
+build/

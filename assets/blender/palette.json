@@ -1,0 +1,18 @@
+{
+ "note": "append-only; cell i = column i%16, row i//16 from the top",
+ "colors": [
+  "87d8ff",
+  "bdeaff",
+  "69a8c7",
+  "7cc4ff",
+  "d6f0ff",
+  "ffffff",
+  "eef2fa",
+  "140f2b",
+  "f4a0b8",
+  "6ec6ff",
+  "f0f4fc",
+  "3e5b8c",
+  "e8edf5"
+ ]
+}
