@@ -5,6 +5,8 @@ description: Build Weather Eggs pets, eggs and map props as blocky/voxel meshes 
 
 # Blender voxel models for Weather Eggs
 
+Style rules: if the community skill `blender-voxel-style` is installed, follow it for art direction (grid size, stepped silhouettes, small palette). This skill is the Weather Eggs pipeline (game data → Blender → renders → FBX → Roblox) and wins where they differ.
+
 The game's box data stays the source of truth. Blender only makes it look better
 (rounded edges, clean faces, one mesh instead of many Parts) and gives us
 pictures to check BEFORE anything goes into Studio.
