@@ -24,6 +24,7 @@ Blocky low-fi floating-island simulator. Catch weather eggs in the Storm Field, 
 ## 3. Where it stands (15 Dec 2026)
 - **Gameplay** Phases 0–8: done.
 - **Next update** (BLUEPRINT section 12): B1–B5, C1–C5, D1–D4 done and checked in Studio. **Left:** D5, D6, E1–E5, F1–F4.
+- **Style change (15 Dec):** Reaksa hates the cute face plate. New direction to test: "badass + cubie details" (armour plates, small scale cubes, glowing slit eyes, no face plate). Showcase: Voltwing Drake. If he likes it in Studio, the families get redesigned in this style.
 - **Art:** reference sheets for all 12 families are in `docs/art/`. Rain was rebuilt from its spec in Studio parts; Reaksa was not happy with the head and face. That is why we now go through Blender.
 - **New (15 Dec):** Blender pipeline works: box data → bevelled mesh + shared palette texture + preview sheets + FBX. Tested in the cloud on the Rain family (`docs/art/renders/rain-blender-test.jpg`). **Untested:** importing the FBX into Studio.
 
@@ -51,7 +52,8 @@ Track A (look) goes first because that's where the game is weakest. Track B fini
 ### Track A: look (Blender)
 | Step | What | Done when |
 |---|---|---|
-| A0 | Setup: Blender installed, skill runs on Reaksa's PC, Rain renders match the cloud test | `build/blender/Rain_3.png` exists on his PC |
+| A0 | Setup: Blender installed, skill runs on Reaksa's PC. Build the showcase **Voltwing Drake** (`assets/blender/showcase/storm_drake.py`, render in `docs/art/renders/showcase-voltwing-drake.jpg`) | his render matches the committed one |
+| A0.5 | Get the drake into Studio as one test model (FBX import, palette upload, `_Neon` parts set to Neon), standing on Reaksa's island. No game code yet besides a Studio-only test spot | Reaksa sees it in a playtest and says yes/no to the style |
 | A1 | Mesh support in the game: `Config.Meshes`, `Models.pet` uses MeshParts when ids exist (box fallback), `_Neon` → Neon, Eye blink and PetLife work on meshes. First FBX import checklist (skill) done with Rain | Rain family in Studio as meshes, screenshot next to the reference |
 | A2 | Rain family redo: fix head, face and proportions from `specs/rain.md` and the sheet, in Blender renders first | Reaksa says yes to the render, then the Studio screenshot |
 | A3 | The other families, one per session: Snow, Sun, Thunder, Hail, Fog, Tornado, Wind, Eclipse, then Aurora, Rainbow, Cosmic | each: render approved → imported → Studio screenshot |
@@ -109,7 +111,9 @@ Start of any session:
 > Read docs/GAME-MASTER.md and do the next step in its plan. Tell me first which step that is.
 
 Specific steps:
-> **A0:** Read docs/GAME-MASTER.md and the blender-voxel skill. Find Blender on my PC, export the Rain family and build it with --render --fbx --ref. Show me the compare image path. Don't change the game yet.
+> **A0:** Read docs/GAME-MASTER.md and the blender-voxel skill. Find Blender on my PC. Run `python assets/blender/showcase/storm_drake.py` (or with Blender's python), then build `assets/blender/showcase/storm_drake.json` with --render --fbx --bg dark --views q,front,side. Show me the render path. Don't change the game yet.
+
+> **A0.5:** Read docs/GAME-MASTER.md and the blender-voxel skill. Walk me click by click through importing build/blender/Showcase_VoltwingDrake.fbx and uploading assets/blender/palette.png in Studio. Then, with the Studio MCP, put the drake on my island, set every part ending in _Neon to Neon, playtest, and take 2 screenshots (3/4 and side). Do the first-import checklist and fix the export if anything is off.
 
 > **A1:** Read docs/GAME-MASTER.md and the blender-voxel skill. Do step A1: add mesh support with the box fallback, then walk me through importing Rain step by step and wait for my asset ids. Then do the first-import checklist and fix the export if needed.
 

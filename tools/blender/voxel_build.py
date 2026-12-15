@@ -53,6 +53,7 @@ def args_in():
     a.add_argument("--fbx", action="store_true")
     a.add_argument("--bevel", type=float, default=0.12)
     a.add_argument("--single", action="store_true")
+    a.add_argument("--bg", default="light", help="light or dark preview background")
     a.add_argument("--palette", default=os.path.join(ROOT, "assets", "blender", "palette.json"))
     return a.parse_args(argv)
 
@@ -298,7 +299,7 @@ def render_views(objs, a, name):
     scene.render.resolution_x = scene.render.resolution_y = a.size
     scene.render.image_settings.file_format = "PNG"
     sh.background_type = "VIEWPORT"
-    sh.background_color = (0.80, 0.90, 0.97)
+    sh.background_color = (0.80, 0.90, 0.97) if a.bg == "light" else (0.012, 0.012, 0.03)
     scene.view_settings.view_transform = "Standard"
 
     lo, hi = bounds(objs)
@@ -306,7 +307,7 @@ def render_views(objs, a, name):
     radius = (hi - lo).length / 2
     cam_data = bpy.data.cameras.new("Cam")
     cam_data.type = "ORTHO"
-    cam_data.ortho_scale = radius * 2.25
+    cam_data.ortho_scale = radius * 1.7
     cam = bpy.data.objects.new("Cam", cam_data)
     scene.collection.objects.link(cam)
     scene.camera = cam
