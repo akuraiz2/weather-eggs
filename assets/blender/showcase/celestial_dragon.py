@@ -21,6 +21,8 @@ A.add_argument("--out", default=os.path.join(os.path.dirname(__file__), "..", ".
 A.add_argument("--size", type=int, default=900)
 A.add_argument("--samples", type=int, default=48)
 A.add_argument("--view", default="q")
+A.add_argument("--views", default=None, help="comma-separated views: q,front,back,left,right,top,bottom")
+A.add_argument("--bg", default="dark")
 A.add_argument("--fbx", action="store_true")
 a = A.parse_args(sys.argv[sys.argv.index("--") + 1:] if "--" in sys.argv else sys.argv[1:])
 
@@ -134,41 +136,40 @@ def flame_col(frac):
 
 
 # ---------- body ----------
-ellipsoid((0, 66, 6), (19, 18, 34), body_col(66))                 # torso
-ellipsoid((0, 70, -24), (17, 21, 17), body_col(70))                # chest
-ellipsoid((0, 63, 34), (17, 16, 16), body_col(63))                 # hips
+ellipsoid((0, 66, 6), (22, 20, 37), body_col(66))                 # v2 larger stepped torso
+ellipsoid((0, 70, -24), (21, 24, 20), body_col(70))                # v2 chest
+ellipsoid((0, 63, 34), (20, 18, 19), body_col(63))                 # hips
 
 # neck: a curve up and forward
-neck = [(0, 76, -30), (0, 88, -40), (0, 100, -47), (0, 111, -52)]
-chain(neck, [13, 11.5, 10, 9], body_col(80))
+neck = [(0, 76, -30), (0, 88, -42), (0, 102, -52), (0, 116, -55), (0, 128, -48)]
+chain(neck, [16, 14, 13, 12, 11], body_col(80))
 # head
-ellipsoid((0, 116, -58), (10, 9.5, 12), body_col(112))
-ellipsoid((0, 112, -74), (7.5, 6.5, 11), body_col(108))            # snout
-ellipsoid((0, 105.5, -71), (6.5, 3.2, 10), 2)                      # jaw
-capsule((-6.5, 108.6, -82), (6.5, 108.6, -82), 0.9, 0.9, 14)       # mouth line front
+ellipsoid((0, 124, -58), (15, 14, 16), body_col(112))
+ellipsoid((0, 118, -76), (12, 9, 16), body_col(108))            # snout
+ellipsoid((0, 113.5, -78), (8.5, 3.8, 13), 2)                      # jaw
+capsule((-8.5, 114, -88), (8.5, 114, -88), 1.0, 1.0, 14)       # mouth line front
 for sx in (-1, 1):
-    capsule((sx * 7, 108.6, -82), (sx * 8, 108.8, -64), 0.9, 0.9, 14)
-    for zz in (-80, -76, -72):                                     # teeth
-        capsule((sx * 6.2, 107.4, zz), (sx * 6.2, 106.0, zz), 0.7, 0.4, 1)
-    capsule((sx * 5.6, 109.5, -82.5), (sx * 5.6, 106.0, -82.8), 0.9, 0.5, 1)  # fangs
-    capsule((sx * 3, 117.0, -84.6), (sx * 3, 117.0, -84.7), 0.8, 0.8, 11)    # nostrils
-    # eyes: glowing slits under a gold brow
-    capsule((sx * 7.2, 119.5, -64), (sx * 9.2, 120.8, -58), 1.2, 1.0, 12)
-    capsule((sx * 6.5, 122.5, -66), (sx * 10.5, 124.5, -57), 1.8, 1.4, gold_col)
-    # cheek fins
-    capsule((sx * 9, 113, -56), (sx * 15, 116, -46), 1.8, 0.6, gold_col)
-    capsule((sx * 8, 110, -55), (sx * 14, 109, -45), 1.4, 0.5, 7)
-    # horns: long, swept back, gold with glowing tips
-    chain([(sx * 5, 125, -58), (sx * 8, 133, -50), (sx * 11, 139, -38), (sx * 12, 141, -26)], [3.2, 2.6, 1.8, 0.9], gold_col)
-    capsule((sx * 12, 141, -26), (sx * 12.5, 141.5, -22), 0.9, 0.5, 9)
-    chain([(sx * 8, 121, -52), (sx * 13, 125, -44), (sx * 16, 126, -36)], [1.8, 1.2, 0.6], 7)
-    # whiskers: thin gold lines that curl out (like the reference)
-    pts = [(sx * 6, 112, -82)]
+    capsule((sx * 8.5, 114, -88), (sx * 10, 114, -70), 1.0, 1.0, 14)
+    for zz in (-86, -81, -76):                                     # teeth
+        capsule((sx * 7.5, 113, zz), (sx * 7.5, 111.5, zz), 0.8, 0.4, 1)
+    capsule((sx * 6.5, 115, -88.5), (sx * 6.5, 111.5, -89), 1.0, 0.5, 1)  # fangs
+    capsule((sx * 4, 128.0, -88.5), (sx * 4, 128.0, -88.6), 0.8, 0.8, 11)    # nostrils
+    # glowing eye slits and gold brows on the enlarged head
+    capsule((sx * 10.5, 129.5, -66), (sx * 13.5, 131, -58), 1.4, 1.1, 12)
+    capsule((sx * 9.5, 132.5, -68), (sx * 15.5, 134.5, -57), 2.0, 1.5, gold_col)
+    capsule((sx * 11, 122, -58), (sx * 19, 126, -47), 2.0, 0.7, gold_col)
+    capsule((sx * 10, 119, -57), (sx * 18, 118, -47), 1.5, 0.5, 7)
+    # long blocky horns with glowing tips
+    chain([(sx * 7, 136, -58), (sx * 11, 145, -50), (sx * 15, 153, -37), (sx * 16, 155, -24)], [4, 3, 2, 0.9], gold_col)
+    capsule((sx * 16, 155, -24), (sx * 16.5, 155.5, -18), 1.0, 0.5, 9)
+    chain([(sx * 10, 132, -52), (sx * 16, 137, -43), (sx * 21, 138, -32)], [2.0, 1.3, 0.6], 7)
+    # stepped whiskers
+    pts = [(sx * 8, 119, -88)]
     for k in range(1, 9):
-        pts.append((sx * (6 + k * 3.0), 112 - k * 1.2 + (k > 5) * (k - 5) * 2.5, -82 + k * 1.6))
-    chain(pts, [0.75] * len(pts), 9)
+        pts.append((sx * (8 + k * 3.2), 119 - k * 1.0 + (k > 5) * (k - 5) * 2.5, -88 + k * 1.7))
+    chain(pts, [0.8] * len(pts), 9)
 # nose gem
-ellipsoid((0, 119.5, -81), (1.6, 1.6, 1.6), 10)
+ellipsoid((0, 129, -88), (1.8, 1.8, 1.8), 10)
 
 # glowing light mane down the neck and back (the "fire" of the reference, as light)
 neck_pts = [np.array(p, np.float32) for p in [(0, 124, -56), (0, 114, -48), (0, 102, -42), (0, 90, -34), (0, 82, -22), (0, 84, -8), (0, 84, 6)]]
@@ -402,14 +403,23 @@ light("SUN", (0, 0, 10), (math.radians(50), 0, math.radians(215)), 2.0, (1.0, 0.
 light("AREA", (-9, 10, 12), (math.radians(-55), math.radians(-30), 0), 1600, (0.55, 0.8, 1.0), 8)   # cool rim from behind
 light("AREA", (8, -12, 6), (math.radians(70), 0, math.radians(35)), 500, (1.0, 0.85, 0.6), 6)       # warm fill
 
-VIEWS = {"q": (-14, 30, 6.0), "side": (-36, -1, 9), "front": (-2, 36, 9)}
+VIEWS = {
+    "q": (-62, 54, 38),
+    "front": (0, 58, 12),
+    "back": (0, -62, 12),
+    "left": (-62, 0, 12),
+    "right": (62, 0, 12),
+    "top": (0, 5, 78),
+    "bottom": (0, 5, -42),
+    "side": (-62, 0, 12),
+}
 cam_d = bpy.data.cameras.new("Cam")
 cam_d.lens = 55
 cam = bpy.data.objects.new("Cam", cam_d)
 scene.collection.objects.link(cam)
 scene.camera = cam
 from mathutils import Vector  # noqa: E402
-target = Vector((0, -0.5, 9.6))
+target = Vector((0, 1.5, 8.0))
 cam.location = Vector(VIEWS[a.view])
 cam.rotation_euler = (target - cam.location).to_track_quat("-Z", "Y").to_euler()
 cam_d.dof.use_dof = True
