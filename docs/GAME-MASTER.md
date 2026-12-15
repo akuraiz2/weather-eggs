@@ -53,6 +53,7 @@ Track A (look) goes first because that's where the game is weakest. Track B fini
 | Step | What | Done when |
 |---|---|---|
 | A0 | Setup: Blender installed, skill runs on Reaksa's PC. Build the showcase **Voltwing Drake** (`assets/blender/showcase/storm_drake.py`, render in `docs/art/renders/showcase-voltwing-drake.jpg`) | his render matches the committed one |
+| A0.2 | **Celestial Dragon v2** hero model from `docs/art/celestial-dragon/BRIEF.md` (renders only) | Reaksa approves the contact sheet |
 | A0.5 | Get the drake into Studio as one test model (FBX import, palette upload, `_Neon` parts set to Neon), standing on Reaksa's island. No game code yet besides a Studio-only test spot | Reaksa sees it in a playtest and says yes/no to the style |
 | A1 | Mesh support in the game: `Config.Meshes`, `Models.pet` uses MeshParts when ids exist (box fallback), `_Neon` → Neon, Eye blink and PetLife work on meshes. First FBX import checklist (skill) done with Rain | Rain family in Studio as meshes, screenshot next to the reference |
 | A2 | Rain family redo: fix head, face and proportions from `specs/rain.md` and the sheet, in Blender renders first | Reaksa says yes to the render, then the Studio screenshot |
